@@ -11,7 +11,7 @@
 [`model.py`](model.py) implements MIRNet (`32,212,944` parameters) using:
 - Initial `3×3` convolution (`3 → 64` channels).
 - `3` Residual Recurrent Groups (`RRG`), each containing `2` Multi-Scale Residual Blocks (`MSRB`) and a `3×3` residual convolution.
-- Inside each `MSRB`: `3` parallel spatial streams (`H×W×64`, `H/2×W/2×128`, `H/4×W/4×256`), Dual Attention Units (`DAU` combining `SpatialAttention` and `ChannelAttention`), Selective Kernel Feature Fusion (`SKFF`), bilinear `UpSample`, and anti-aliased binomial `DownSample`.
+- Inside each `MSRB`: `3` parallel spatial streams (`H×W×64`, `H/2×W/2×128`, `H/4×W/4×256`), Dual Attention Units (`DAU`: $x + \operatorname{Conv}_{1\times 1}(\operatorname{Concat}[\operatorname{SA}(\mathcal{B}(x)), \operatorname{CA}(\mathcal{B}(x))])$ with shared `[DAU(...)] * width` instances across `width=2` in [`model.py`](model.py#L324)), Selective Kernel Feature Fusion (`SKFF`), bilinear `UpSample`, and anti-aliased binomial `DownSample`.
 - Final `3×3` convolution (`64 → 3`) plus global input residual skip.
 
 Detailed file-by-file findings from the original codebase are documented in [`docs/PHASE1_REPOSITORY_ANALYSIS.md`](docs/PHASE1_REPOSITORY_ANALYSIS.md).
@@ -92,5 +92,11 @@ $$F_{\text{fused}} = F_{\text{base}} + \operatorname{Refine}(F_{\text{base}}), \
 
 ### 3.3 Composite Training Objective ([`losses.py`](losses.py))
 $$\mathcal{L}_{\text{total}} = w_{\text{L1}}\mathcal{L}_{\text{L1}}(\hat{I}, Y) + w_{\text{SSIM}}(1 - \operatorname{SSIM}(\hat{I}, Y)) + w_{\text{color}}\mathcal{L}_{\text{color}}(\hat{I}, Y) + w_{\text{smooth}}\mathcal{L}_{\text{smooth}}(L, \mathcal{A}, I) + w_{\text{perc}}\mathcal{L}_{\text{VGG}}(\hat{I}, Y)$$
+where:
+- $\mathcal{L}_{\text{color}}(\hat{I}, Y) = \mathbb{E}\!\left[\sqrt{(\mu_R - \mu_G)^2 + (\mu_R - \mu_B)^2 + (\mu_G - \mu_B)^2 + 10^{-8}}\right] + \mathbb{E}\!\left[1 - \cos(\hat{I} + \epsilon,\; Y + \epsilon)\right]$ (Gray-World global channel balance + pixel-wise angular chromaticity alignment against target $Y$);
+- $\mathcal{L}_{\text{smooth}}(L, \mathcal{A}, I) = \mathbb{E}[|\nabla_x L| e^{-10|\nabla_x Y(I)|} + |\nabla_y L| e^{-10|\nabla_y Y(I)|}] + 0.5\big(\mathbb{E}[\|\nabla_x A\|_2^2] + \mathbb{E}[\|\nabla_y A\|_2^2]\big)$.
+
 Default weights: $w_{\text{L1}}=1.0,\; w_{\text{SSIM}}=0.25,\; w_{\text{color}}=0.10,\; w_{\text{smooth}}=0.05,\; w_{\text{perc}}=0.0$ (optional VGG16 perceptual term).
+
+> **Note:** [`app.py`](app.py) also includes `ClassicalEnhancer`, a fast CPU multi-scale Retinex/CLAHE fill-light fallback pipeline (`211.0 ms` on `eval15` CPU) alongside PyTorch checkpoint loading for Configs A–D.
 

@@ -30,6 +30,10 @@ experiments_notebook/
 baseline_results/untrained_outputs/
 Results/ui_outputs/
 
+# ── Datasets & scratch workspaces (large binaries / local) ─
+data/
+scratch/
+
 # ── OS ───────────────────────────────────────────────────
 .DS_Store
 Thumbs.db

@@ -1,0 +1,500 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{HybridMIRNet: Progressive Illumination Curve Conditioning and Spatio-Channel Feature Fusion for Low-Light Image Enhancement}
+
+% TODO: Replace [Surname] with full author surnames before submission.
+\author{Vyom~Dubey, Vijendra~[Surname], and Gautam~[Surname]%
+\thanks{V. Dubey, Vijendra, and Gautam are with the Department of Computer Science and Engineering, Indian Institute of Information Technology (IIIT) Sonepat, India (e-mail: dubeyvyom26@gmail.com).}%
+\thanks{Code availability: The source code, training scripts, and interactive deployment interface are available at \url{https://github.com/vyomdubey/HybridMIRNet} (update with final repository URL upon acceptance).}}
+
+\markboth{IEEE Access / Conference Preprint}{Dubey \MakeLowercase{\textit{et al.}}: HybridMIRNet for Low-Light Image Enhancement}
+
+\maketitle
+
+\begin{abstract}
+Low-light photographs suffer from photon starvation, chrominance noise, and nonlinear tone compression, degrading both human perception and downstream vision tasks. Single-stage networks forced to stretch dynamic range and denoise simultaneously often amplify background grain or clip highlights. We present \textit{HybridMIRNet}, a four-stage architecture that couples a lightweight iterative curve estimator (74,317 parameters) with an unmodified MIRNet backbone (32.21M parameters) via Spatio-Channel Adaptive Feature Fusion (185,795 parameters) and a residual refinement head (75,715 parameters). Rather than modifying backbone layers, we introduce BT.601 chromaticity-aligned exposure conditioning, three-stream simplex feature gating, and a three-stage progressive training schedule runnable on a 6 GB GPU. On the LOL \textit{eval15} benchmark, single-pass HybridMIRNet achieves 22.0190 dB PSNR, 0.8400 SSIM, and 0.1433 LPIPS, outperforming earlier baselines including Zero-DCE (14.86 dB / 0.5590), RetinexNet (16.77 dB / 0.5600), and EnlightenGAN (17.48 dB / 0.6510). On a controlled 15-epoch 35-image held-out validation split, HybridMIRNet (3 seeds, mean$\pm$std) achieves comparable PSNR (19.23$\pm$0.13 vs.\ 19.24 dB) with gains in SSIM (0.7886$\pm$0.0031 vs.\ 0.7795) and LPIPS (0.2438$\pm$0.0121 vs.\ 0.2833) over MIRNet trained alone under the same budget.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Low-light image enhancement, illumination curve estimation, multi-scale restoration, adaptive feature fusion, MIRNet, Retinex theory.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Images captured in dimly lit environments suffer from severe photon starvation at the CMOS sensor, forcing high ISO gain that amplifies read-out and chrominance noise nonlinearly across color channels. Longer exposures introduce motion blur, while standard post-processing pipelines struggle to recover clean structure without distorting color balance.
+
+Classical enhancement methods address exposure through deterministic mappings or physical priors. Histogram equalization (HE)~\cite{abdullah2007dhe} and contrast-limited adaptive histogram equalization (CLAHE)~\cite{pizer1987clahe} stretch intensity distributions but turn flat dark regions into visible grain. Global gamma scaling lifts shadows uniformly at the cost of saturating bright lamps and windows. Retinex-based decomposition~\cite{land1977retinex,guo2017lime} factors an image into reflectance and smooth illumination, yet estimating both components directly from noisy raw pixels frequently introduces halos along high-contrast edges.
+
+Deep learning has shifted low-light image enhancement (LLIE) toward data-driven restoration, revealing two complementary limitations in existing designs:
+\begin{enumerate}
+    \item \textit{Exposure Stretching vs.\ Denoising Capacity:} Lightweight curve estimators such as Zero-DCE~\cite{guo2020zerodce} lift dark pixels with ~79K parameters, but without multi-scale spatial filtering they amplify sensor noise alongside signal. Conversely, deep multi-scale backbones such as MIRNet~\cite{zamir2020mirnet} must jointly learn extreme dynamic-range stretching and fine denoising when applied directly to near-black inputs.
+    \item \textit{Patch-Scale Bias and Late-Stage Color Cast:} Training large networks on small random crops (e.g., $128\times128$) restricts the receptive field for global illumination estimation, causing uneven brightness on full-resolution ($600\times400$) frames. Moreover, while a Gray-World channel-mean penalty prevents green or magenta casts early in training, we hypothesize that keeping it active during late convergence can pull non-neutral scenes toward gray.
+\end{enumerate}
+
+To address these issues, \textit{HybridMIRNet} decouples illumination conditioning from multi-scale denoising (Fig.~\ref{fig:motivation}). A 74K-parameter curve module pre-conditions dynamic range before the 32.21M-parameter MIRNet backbone, and a spatio-channel Adaptive Feature Fusion (AFF) block blends raw edge cues with illuminated and denoised features. A three-stage progressive schedule then transitions from $128\times128$ base training to $192\times192$ VGG16 perceptual tuning and Gray-World-free final refinement.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig1_motivation.jpg}
+    \caption{Failure modes of single-paradigm LLIE methods on LOL \textit{22.png} (top) and parameter-vs.-SSIM trade-off across curve, Retinex, GAN, Transformer, and hybrid paradigms (bottom).}
+    \label{fig:motivation}
+\end{figure}
+
+Our work makes three concrete contributions:
+\begin{enumerate}
+    \item \textit{Modular Hybrid Conditioning (+1.04\% Backbone Overhead):} Adopting the iterative quadratic curve formulation of Zero-DCE~\cite{guo2020zerodce} and an unmodified MIRNet backbone~\cite{zamir2020mirnet}, we integrate BT.601 chromaticity projection, a 185,795-parameter AFF module, and a 75,715-parameter refinement head (+335,827 parameters, or +1.04\% over MIRNet's 32.21M). We also derive the per-step curve Jacobian ($\in [0, 2]$) and edge-attenuated smoothness gradients, noting both bounded single-step behavior and potential clipping under gain scaling.
+    \item \textit{Three-Stage Progressive Training on a 6 GB GPU:} We schedule optimization from $128\times128$ base training to $192\times192$ VGG16 perceptual tuning and final loss re-weighting without Gray-World bias, achieving 22.0190 dB PSNR and 0.8400 SSIM (single-pass) on LOL \textit{eval15}.
+    \item \textit{Controlled Validation and Benchmarking:} On a strict 35-image held-out validation split under an identical 15-epoch budget, HybridMIRNet (+1.04\% parameters) achieves comparable PSNR to MIRNet alone while improving SSIM and LPIPS. We report single-pass and $4\times$ test-time augmentation (TTA) separately, alongside no-reference BRISQUE results on LIME and DICM.
+\end{enumerate}
+
+\section{Related Work}
+\subsection{Physics-Based and Histogram Methods}
+Early LLIE relied on intensity remapping and Retinex theory. Dynamic HE~\cite{abdullah2007dhe} and CLAHE~\cite{pizer1987clahe} expand local contrast via cumulative histograms, whereas layered difference representations~\cite{lee2013ldr} model 2D pixel-pair statistics, though all three amplify dark sensor noise. Land's Retinex model~\cite{land1977retinex} expresses an image as $I = R \odot L$, separating reflectance $R$ from smooth illumination $L$. Multi-Scale Retinex~\cite{jobson1997msr} and LIME~\cite{guo2017lime} estimate $L$ from channel maxima with structure-aware priors, while naturalness- and prior-based regularizers~\cite{wang2013npe,fu2015prob} curb over-enhancement. Despite physical interpretability, hand-crafted solvers struggle when noise overwhelms dark gradients.
+
+\subsection{Deep Retinex, Curve Estimation, and Unpaired Methods}
+Neural networks replaced manual priors with learned mappings. LLNet~\cite{lore2017llnet} used stacked sparse denoising autoencoders on synthetically darkened patches. Wei et al.~\cite{wei2018retinexnet} introduced RetinexNet and the paired LOL dataset to learn reflectance and illumination jointly. KinD~\cite{zhang2019kind} added dedicated reflectance restoration and illumination adjustment branches, and URetinex-Net~\cite{wu2022uretinex} unrolled ADMM optimization into deep unfolding stages.
+
+To avoid paired supervision, Zero-DCE~\cite{guo2020zerodce} framed enhancement as pixel-wise iterative quadratic curve estimation trained with non-reference spatial, exposure, and color losses; Zero-DCE++~\cite{li2021zerodcepp} replaced standard convolutions with depthwise-separable layers for mobile inference. EnlightenGAN~\cite{jiang2021enlightengan} employed unpaired adversarial training with global-local discriminators, and SCI~\cite{ma2022sci} used cascaded weight-sharing illumination blocks. While fast, pure curve and unpaired GAN methods lack multi-scale convolutional denoising and can leave behind chrominance grain or minor texture artifacts.
+
+\subsection{Multi-Scale Restoration and Hybrid Fusion}
+Multi-scale backbones—including MIRNet~\cite{zamir2020mirnet,zamir2022mirnetv2}, Uformer~\cite{wang2022uformer}, and Restormer~\cite{zamir2022restormer}—exchange features across spatial resolutions to preserve fine detail while capturing global context. MIRNet combines Dual Attention Units (DAU) and Selective Kernel Feature Fusion (SKFF) across three scales, yielding strong denoising fidelity. Recent Transformer designs such as SNR-Net~\cite{xu2022snr}, LLFormer~\cite{wang2023llformer}, and Retinexformer~\cite{cai2023retinexformer}, as well as alternating compensation networks like MacNet~\cite{jing2026macnet}, decouple illumination estimation from detail refinement. Adopting Zero-DCE's curve formulation~\cite{guo2020zerodce} and Retinex $I = R \odot L$~\cite{land1977retinex}, HybridMIRNet keeps MIRNet unmodified and arbitrates between raw, pre-brightened, and denoised streams via lightweight spatio-channel gating.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig2_architecture.pdf}
+    \caption{Complete HybridMIRNet architecture: Stage~1 Deep Illumination Curve Estimator, Stage~2 unmodified MIRNet backbone (3 RRGs, 2 MSRBs, DAU, SKFF), Stage~3 Spatio-Channel Adaptive Feature Fusion (AFF), and Stage~4 Residual Refinement head.}
+    \label{fig:architecture}
+\end{figure*}
+
+\section{Proposed HybridMIRNet Architecture}
+Given a low-light RGB image $I \in [0, 1]^{B \times 3 \times H \times W}$, HybridMIRNet produces the enhanced image $\hat{I} \in [0, 1]^{B \times 3 \times H \times W}$ across four differentiable stages (Fig.~\ref{fig:architecture}). As summarized in Table~\ref{tab:params}, our PyTorch MIRNet instantiation accounts for 32,212,944 parameters (32.21M vs.\ 31.79M cited in~\cite{zamir2020mirnet} due to minor bias and anti-aliased downsampling differences), while our three auxiliary modules add 335,827 parameters (+1.04\% relative to MIRNet) for a total of 32,548,771 parameters.
+
+\begin{table}[t]
+    \centering
+    \caption{Architectural Module and Parameter Breakdown}
+    \label{tab:params}
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Stage / Module} & \textbf{Parameters} & \textbf{Share of Total} \\
+        \midrule
+        Stage 1: Illumination Curve Estimator & 74,317 & 0.23\% \\
+        Stage 2: MIRNet Backbone (3 RRGs) & 32,212,944 & 98.97\% \\
+        Stage 3: Adaptive Feature Fusion (AFF) & 185,795 & 0.57\% \\
+        Stage 4: Residual Refinement Head & 75,715 & 0.23\% \\
+        \midrule
+        \textbf{Total HybridMIRNet} & \textbf{32,548,771} & \textbf{100.00\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Stage 1: Illumination Curve Estimator and Gradient Analysis}
+A $3\times3$ stem convolution projects $I$ to $C=32$ channels, followed by four dilated depthwise-separable residual blocks with dilation factors $d \in \{1, 2, 4, 1\}$, PReLU activations~\cite{he2015prelu}, and Squeeze-and-Excitation (SE) channel attention~\cite{hu2018se}:
+\begin{equation}
+    h = \operatorname{PReLU}(\operatorname{PW}_1(\operatorname{DW}_{3\times3, d}(z))), \quad z_{\text{out}} = z + \operatorname{SE}(\operatorname{PW}_2(h)).
+\end{equation}
+Aggregating all four block outputs via a $1\times1$ convolution produces shared features $F_{\text{shared}} \in \mathbb{R}^{B \times 32 \times H \times W}$. An illumination head predicts a smooth map $L \in (10^{-4}, 1]^{B \times 1 \times H \times W}$, and a curve head maps $[F_{\text{shared}}, I, L]$ to $K=8$ pixel-wise curve coefficient maps $A_k \in [-1, 1]^{B \times 3 \times H \times W}$:
+\begin{equation}
+    L = \operatorname{clamp}(\sigma(\operatorname{Conv}_{\text{illum}}(F_{\text{shared}})), 10^{-4}, 1),
+\end{equation}
+\begin{equation}
+    A_k = \tanh(\operatorname{Conv}_{\text{curve}}([F_{\text{shared}}, I, L])_k), \quad k = 1, \dots, 8.
+\end{equation}
+Following Zero-DCE~\cite{guo2020zerodce}, $K=8$ quadratic curves are applied recursively starting from $X_0 = I$:
+\begin{equation}
+    X_k = X_{k-1} + A_k \odot X_{k-1} \odot (1 - X_{k-1}), \quad k = 1, \dots, 8.
+    \label{eq:dce_step}
+\end{equation}
+
+\textit{Differentiation and Gradient Analysis:} Differentiating~\eqref{eq:dce_step} with respect to $X_{k-1}$ and $A_k$ yields:
+\begin{equation}
+    \frac{\partial X_k}{\partial X_{k-1}} = 1 + A_k (1 - 2 X_{k-1}), \quad \frac{\partial X_k}{\partial A_k} = X_{k-1}(1 - X_{k-1}).
+    \label{eq:jacobian}
+\end{equation}
+Because $A_k \in [-1, 1]$ and $X_{k-1} \in [0, 1]$, the per-step Jacobian $\partial X_k / \partial X_{k-1}$ lies in $[0, 2]$, preventing negative intensity inversions in a single step. Over $K=8$ cascaded steps, the worst-case product bound is $2^8 = 256$, which remains finite; meanwhile, $X_{k-1}(1 - X_{k-1}) \to 0$ near $0$ and $1$, attenuating curve updates in already bright pixels.
+
+Next, a spatial brightness-and-color gate predicts three maps $[bc_0, bc_1, bc_2] = \operatorname{Conv}_{\text{bc}}([F_{\text{shared}}, L])$, which parameterize an illumination-guided gain $B_{\text{corr}}$, a shadow lift $\delta_{\text{lift}}$, and a chromaticity blend weight $w_{\text{cp}} = 0.5\,\sigma(bc_2) \in [0, 0.5]$:
+\begin{equation}
+    B_{\text{corr}} = \operatorname{clamp}(1 + \gamma(1 - L)\tanh(bc_0), 0.5, 2.0),
+\end{equation}
+\begin{equation}
+    \delta_{\text{lift}} = 0.10\,\sigma(bc_1)(1 - L), \quad X_{\text{bright}} = \operatorname{clamp}(X_8 \odot B_{\text{corr}} + \delta_{\text{lift}}, 0, 1),
+\end{equation}
+where $\gamma$ is a scalar gain-scale factor. Note that because $B_{\text{corr}}$ can reach $2.0$ and $X_{\text{bright}}$ is clamped to $[0, 1]$, extreme gain predictions can still clip near-saturated regions; in practice, the smoothness and L1 losses keep $B_{\text{corr}}$ moderate. Finally, BT.601 luminance $Y(\cdot) = 0.299R + 0.587G + 0.114B$ computes a chromaticity-preserving projection $I_{\text{cp}}$ blended via $w_{\text{cp}}$:
+\begin{equation}
+    I_{\text{cp}} = \operatorname{clamp}\!\left(I \odot \frac{Y(X_{\text{bright}}) + \epsilon}{Y(I) + \epsilon}, 0, 1\right), \quad I_{\text{illum}} = (1 - w_{\text{cp}}) X_{\text{bright}} + w_{\text{cp}} I_{\text{cp}}.
+\end{equation}
+
+\subsection{Stage 2: Multi-Scale MIRNet Backbone}
+The pre-conditioned image $I_{\text{illum}}$ is reflect-padded to a multiple of 4 and processed by the unmodified MIRNet backbone~\cite{zamir2020mirnet}. MIRNet stacks 3 Residual Recurrent Groups (RRGs), each containing 2 Multi-Scale Residual Blocks (MSRBs) across three parallel resolutions ($H\times W\times 64$, $H/2\times W/2\times 128$, and $H/4\times W/4\times 256$). Dual Attention Units (DAU) combine spatial and channel attention, Selective Kernel Feature Fusion (SKFF) exchanges cross-scale representations, and anti-aliased binomial downsampling suppresses aliasing. Unpadding yields the denoised image $I_{\text{mir}}$ and 64-channel deep features $F_{\text{mir}}$.
+
+\subsection{Stage 3: Spatio-Channel Adaptive Feature Fusion (AFF)}
+To prevent multi-scale denoising from oversmoothing fine edges, AFF combines three 64-channel streams: raw input edge features $F_{\text{orig}}$ (from a 3-layer residual encoder on $I$), denoised features $F_{\text{mir}}$, and illumination features $F_{\text{illum}}$. A spatial gate ($1\times1 \to 3\times3 \to 3\times3$) predicts pixel-wise 3-simplex weights $W_s \in [0, 1]^{B \times 3 \times H \times W}$:
+\begin{equation}
+    W_s = \operatorname{Softmax}_{\text{branch}}(\operatorname{SpatialGate}([F_{\text{orig}}, F_{\text{mir}}, F_{\text{illum}}])).
+\end{equation}
+From the spatially fused summary $U = \sum_{b=0}^{2} W_{s,b} \odot F_b$, global average pooling (GAP) and a bottleneck MLP ($64 \to 16 \to 3\times 64$) predict channel-wise branch weights $W_c \in [0, 1]^{B \times 3 \times 64 \times 1 \times 1}$:
+\begin{equation}
+    W_c = \operatorname{Softmax}_{\text{branch}}(\operatorname{MLP}(\operatorname{GAP}(U))), \quad F_{\text{base}} = \sum_{b=0}^{2} W_{s,b} \odot (3\, W_{c,b} \odot F_b).
+\end{equation}
+The factor of 3 preserves feature scale at uniform initialization ($W_{c,b} = 1/3$). A residual block then outputs $F_{\text{fused}} = F_{\text{base}} + \operatorname{Refine}(F_{\text{base}})$.
+
+\subsection{Stage 4: Residual Refinement and Composite Loss}
+A two-layer residual head maps $F_{\text{fused}}$ to an RGB adjustment $\Delta I_{\text{refine}}$, producing $\hat{I} = \operatorname{clamp}(I_{\text{mir}} + \Delta I_{\text{refine}}, 0, 1)$. Layer-wise tensor dimensions are listed in Table~\ref{tab:tensors}. Training minimizes a weighted five-term objective:
+\begin{equation}
+    \mathcal{L}_{\text{total}} = w_{\text{L1}}\mathcal{L}_{\text{L1}} + w_{\text{SSIM}}(1 - \operatorname{SSIM}) + w_{\text{color}}\mathcal{L}_{\text{color}} + w_{\text{smooth}}\mathcal{L}_{\text{smooth}} + w_{\text{perc}}\mathcal{L}_{\text{VGG}}.
+\end{equation}
+Here, $\mathcal{L}_{\text{L1}} = \|\hat{I} - Y\|_1$, and $\operatorname{SSIM}(\hat{I}, Y)$~\cite{wang2004ssim} uses an $11\times11$ Gaussian window ($\sigma = 1.5$, $C_1 = 0.01^2, C_2 = 0.03^2$). $\mathcal{L}_{\text{color}}$ combines Gray-World channel balance with cosine angular alignment:
+\begin{equation}
+    \mathcal{L}_{\text{color}} = \sqrt{(\mu_R - \mu_G)^2 + (\mu_R - \mu_B)^2 + (\mu_G - \mu_B)^2 + \epsilon} + \mathbb{E}[1 - \cos(\hat{I}+\epsilon, Y+\epsilon)].
+\end{equation}
+The illumination smoothness regularizer applies edge-attenuated Total Variation on $L$ using input luminance gradients $\nabla Y(I)$, plus quadratic smoothness on $A_k$:
+\begin{equation}
+    \mathcal{L}_{\text{smooth}} = \mathbb{E}\!\left[|\nabla_x L|e^{-10|\nabla_x Y(I)|} + |\nabla_y L|e^{-10|\nabla_y Y(I)|}\right] + 0.5\,\mathbb{E}\!\left[\|\nabla_x A\|_2^2 + \|\nabla_y A\|_2^2\right].
+\end{equation}
+During Stage~2 fine-tuning, $\mathcal{L}_{\text{VGG}}$ computes L1 distance across frozen VGG16~\cite{simonyan2015vgg} layers $\{\text{relu1\_2}, \text{relu2\_2}, \text{relu3\_3}\}$.
+
+\begin{table}[t]
+    \centering
+    \caption{Layer-Wise Tensor Flow Across HybridMIRNet Sub-Modules}
+    \label{tab:tensors}
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Sub-Module} & \textbf{Input Shape} & \textbf{Output Shape} & \textbf{Core Operations} \\
+        \midrule
+        Curve Estimator & $(B, 3, H, W)$ & $I_{\text{illum}}, L, F(64)$ & DW-Res(1,2,4,1)+SE \\
+        MIRNet Backbone & $(B, 3, H', W')$ & $I_{\text{mir}}(3), F_{\text{mir}}(64)$ & $3\times$RRG, $2\times$MSRB, DAU \\
+        OrigFeatEncoder & $(B, 3, H, W)$ & $F_{\text{orig}}(B, 64, H, W)$ & $3\times3$ Stem + $2\times 3\times3$ Res \\
+        SpatialGate (AFF) & $(B, 192, H, W)$ & $W_s(B, 3, H, W)$ & $1\times1 \to 3\times3 \to 3\times3$ + Softmax \\
+        ChannelAttn (AFF) & $(B, 64, H, W)$ & $W_c(B, 3, 64, 1, 1)$ & GAP + $64 \to 16 \to 3\times 64$ \\
+        Refinement Head & $(B, 64, H, W)$ & $\hat{I}(B, 3, H, W)$ & $2\times 3\times3$ Res + $3\times3$ RGB \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Experiments and Results}
+\subsection{Experimental Setup and Validation Protocol}
+Paired training and evaluation use the LOL benchmark~\cite{wei2018retinexnet} (485 training pairs in \textit{our485}, 15 test pairs in \textit{eval15} at $600\times400$). For the controlled ablations in Table~\ref{tab:ablation_ctrl}, \textit{eval15} was not used at all; instead, models were trained on 450 pairs and evaluated strictly on the 35 held-out validation images from \textit{our485}. By contrast, the full 130-epoch Config~D run monitored \textit{eval15} during training (Fig.~\ref{fig:curves}), which can introduce checkpoint-selection optimism. Unpaired real-world no-reference quality is measured via BRISQUE~\cite{mittal2012brisque} on LIME~\cite{guo2017lime} (10 images) and DICM~\cite{lee2013ldr} (21 readable images). Perceptual similarity is measured via AlexNet LPIPS~\cite{zhang2018lpips}, and color accuracy via CIELAB $\Delta E_{76}$ (Euclidean distance in CIE $L^*a^*b^*$ space)~\cite{mclaren1976cielab}.
+
+All runs used PyTorch 2.11.0+cu128 on an NVIDIA GeForce RTX 3050 (6 GB) GPU with CUDA AMP (FP16), AdamW~\cite{loshchilov2019adamw} ($\beta_1=0.9, \beta_2=0.999$, weight decay $10^{-4}$), gradient-norm clipping (1.0), and CosineAnnealingLR ($\eta_{\min}=10^{-6}$). Main runs used random seed 42 (seeds 42, 123, 456 for 3-seed ablations) with random horizontal and vertical flip augmentations. Table~\ref{tab:schedule} details the 130-epoch schedule (100 base epochs + 15 high-resolution perceptual epochs + 15 color-unbiased refinement epochs). In Stages~2 and 3, ``$1\times4$'' denotes batch size 1 with 4-step gradient accumulation (effective batch size 4) to fit $192\times192$ crops within 6 GB VRAM, and $w_{\text{smooth}}=0.50$ in Stage~2 increases illumination smoothness to prevent patchy brightening across larger crops.
+
+We report \textbf{single-pass} inference as our primary result. As a secondary reference, we also report $4\times$ geometric test-time augmentation (TTA) averaging dihedral transforms $\{ \text{id}, \text{flip}_H, \text{flip}_V, \text{flip}_{HV} \}$~\cite{zamir2020mirnet,zamir2022restormer}, which increases GPU latency by $4\times$.
+
+\begin{table}[t]
+    \centering
+    \caption{Three-Stage Progressive Training and Loss Weight Schedule}
+    \label{tab:schedule}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Stage} & \textbf{Epochs} & \textbf{Patch / BS} & \textbf{LR} & \textbf{($w_{\text{L1}}, w_{\text{SSIM}}, w_{\text{col}}, w_{\text{sm}}, w_{\text{VGG}}$)} \\
+        \midrule
+        Stage 1 (Base) & 1--100 & $128\times128$ / 4 & $2\times10^{-4} \to 10^{-6}$ & (1.0, 0.25, 0.10, 0.05, 0.00) \\
+        Stage 2 (Percept.) & 101--115 & $192\times192$ / $1\times4$ & $5\times10^{-5} \to 10^{-6}$ & (1.0, 0.35, 0.15, 0.50, 0.05) \\
+        Stage 3 (Unbiased) & 116--130 & $192\times192$ / $1\times4$ & $3\times10^{-5} \to 10^{-6}$ & (1.5, 0.50, 0.00, 0.10, 0.00) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig3_training_curves.pdf}
+    \caption{Stage-1 training and validation loss, PSNR (dB), and SSIM curves comparing Config~A (20 epochs) and Config~D (100 epochs).}
+    \label{fig:curves}
+\end{figure}
+
+\subsection{Quantitative Benchmark Comparison}
+Table~\ref{tab:sota} compares single-pass HybridMIRNet against published LLIE methods on LOL \textit{eval15} (Fig.~\ref{fig:bench_chart}). Single-pass HybridMIRNet achieves 22.0190 dB PSNR, 0.8400 SSIM, and 0.1433 LPIPS (vs.\ 0.5596 raw), outperforming Zero-DCE (+7.16 dB), RetinexNet (+5.25 dB), EnlightenGAN (+4.54 dB), KinD (+4.37 dB), and URetinex-Net (+0.69 dB PSNR, +0.0050 SSIM). Adding $4\times$ TTA yields 22.0243 dB PSNR, 0.8414 SSIM, and 0.1439 LPIPS at $4\times$ runtime cost. Recent Transformer models (LLFormer, SNR-Net, Retinexformer) and the official MIRNet checkpoint (24.14 dB) achieve higher PSNR under their published training setups. Rather than claiming superiority over MIRNet from published numbers, we evaluate HybridMIRNet against MIRNet trained alone under an identical 6 GB GPU budget in Table~\ref{tab:ablation_ctrl}.
+
+% TODO: Re-verify Zero-DCE++, KinD, Restormer, LLFormer, and RetinexNet SSIM against original papers.
+\begin{table*}[t]
+    \centering
+    \caption{Quantitative Comparison on LOL \textit{eval15} ($600\times400$). Competitor values are taken from their respective publications and may reflect differing evaluation protocols; single-pass is our primary result.}
+    \label{tab:sota}
+    \begin{tabular}{lllccc}
+        \toprule
+        \textbf{Method} & \textbf{Venue} & \textbf{Training Paradigm} & \textbf{Params (M)} & \textbf{PSNR (dB) $\uparrow$} & \textbf{SSIM $\uparrow$} \\
+        \midrule
+        Raw Low-Light Input & --- & Unprocessed Camera & --- & 6.80 & 0.1507 \\
+        Zero-DCE~\cite{guo2020zerodce} & CVPR 2020 & Zero-Reference Curve & 0.079 & 14.86 & 0.5590 \\
+        Zero-DCE++~\cite{li2021zerodcepp} & IEEE TPAMI 2022 & Lightweight Curve & 0.011 & 14.86 & 0.5500 \\
+        RetinexNet~\cite{wei2018retinexnet} & BMVC 2018 & Paired Retinex Decomp. & 0.84 & 16.77 & 0.5600 \\
+        EnlightenGAN~\cite{jiang2021enlightengan} & IEEE TIP 2021 & Unpaired GAN & 8.64 & 17.48 & 0.6510 \\
+        KinD~\cite{zhang2019kind} & ACM MM 2019 & Paired Retinex + Restore & 8.02 & 17.65 & 0.7750 \\
+        URetinex-Net~\cite{wu2022uretinex} & CVPR 2022 & Deep Unfolding Retinex & 0.40 & 21.33 & 0.8350 \\
+        Restormer~\cite{zamir2022restormer} & CVPR 2022 & Efficient Transformer & 26.13 & 22.37 & 0.8160 \\
+        MIRNet (Orig.\ Paper)~\cite{zamir2020mirnet} & ECCV 2020 & Paired Multi-Scale CNN & 31.79 & 24.14 & 0.8300 \\
+        LLFormer~\cite{wang2023llformer} & AAAI 2023 & Axis-Based Transformer & 24.52 & 24.60 & 0.8230 \\
+        SNR-Net~\cite{xu2022snr} & CVPR 2022 & SNR-Guided Transformer & 4.01 & 24.61 & 0.8420 \\
+        Retinexformer~\cite{cai2023retinexformer} & ICCV 2023 & One-Stage Retinex Transf. & 1.61 & 25.16 & 0.8450 \\
+        \midrule
+        \textbf{HybridMIRNet (Ours, Single-Pass)} & \textbf{Proposed} & \textbf{3-Stage Hybrid + AFF} & \textbf{32.55} & \textbf{22.0190} & \textbf{0.8400} \\
+        HybridMIRNet (Ours, $4\times$ TTA) & Proposed & 3-Stage Hybrid + $4\times$ TTA & 32.55 & 22.0243 & 0.8414 \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig4_benchmark_chart.jpg}
+    \caption{Benchmark comparison of PSNR (dB) and SSIM across published LLIE methods and single-pass HybridMIRNet on LOL \textit{eval15}.}
+    \label{fig:bench_chart}
+\end{figure}
+
+Table~\ref{tab:per_image} lists single-pass per-scene metrics across all 15 LOL \textit{eval15} images, and Table~\ref{tab:summary_stats} reports summary statistics. Four scenes exceed 0.90 SSIM (\textit{79.png}: 0.9156, \textit{111.png}: 0.9154, \textit{1.png}: 0.9045, \textit{146.png}: 0.9038), and \textit{22.png} reaches 26.94 dB PSNR. Notice that \textit{1.png} (25.482 dB) and \textit{669.png} (25.483 dB) both round to 25.48 dB while differing in SSIM (0.9045 vs.\ 0.8850). Across the 15 scenes, the true median SSIM is \textbf{0.8710} (\textit{55.png}) and the median PSNR is \textbf{21.39 dB} (\textit{111.png}), while heavily corrupted indoor frames (\textit{179.png}: 16.33 dB, \textit{493.png}: 0.6275 SSIM) pull the mean down. A one-sided Wilcoxon signed-rank test across all 15 \textit{eval15} pairs confirms statistically significant gains for Config~D over Config~A in both PSNR ($W=120.0, p=3.05\times10^{-5}$) and SSIM ($W=120.0, p=3.05\times10^{-5}$). End-to-end GPU evaluation averages 1.28 s per $600\times400$ image (1.27--1.36 s). Table~\ref{tab:stage_scenes} quantifies the Stage-1 to Stage-3 gains on two noisy indoor scenes (\textit{23.png} and \textit{55.png}).
+
+\begin{table}[t]
+    \centering
+    \caption{Single-Pass Per-Image Results on LOL \textit{eval15} (15 Scenes)}
+    \label{tab:per_image}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Scene} & \textbf{PSNR (dB) $\uparrow$} & \textbf{SSIM $\uparrow$} & \textbf{GPU Time (s)} \\
+        \midrule
+        1.png & 25.48 & 0.9045 & 1.36 \\
+        111.png & 21.39 & 0.9154 & 1.27 \\
+        146.png & 26.57 & 0.9038 & 1.28 \\
+        179.png & 16.33 & 0.7534 & 1.28 \\
+        22.png & 26.94 & 0.8972 & 1.28 \\
+        23.png & 21.72 & 0.8509 & 1.28 \\
+        493.png & 17.83 & 0.6275 & 1.28 \\
+        547.png & 19.03 & 0.8560 & 1.27 \\
+        55.png & 19.45 & 0.8710 & 1.28 \\
+        665.png & 26.50 & 0.8157 & 1.28 \\
+        669.png & 25.48 & 0.8850 & 1.28 \\
+        748.png & 19.94 & 0.8741 & 1.27 \\
+        778.png & 24.17 & 0.7927 & 1.28 \\
+        780.png & 18.22 & 0.7378 & 1.27 \\
+        79.png & 21.23 & 0.9156 & 1.28 \\
+        \midrule
+        \textbf{Mean (Single-Pass)} & \textbf{22.0190} & \textbf{0.8400} & \textbf{1.28} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Summary Statistics Across LOL \textit{eval15} (15 Scenes)}
+    \label{tab:summary_stats}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Statistic} & \textbf{PSNR (dB)} & \textbf{SSIM} \\
+        \midrule
+        Minimum & 16.33 & 0.6275 \\
+        Median & 21.39 & 0.8710 \\
+        Mean $\pm$ Std (Single-Pass) & 22.0190 $\pm$ 3.58 & 0.8400 $\pm$ 0.0817 \\
+        Mean ($4\times$ TTA, Secondary) & 22.0243 & 0.8414 \\
+        Maximum & 26.94 & 0.9156 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Per-Scene PSNR Gain from Stage 1 to Stage 3}
+    \label{tab:stage_scenes}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Scene} & \textbf{Stage 1 (dB)} & \textbf{Stage 3 (dB)} & \textbf{Gain (dB)} \\
+        \midrule
+        23.png & 17.59 & 21.72 & +4.13 \\
+        55.png & 16.76 & 19.45 & +2.69 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Qualitative Visual and Diagnostic Analysis}
+Figures~\ref{fig:lol_zoom}--\ref{fig:ablation_hist} illustrate qualitative behavior across LOL \textit{eval15}. In Fig.~\ref{fig:lol_zoom} (single-pass inference matching Table~\ref{tab:per_image}), curve-only Config~A leaves severe shadow underexposure and chrominance grain on \textit{22.png}, whereas Stage-1 $I_{\text{illum}}$ lifts dynamic range without highlight clipping, enabling MIRNet and AFF to recover clean wall surfaces.
+
+Fig.~\ref{fig:dual_roi} examines metallic perforations and glass cabinet reflections on \textit{111.png} and \textit{79.png}: Config~B and Config~C soften fine edges or shift white balance, whereas HybridMIRNet retains sharp perforations and neutral cabinet tones. On noisy scene \textit{23.png} (Fig.~\ref{fig:illum_decomp}), Config~A and Config~C exhibit large illumination deviations $|L - L_{\text{GT}}|$, while HybridMIRNet aligns the upper luminance histogram mode with ground truth. Fig.~\ref{fig:heatmaps} confirms low spatial error $|\hat{I} - Y|$ on \textit{22.png}, and Fig.~\ref{fig:ablation_hist} shows that on \textit{55.png} and \textit{748.png}, Config~C shifts mid-tone histogram peaks (146 vs.\ 204 on \textit{55.png}; 135 vs.\ 98 on \textit{748.png}), whereas HybridMIRNet matches the bimodal ground-truth distribution.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig5_lol_zoom.jpg}
+    \caption{Zoomed detail crops on LOL \textit{eval15} scenes \textit{22}, \textit{23}, and \textit{146} (single-pass inference matching Table~\ref{tab:per_image}): (a) raw input, (b) curve-only Config~A, (c) Stage-1 $I_{\text{illum}}$, (d) HybridMIRNet, and (e) ground truth.}
+    \label{fig:lol_zoom}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig7_dual_roi.jpg}
+    \caption{Dual-ROI zoomed comparison on LOL \textit{eval15} scenes \textit{111} and \textit{79} across (a) low-light input, (b) Config~A, (c) Config~B, (d) Config~C, (e) HybridMIRNet, and (f) ground truth.}
+    \label{fig:dual_roi}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig8_illum_decomp.jpg}
+    \caption{Illumination map $L$, illumination difference $|L - L_{\text{GT}}|$, and 0--255 luminance histograms on LOL \textit{eval15} scene \textit{23}.}
+    \label{fig:illum_decomp}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig9_heatmaps.jpg}
+    \caption{Multi-perspective heatmap and histogram comparison on LOL \textit{eval15} scene \textit{22}: RGB crop, luminance heatmap, absolute error $|\hat{I} - Y|$, and 0--255 luminance histogram.}
+    \label{fig:heatmaps}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig10_ablation_hist.jpg}
+    \caption{Ablation visual and 0--255 luminance histogram comparison on LOL \textit{eval15} scenes \textit{55} and \textit{748}.}
+    \label{fig:ablation_hist}
+\end{figure*}
+
+\subsection{Controlled Ablation Analysis and Runtime Profile}
+To avoid mixing evaluation splits, we separate the controlled 15-epoch ablations evaluated on the 35 held-out validation images from \textit{our485} (Table~\ref{tab:ablation_ctrl}, Fig.~\ref{fig:ablation_bar}) from the 130-epoch stage progression evaluated on \textit{eval15} (Table~\ref{tab:stage_prog}). Notice that $\Delta E_{76}$ values in Table~\ref{tab:ablation_ctrl} ($16.09\pm0.29$) and Table~\ref{tab:stage_prog} ($11.68$) are computed on these two distinct evaluation sets and epoch budgets.
+
+In Table~\ref{tab:ablation_ctrl}, placing the curve module before MIRNet without AFF (Config~C: 18.62 dB / 0.7710 SSIM) degrades performance below MIRNet alone (Config~B: 19.24 dB / 0.7795 SSIM) because sequential pre-conditioning alters raw edges. Adding AFF (Config~D, 3 seeds: 42, 123, 456; $\pm$ denotes standard deviation) yields comparable PSNR (19.23$\pm$0.13 dB vs.\ 19.24 dB) while improving SSIM (0.7886$\pm$0.0031) and LPIPS (0.2438$\pm$0.0121 vs.\ 0.2833), with $\Delta E_{76}$ within one standard deviation (16.09$\pm$0.29 vs.\ 16.31). Note that Config~A (20 epochs, 8.40 dB) is an under-trained internal reference rather than a converged curve baseline (Zero-DCE achieves 14.86 dB), and Config~B/C reflect single-seed runs.
+
+On \textit{eval15} (Table~\ref{tab:stage_prog}), Stage~3 reaches 22.0190 dB PSNR and 11.68 $\Delta E_{76}$ (vs.\ 21.40 dB and 12.88 $\Delta E_{76}$ in Stage~2, and 47.32 raw); isolating $w_{\text{color}}=0.0$ from the concurrent loss re-weighting ($w_{\text{L1}}=1.5, w_{\text{SSIM}}=0.50$) and the additional 15 epochs requires a dedicated control run.
+
+Table~\ref{tab:runtime} summarizes computational cost at matched $600\times400$ resolution. Because MIRNet dominates the footprint (32.21M of 32.55M parameters), HybridMIRNet is heavy relative to lightweight Transformers such as Retinexformer (1.61M) or curve networks like Zero-DCE (0.079M), requiring 855.2 ms forward-pass GPU time (FP16, 1.28 s end-to-end with I/O) and 17.57 s on CPU at $600\times400$.
+
+\begin{table}[t]
+    \centering
+    \caption{Controlled 15-Epoch Ablation Evaluated on the 35 Held-Out Validation Images ($\pm$ Denotes Std Across 3 Seeds)}
+    \label{tab:ablation_ctrl}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Configuration} & \textbf{PSNR $\uparrow$} & \textbf{SSIM $\uparrow$} & \textbf{LPIPS $\downarrow$} & \textbf{$\Delta E_{76} \downarrow$} \\
+        \midrule
+        Config B: MIRNet Alone (1 seed) & 19.24 & 0.7795 & 0.2833 & 16.31 \\
+        Config C: Curve + MIRNet, No AFF (1 seed) & 18.62 & 0.7710 & 0.2788 & 17.21 \\
+        Config D: Full HybridMIRNet (3 seeds) & 19.23$\pm$0.13 & \textbf{0.7886$\pm$0.0031} & \textbf{0.2438$\pm$0.0121} & 16.09$\pm$0.29 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Progressive 130-Epoch Stage Results on LOL \textit{eval15}}
+    \label{tab:stage_prog}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Stage / Setup} & \textbf{PSNR $\uparrow$} & \textbf{SSIM $\uparrow$} & \textbf{LPIPS $\downarrow$} & \textbf{$\Delta E_{76} \downarrow$} \\
+        \midrule
+        Raw Low-Light Input & 6.80 & 0.1507 & 0.5596 & 47.32 \\
+        Config A: Curve Only (20 ep, internal ref.) & 8.40 & 0.2820 & 0.3321 & 16.98 \\
+        Config D Stage 1 (100 ep, $128\times128$) & 21.34 & 0.8340 & --- & --- \\
+        Config D Stage 2 (115 ep, +VGG) & 21.40 & 0.8352 & --- & 12.88 \\
+        \textbf{Config D Stage 3 (Single-Pass, 130 ep)} & \textbf{22.0190} & \textbf{0.8400} & \textbf{0.1433} & \textbf{11.68} \\
+        Config D Stage 3 + $4\times$ TTA (Secondary) & 22.0243 & 0.8414 & 0.1439 & 11.68 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Computational Complexity and Inference Latency}
+    \label{tab:runtime}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Metric} & \textbf{Config A (Curve)} & \textbf{Config D (Hybrid)} \\
+        \midrule
+        Total Parameters & 74,317 (0.07M) & 32,548,771 (32.55M) \\
+        CPU Latency ($600\times400$, FP32) & 324.1 ms & 17,566.8 ms \\
+        GPU Latency ($600\times400$, FP16) & 21.4 ms & 855.2 ms (1.28 s E2E) \\
+        Training Precision & FP32 / AMP & CUDA AMP (FP16) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig11_ablation_bar.pdf}
+    \caption{Controlled ablation comparison across Configs~A--D showing PSNR, SSIM, and log-scale parameter footprint.}
+    \label{fig:ablation_bar}
+\end{figure}
+
+\subsection{No-Reference Evaluation, Limitations, and 4K-Class Deployment}
+Table~\ref{tab:iqa} reports LPIPS on LOL \textit{eval15} and no-reference BRISQUE on LIME and DICM (Fig.~\ref{fig:realworld}). While HybridMIRNet reduces LPIPS by 74.4\% relative to raw input (0.1433 vs.\ 0.5596), its BRISQUE scores are \textbf{worse than raw input} on both LIME (27.48$\pm$11.69 vs.\ 19.63 raw) and DICM (19.40$\pm$10.92 vs.\ 12.82 raw), improving only over Config~A on DICM (19.40 vs.\ 25.19). Because BRISQUE penalizes sharpened high-frequency contrast and amplified noise, we do not claim no-reference superiority on LIME or DICM; perceptual validation with NIQE or a human user study remains future work.
+
+Several additional limitations remain: (1) heavy chrominance grain in \textit{179.png} (16.33 dB) and \textit{493.png} (0.6275 SSIM) limits mean PSNR; (2) 3-seed variance is established on 15-epoch Config~D, whereas Config~B/C multi-seed runs, full 130-epoch validation without \textit{eval15} monitoring, and cross-dataset tests (LOL-v2) remain to be run; and (3) isolated ablations of MIRNet+AFF without the curve module, chromaticity projection alone, and refinement head alone are needed to quantify each component's individual contribution.
+
+For practical inspection, we deployed the model with cosine-blended $512\times512$ tiled inference under 4 GB VRAM. Fig.~\ref{fig:ui_4k} shows a live deployment capture processed from $1280\times960$ (mean luminance 133) to 4K-class $3840\times2880$ resolution (mean luminance 137.6), illustrating artifact-free tile blending across large spatial dimensions.
+
+\begin{table}[t]
+    \centering
+    \caption{Perceptual (LPIPS) and No-Reference (BRISQUE) Evaluation}
+    \label{tab:iqa}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Dataset} & \textbf{Metric} & \textbf{Config A / Raw} & \textbf{HybridMIRNet} \\
+        \midrule
+        LOL \textit{eval15} (15 imgs) & LPIPS $\downarrow$ & 0.3321 / 0.5596 & 0.1433$\pm$0.0471 \\
+        LIME (10 real imgs) & BRISQUE $\downarrow$ & 19.62 / 19.63 & 27.48$\pm$11.69 \\
+        DICM (21 valid imgs) & BRISQUE $\downarrow$ & 25.19 / 12.82 & 19.40$\pm$10.92 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig12_realworld.jpg}
+    \caption{Unseen real-world comparison on LIME (\textit{1.bmp}, \textit{10.bmp}) and DICM (\textit{01.jpg}): Raw vs.\ Config~A vs.\ HybridMIRNet and estimated luminance map.}
+    \label{fig:realworld}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig13_ui_4k_output.jpg}
+    \caption{Interactive 4K-class tiled-inference deployment demonstration: input ($1280\times960$, mean luminance 133) vs.\ processed output ($3840\times2880$, mean luminance 137.6) using cosine-blended $512\times512$ tiles.}
+    \label{fig:ui_4k}
+\end{figure}
+
+\section{Conclusion}
+We presented \textit{HybridMIRNet}, combining a Zero-DCE-style iterative curve estimator and BT.601 chromaticity projection with an unmodified MIRNet backbone through Spatio-Channel Adaptive Feature Fusion and residual refinement. On LOL \textit{eval15}, single-pass HybridMIRNet achieves 22.0190 dB PSNR, 0.8400 SSIM, 0.1433 LPIPS, and 11.68 CIELAB $\Delta E_{76}$, outperforming Zero-DCE, RetinexNet, EnlightenGAN, KinD, and URetinex-Net. On a controlled 15-epoch 35-image held-out validation split, HybridMIRNet achieves comparable PSNR to MIRNet alone while improving SSIM and LPIPS under the same 6 GB GPU budget. Future work will execute the MIRNet+AFF (no-curve) ablation, multi-seed Config~B/C runs, leakage-free 130-epoch validation, and LOL-v2 evaluation.
+
+\section*{Acknowledgment}
+The authors thank the Department of Computer Science and Engineering, IIIT Sonepat, for providing computational resources. In accordance with IEEE publication policy, the authors disclose that large language model assistance was used for drafting and editing prose, structuring tables, and LaTeX formatting; all experimental design, model implementation, and reported measurements were produced and verified by the authors.
+
+\begin{thebibliography}{99}
+\bibitem{abdullah2007dhe} M. Abdullah-Al-Wadud, M. H. Kabir, M. A. A. Dewan, and O. Chae, ``A dynamic histogram equalization for image contrast enhancement,'' \textit{IEEE Trans. Consum. Electron.}, vol. 53, no. 2, pp. 593--600, May 2007.
+\bibitem{pizer1987clahe} S. M. Pizer \textit{et al.}, ``Adaptive histogram equalization and its variations,'' \textit{Comput. Vis., Graph., Image Process.}, vol. 39, no. 3, pp. 355--368, 1987.
+\bibitem{land1977retinex} E. H. Land, ``The Retinex theory of color vision,'' \textit{Sci. Am.}, vol. 237, no. 6, pp. 108--129, Dec. 1977.
+\bibitem{guo2017lime} X. Guo, Y. Li, and H. Ling, ``LIME: Low-light image enhancement via illumination map estimation,'' \textit{IEEE Trans. Image Process.}, vol. 26, no. 2, pp. 982--993, Feb. 2017.
+\bibitem{guo2020zerodce} C. Guo \textit{et al.}, ``Zero-reference deep curve estimation for low-light image enhancement,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2020, pp. 1780--1789.
+\bibitem{zamir2020mirnet} S. W. Zamir \textit{et al.}, ``Learning enriched features for real image restoration and enhancement,'' in \textit{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2020, pp. 492--511.
+\bibitem{lee2013ldr} C. Lee, C. Lee, and C.-S. Kim, ``Contrast enhancement based on layered difference representation of 2D histograms,'' \textit{IEEE Trans. Image Process.}, vol. 22, no. 12, pp. 5372--5384, Dec. 2013.
+\bibitem{jobson1997msr} D. J. Jobson, Z. Rahman, and G. A. Woodell, ``A multiscale Retinex for bridging the gap between color images and the human observation of scenes,'' \textit{IEEE Trans. Image Process.}, vol. 6, no. 7, pp. 965--976, Jul. 1997.
+\bibitem{wang2013npe} S. Wang, J. Zheng, H.-M. Hu, and B. Li, ``Naturalness preserved enhancement algorithm for non-uniform illumination images,'' \textit{IEEE Trans. Image Process.}, vol. 22, no. 9, pp. 3538--3548, Sep. 2013.
+\bibitem{fu2015prob} X. Fu, Y. Liao, D. Zeng, Y. Huang, X.-P. Zhang, and X. Ding, ``A probabilistic method for image enhancement with simultaneous illumination and reflectance estimation,'' \textit{IEEE Trans. Image Process.}, vol. 24, no. 12, pp. 4965--4977, Dec. 2015.
+\bibitem{lore2017llnet} K. G. Lore, A. Akintayo, and S. Sarkar, ``LLNet: A deep autoencoder approach to natural low-light image enhancement,'' \textit{Pattern Recognit.}, vol. 61, pp. 650--662, Jan. 2017.
+\bibitem{wei2018retinexnet} C. Wei, W. Wang, W. Yang, and J. Liu, ``Deep Retinex decomposition for low-light enhancement,'' in \textit{Proc. Brit. Mach. Vis. Conf. (BMVC)}, 2018.
+\bibitem{zhang2019kind} Y. Zhang, J. Zhang, and X. Guo, ``Kindling the darkness: A practical low-light image enhancer,'' in \textit{Proc. ACM Int. Conf. Multimedia}, 2019, pp. 1632--1640.
+\bibitem{wu2022uretinex} W. Wu \textit{et al.}, ``URetinex-Net: Retinex-based deep unfolding network for low-light image enhancement,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 5901--5910.
+\bibitem{li2021zerodcepp} C. Li, C. Guo, and C. C. Loy, ``Learning to enhance low-light image via zero-reference deep curve estimation,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 44, no. 8, pp. 4225--4238, Aug. 2022.
+\bibitem{jiang2021enlightengan} Y. Jiang \textit{et al.}, ``EnlightenGAN: Deep light enhancement without paired supervision,'' \textit{IEEE Trans. Image Process.}, vol. 30, pp. 2340--2349, 2021.
+\bibitem{ma2022sci} L. Ma, T. Ma, R. Liu, X. Fan, and Z. Luo, ``Toward fast, flexible, and robust low-light image enhancement,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 5637--5646.
+\bibitem{zamir2022mirnetv2} S. W. Zamir \textit{et al.}, ``Learning enriched features for fast image restoration and enhancement,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 45, no. 2, pp. 1934--1948, Feb. 2023.
+\bibitem{wang2022uformer} Z. Wang \textit{et al.}, ``Uformer: A general U-shaped Transformer for image restoration,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 17683--17693.
+\bibitem{zamir2022restormer} S. W. Zamir \textit{et al.}, ``Restormer: Efficient Transformer for high-resolution image restoration,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 5728--5739.
+\bibitem{xu2022snr} X. Xu, R. Wang, C.-W. Fu, and J. Jia, ``SNR-aware low-light image enhancement,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 17714--17724.
+\bibitem{wang2023llformer} T. Wang \textit{et al.}, ``Ultra-high-definition low-light image enhancement: A benchmark and Transformer-based method,'' in \textit{Proc. AAAI Conf. Artif. Intell.}, 2023, pp. 2654--2662.
+\bibitem{cai2023retinexformer} Y. Cai \textit{et al.}, ``Retinexformer: One-stage Retinex-based Transformer for low-light image enhancement,'' in \textit{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2023, pp. 12504--12513.
+% TODO: Verify exact volume/pages of MacNet [24] against IEEE Xplore.
+\bibitem{jing2026macnet} P. Jing \textit{et al.}, ``MacNet: Multi-scale alternating compensation network with illumination smoothness for low-light image enhancement,'' \textit{IEEE Trans. Multimedia}, 2026.
+\bibitem{he2015prelu} K. He, X. Zhang, S. Ren, and J. Sun, ``Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification,'' in \textit{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2015, pp. 1026--1034.
+\bibitem{hu2018se} J. Hu, L. Shen, and G. Sun, ``Squeeze-and-excitation networks,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 7132--7141.
+\bibitem{wang2004ssim} Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, ``Image quality assessment: From error visibility to structural similarity,'' \textit{IEEE Trans. Image Process.}, vol. 13, no. 4, pp. 600--612, Apr. 2004.
+\bibitem{simonyan2015vgg} K. Simonyan and A. Zisserman, ``Very deep convolutional networks for large-scale image recognition,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+\bibitem{mittal2012brisque} A. Mittal, A. K. Moorthy, and A. C. Bovik, ``No-reference image quality assessment in the spatial domain,'' \textit{IEEE Trans. Image Process.}, vol. 21, no. 12, pp. 4695--4708, Dec. 2012.
+\bibitem{zhang2018lpips} R. Zhang, P. Isola, A. A. Efros, E. Shechtman, and O. Wang, ``The unreasonable effectiveness of deep features as a perceptual metric,'' in \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 586--595.
+\bibitem{mclaren1976cielab} K. McLaren, ``XIII---The development of the CIE 1976 ($L^* a^* b^*$) uniform colour space and colour-difference formula,'' \textit{J. Soc. Dyers Colour.}, vol. 92, no. 9, pp. 338--341, Sep. 1976.
+\bibitem{loshchilov2019adamw} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,9 @@
+{
+  "config": "D",
+  "description": "MIRNet + Illumination estimation + Adaptive Feature Fusion (Proposed Hybrid)",
+  "total_params": 32548771,
+  "device": "cuda",
+  "best_val_psnr": 22.01876792907715,
+  "final_epoch": 130,
+  "seed": 42
+}

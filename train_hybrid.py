@@ -59,6 +59,7 @@ def train_one_epoch(
     device: torch.device,
     scaler: torch.amp.GradScaler | None = None,
     max_steps: int | None = None,
+    grad_accum: int = 1,
 ) -> dict[str, float]:
     model.train()
     running = {
@@ -72,31 +73,45 @@ def train_one_epoch(
         "ssim": 0.0,
     }
     count = 0
+    grad_accum = max(1, int(grad_accum))
+    use_amp = scaler is not None and device.type == "cuda"
+    optimizer.zero_grad(set_to_none=True)
 
+    total_batches = min(len(loader), max_steps) if max_steps is not None else len(loader)
     for idx, (low, high) in enumerate(tqdm(loader, desc="Train", leave=False)):
         if max_steps is not None and idx >= max_steps:
             break
         low = low.to(device)
         high = high.to(device)
 
-        optimizer.zero_grad(set_to_none=True)
-        use_amp = scaler is not None and device.type == "cuda"
         with torch.amp.autocast("cuda", enabled=use_amp):
             outputs = model(low, return_dict=True)
-            loss, terms = criterion(outputs, high, low)
+        with torch.amp.autocast("cuda", enabled=False):
+            outputs_fp32 = {
+                k: (v.float() if torch.is_tensor(v) else v)
+                for k, v in outputs.items()
+            }
+            loss, terms = criterion(outputs_fp32, high.float(), low.float())
+            loss_scaled = loss / grad_accum
 
         if use_amp:
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            scaler.step(optimizer)
-            scaler.update()
+            scaler.scale(loss_scaled).backward()
         else:
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimizer.step()
+            loss_scaled.backward()
 
-        pred = outputs["enhanced"].detach()
+        should_step = ((idx + 1) % grad_accum == 0) or ((idx + 1) == total_batches)
+        if should_step:
+            if use_amp:
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                optimizer.step()
+            optimizer.zero_grad(set_to_none=True)
+
+        pred = outputs["enhanced"].detach().float()
         for k, v in terms.items():
             running[k] += v
         running["psnr"] += batch_psnr(high, pred)
@@ -115,6 +130,7 @@ def validate_epoch(
     criterion: HybridEnhancementLoss,
     device: torch.device,
     max_steps: int | None = None,
+    use_amp: bool = False,
 ) -> dict[str, float]:
     model.eval()
     running = {
@@ -128,16 +144,23 @@ def validate_epoch(
         "ssim": 0.0,
     }
     count = 0
+    amp_enabled = bool(use_amp and device.type == "cuda")
 
     for idx, (low, high) in enumerate(tqdm(loader, desc="Valid", leave=False)):
         if max_steps is not None and idx >= max_steps:
             break
         low = low.to(device)
         high = high.to(device)
-        outputs = model(low, return_dict=True)
-        _, terms = criterion(outputs, high, low)
+        with torch.amp.autocast("cuda", enabled=amp_enabled):
+            outputs = model(low, return_dict=True)
+        with torch.amp.autocast("cuda", enabled=False):
+            outputs_fp32 = {
+                k: (v.float() if torch.is_tensor(v) else v)
+                for k, v in outputs.items()
+            }
+            _, terms = criterion(outputs_fp32, high.float(), low.float())
 
-        pred = outputs["enhanced"]
+        pred = outputs_fp32["enhanced"]
         for k, v in terms.items():
             running[k] += v
         running["psnr"] += batch_psnr(high, pred)
@@ -209,7 +232,9 @@ def parse_args():
     parser.add_argument("--amp", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", type=str, default=None)
+    parser.add_argument("--init_weights", type=str, default=None, help="Load model weights only for fresh fine-tuning")
     parser.add_argument("--max_steps", type=int, default=None)
+    parser.add_argument("--grad_accum", type=int, default=1)
     return parser.parse_args()
 
 
@@ -282,15 +307,38 @@ def main():
         best_psnr = float(ckpt.get("best_psnr", -1.0))
         history = list(ckpt.get("history", []))
         print(f"Resumed from {args.resume} at epoch {start_epoch} (best_psnr={best_psnr:.4f})")
+    elif args.init_weights and os.path.isfile(args.init_weights):
+        ckpt = torch.load(args.init_weights, map_location=device, weights_only=False)
+        state = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
+        model.load_state_dict(state)
+        print(f"Initialized model weights from {args.init_weights} for fresh fine-tuning")
 
     writer = SummaryWriter(log_dir)
 
     for epoch in range(start_epoch, args.epochs):
         t0 = time.perf_counter()
         tr = train_one_epoch(
-            train_loader, model, criterion, optimizer, device, scaler=scaler, max_steps=args.max_steps
+            train_loader,
+            model,
+            criterion,
+            optimizer,
+            device,
+            scaler=scaler,
+            max_steps=args.max_steps,
+            grad_accum=args.grad_accum,
         )
-        va = validate_epoch(val_loader, model, criterion, device, max_steps=args.max_steps)
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+        va = validate_epoch(
+            val_loader,
+            model,
+            criterion,
+            device,
+            max_steps=args.max_steps,
+            use_amp=(args.amp and device.type == "cuda"),
+        )
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
         scheduler.step()
         elapsed = time.perf_counter() - t0
         cur_lr = float(optimizer.param_groups[0]["lr"])

@@ -1,0 +1,18 @@
+{
+  "config_A": {
+    "checkpoint": "experiments/config_A/checkpoints/best_model.pth",
+    "trained_epochs": 20,
+    "eval_images": 15,
+    "avg_psnr": 8.4035,
+    "avg_ssim": 0.282,
+    "status": "evaluated"
+  },
+  "config_D": {
+    "checkpoint": "experiments/config_D/checkpoints/best_model.pth",
+    "trained_epochs": 130,
+    "eval_images": 15,
+    "avg_psnr": 22.019,
+    "avg_ssim": 0.84,
+    "status": "evaluated"
+  }
+}

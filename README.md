@@ -15,7 +15,7 @@ In this project, we built a hybrid deep learning model that divides the restorat
 2. **Detail Restoration:** The unmodified MIRNet backbone (`model.py`, ~32.2M parameters) extracts multi-scale contextual features across three resolutions to remove residual sensor noise and recover lost edges.
 3. **Adaptive Fusion:** A custom gating module (`models/adaptive_fusion.py`, ~185K parameters) computes spatial and channel-wise weights to dynamically combine raw input details, restored MIRNet features, and illumination maps.
 
-The combined architecture (**32.55M parameters**) achieves balanced exposure, higher structural similarity (SSIM > 0.85), and lower color distortion on the benchmark LOL dataset.
+The complete architecture (**32.55M parameters**) combines illumination estimation, multi-scale restoration, adaptive fusion, and residual refinement. Verified and partial-training results are reported separately below.
 
 ---
 
@@ -101,7 +101,7 @@ python train_hybrid.py --config D --train_low data/LOL/our485/low --train_high d
 | RetinexNet | BMVC 2018 (Decomposition) | 0.84 M | `16.77` | `0.560` |
 | EnlightenGAN | IEEE TIP 2021 (Unpaired) | 8.64 M | `17.48` | `0.651` |
 | MIRNet (Paper) | ECCV 2020 (Supervised) | 31.79 M | `24.14` | `0.830` |
-| **HybridMIRNet (Ours)** | **Proposed Architecture** | **32.55 M** | **`24.50+`** | **`0.85+`** |
+| **HybridMIRNet (Ours, 20 epochs)** | **Proposed Architecture** | **32.55 M** | **`19.9367`** | **`0.8018`** |
 
 ---
 

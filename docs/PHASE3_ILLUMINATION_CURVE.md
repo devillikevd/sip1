@@ -7,7 +7,7 @@
 
 ## 1. Architecture Overview
 
-`IlluminationCurveEstimator` operates at full input resolution `(H, W)` using a lightweight multi-scale depthwise-separable CNN backbone (~72K parameters, `<0.25%` of MIRNet's 32.21M parameters), ensuring compatibility with arbitrary image dimensions without spatial divisibility constraints.
+`IlluminationCurveEstimator` operates at full input resolution `(H, W)` using a lightweight multi-scale depthwise-separable CNN backbone (`74,317` trainable parameters, `0.23%` of HybridMIRNet's `32,548,771` parameters), ensuring compatibility with arbitrary image dimensions without spatial divisibility constraints.
 
 ```text
 Input I ∈ [0,1]^(B×3×H×W)
@@ -63,10 +63,10 @@ $$I_{\text{enh}} = \operatorname{clamp}\!\big((1 - w_{\text{cp}}) \odot X_{\text
 ## 3. Regularization Losses
 
 ### 3.1 Structure-Aware Illumination & Curve Smoothness (`illumination_smoothness_loss`)
-$$\mathcal{L}_{\text{smooth}} = \mathbb{E}\!\left[|\nabla_x L| e^{-\lambda |\nabla_x Y(I)|} + |\nabla_y L| e^{-\lambda |\nabla_y Y(I)|}\right] + \frac{1}{2K} \sum_{k=1}^{K} \mathbb{E}\!\left[\|\nabla_x A_k\|_2^2 + \|\nabla_y A_k\|_2^2\right]$$
-where $\lambda = 10.0$ suppresses smoothing across strong object edges in $I$ while encouraging piecewise-smooth illumination $L$ and spatially smooth curve parameters $A_k$.
+$$\mathcal{L}_{\text{smooth}} = \mathbb{E}\!\left[|\nabla_x L| e^{-\lambda |\nabla_x Y(I)|} + |\nabla_y L| e^{-\lambda |\nabla_y Y(I)|}\right] + \frac{1}{2}\left(\mathbb{E}\!\left[\|\nabla_x A\|_2^2\right] + \mathbb{E}\!\left[\|\nabla_y A\|_2^2\right]\right)$$
+where $\lambda = 10.0$ suppresses smoothing across strong object edges in $I$ while encouraging piecewise-smooth illumination $L$ and spatially smooth curve parameters $A$ (averaged over all $3K$ channel-iteration maps via PyTorch `.mean()`).
 
 ### 3.2 Color Consistency Loss (`color_consistency_loss`)
-$$\mathcal{L}_{\text{color}} = \mathbb{E}\!\left[\sqrt{(\mu_R - \mu_G)^2 + (\mu_R - \mu_B)^2 + (\mu_G - \mu_B)^2 + 10^{-8}}\right] + \mathbb{E}\!\left[1 - \cos(I_{\text{enh}} + \epsilon,\; I + \epsilon)\right]$$
-combines global RGB channel balance (Gray-World prior) with pixel-wise RGB vector direction alignment against the input image.
+$$\mathcal{L}_{\text{color}}(\hat{I}, Y_{\text{ref}}) = \mathbb{E}\!\left[\sqrt{(\mu_R - \mu_G)^2 + (\mu_R - \mu_B)^2 + (\mu_G - \mu_B)^2 + 10^{-8}}\right] + \mathbb{E}\!\left[1 - \cos(\hat{I} + \epsilon,\; Y_{\text{ref}} + \epsilon)\right]$$
+combines global RGB channel balance (Gray-World prior on $\hat{I}$) with pixel-wise RGB vector direction alignment against $Y_{\text{ref}}$ (`Y_ref = target` inside [`HybridEnhancementLoss`](../losses.py#L159), or `input_image` in standalone unsupervised [`compute_regularization_loss`](../models/illumination_curve.py#L255)).
 

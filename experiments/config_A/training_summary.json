@@ -1,0 +1,9 @@
+{
+  "config": "A",
+  "description": "Illumination branch only (IlluminationCurveEstimator)",
+  "total_params": 74317,
+  "device": "cuda",
+  "best_val_psnr": 19.042237917582195,
+  "final_epoch": 20,
+  "seed": 42
+}

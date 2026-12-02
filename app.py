@@ -1299,6 +1299,9 @@ def upscale_to_hd_crisp(
         from PIL import ImageFilter
         up = pil.resize(target_size, Image.BICUBIC)
         return up.filter(ImageFilter.UnsharpMask(radius=1.2, percent=75, threshold=3))
+    except (MemoryError, RuntimeError):
+        up = pil.resize(target_size, Image.BICUBIC)
+        return up.filter(ImageFilter.UnsharpMask(radius=1.2, percent=75, threshold=3))
 
 
 def pil_to_bytes(pil: Image.Image, fmt="PNG") -> bytes:
@@ -1756,6 +1759,11 @@ def tab_single(config, ckpt_path, device_str, max_side, save_to_disk, tune):
         with st.expander("👁️ Preview Input Image", expanded=False):
             st.image(resize_for_display(preview_pil, 700), width="content")
 
+    # Quick preset clicks deliberately switch a run to the classical engine
+    # so the preset values are guaranteed to affect the result.
+    if st.session_state.pop("_force_classical_run", False):
+        tune["mode"] = "classical"
+
     # Effective engine info before running
     will_use_classical = tune["mode"] == "classical" or (
         tune["mode"] == "auto" and not (ckpt_path and Path(ckpt_path).is_file())
@@ -1766,24 +1774,27 @@ def tab_single(config, ckpt_path, device_str, max_side, save_to_disk, tune):
         else f"🚀 Run Enhancement (Deep Config {config})"
     )
 
-    # Quick inline lighting buttons when in Auto/Classical so user can boost light in 1 click
-    if will_use_classical:
-        qb1, qb2, qb3 = st.columns(3)
-        with qb1:
-            if st.button("🌗 Balanced HD Light", width="stretch", key="q_bal"):
-                st.session_state["_pending_preset"] = "Balanced HD (Natural)"
-                st.session_state["_force_auto_run"] = True
-                st.rerun()
-        with qb2:
-            if st.button("☀️ More Light (+Bright)", width="stretch", key="q_bright"):
-                st.session_state["_pending_preset"] = "Bright Studio Light ☀️"
-                st.session_state["_force_auto_run"] = True
-                st.rerun()
-        with qb3:
-            if st.button("🔥 Max Night Light Boost", width="stretch", key="q_max"):
-                st.session_state["_pending_preset"] = "Extreme Night Rescue 🔥"
-                st.session_state["_force_auto_run"] = True
-                st.rerun()
+    # Quick inline lighting buttons are always available; clicking one switches
+    # this run to the classical preset engine.
+    qb1, qb2, qb3 = st.columns(3)
+    with qb1:
+        if st.button("🌗 Balanced HD Light", width="stretch", key="q_bal"):
+            st.session_state["_pending_preset"] = "Balanced HD (Natural)"
+            st.session_state["_force_classical_run"] = True
+            st.session_state["_force_auto_run"] = True
+            st.rerun()
+    with qb2:
+        if st.button("☀️ More Light (+Bright)", width="stretch", key="q_bright"):
+            st.session_state["_pending_preset"] = "Bright Studio Light ☀️"
+            st.session_state["_force_classical_run"] = True
+            st.session_state["_force_auto_run"] = True
+            st.rerun()
+    with qb3:
+        if st.button("🔥 Max Night Light Boost", width="stretch", key="q_max"):
+            st.session_state["_pending_preset"] = "Extreme Night Rescue 🔥"
+            st.session_state["_force_classical_run"] = True
+            st.session_state["_force_auto_run"] = True
+            st.rerun()
 
     run_btn = st.button(
         btn_label,
