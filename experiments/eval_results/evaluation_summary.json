@@ -3,8 +3,8 @@
     "checkpoint": "experiments/config_A/checkpoints/best_model.pth",
     "trained_epochs": 20,
     "eval_images": 15,
-    "avg_psnr": 8.4035,
-    "avg_ssim": 0.282,
+    "avg_psnr": 19.0423,
+    "avg_ssim": 0.5678,
     "status": "evaluated"
   },
   "config_D": {

@@ -5,7 +5,8 @@
 ## 1. Dataset Details
 
 - **Target Benchmark Dataset:** **LOL (LOw-Light)** dataset (Wei et al., BMVC 2018), consisting of **485** paired low-light / normal-light training images (`our485`) and **15** evaluation pairs (`eval15`) at `600×400` resolution.
-- **Local Verification Split:** Because the full LOL dataset and pretrained `.pth` weights are not distributed in this repository, local verification uses the **7** paired `184×276` samples extracted cleanly from [`Results/result1.png`](Results/result1.png)–[`Results/result7.png`](Results/result7.png) (stored in [`baseline_results/samples/`](baseline_results/samples)).
+- **Initial Local Verification Split:** Initial CPU smoke verification also uses **7** paired `184×276` samples extracted cleanly from [`Results/result1.png`](Results/result1.png)–[`Results/result7.png`](Results/result7.png) (stored in [`baseline_results/samples/`](baseline_results/samples)).
+- **Trained Checkpoints Available in Workspace:** Trained weights reside under [`experiments/config_A/checkpoints/best_model.pth`](experiments/config_A/checkpoints/best_model.pth) (20 epochs), [`experiments/ablation_B_15ep/checkpoints/best_model.pth`](experiments/ablation_B_15ep/checkpoints/best_model.pth), [`experiments/ablation_C_15ep/checkpoints/best_model.pth`](experiments/ablation_C_15ep/checkpoints/best_model.pth), [`experiments/ablation_D_15ep/checkpoints/best_model.pth`](experiments/ablation_D_15ep/checkpoints/best_model.pth), and [`experiments/config_D/checkpoints/best_model.pth`](experiments/config_D/checkpoints/best_model.pth) (130 epochs).
 
 ---
 
@@ -22,9 +23,9 @@
 
 ---
 
-## 3. Baseline Verification Results (Phase 2)
+## 3. Initial Baseline Smoke Verification (Phase 2 — CPU Init Reference)
 
-Environment verified: Python `3.13.9`, `torch 2.12.1+cpu` (`cuda_available=False`; RTX 3050 6GB GPU present on host without CUDA PyTorch wheel).
+Historical initial environment during Phase 2 smoke verification: Python `3.13.9`, `torch 2.12.1+cpu` (untrained random-init check prior to CUDA checkpoint training).
 
 | Source | Condition | Mean PSNR (dB) | Mean SSIM | Notes |
 | :--- | :--- | :---: | :---: | :--- |
@@ -45,7 +46,18 @@ Generated automatically via [`scripts/run_ablation.py`](scripts/run_ablation.py)
 | **C** | MIRNet + Illumination (Sequential) | `untrained_verification` | `32,287,261` | `8.12` | `0.3358` | N/A | N/A | `4007.76` |
 | **D** | MIRNet + Illumination + Adaptive Fusion | `untrained_verification` | `32,548,771` | `7.82` | `0.3031` | N/A | N/A | `4310.55` |
 
-> **Honesty & Reproducibility Note:** Locally, `lpips` and `pyiqa` (NIQE) are not installed and no full-LOL checkpoints exist, so `status` is explicitly marked `untrained_verification` and `LPIPS`/`NIQE` are recorded as `N/A`. Running [`notebooks/Complete_Project_Implementation.ipynb`](notebooks/Complete_Project_Implementation.ipynb) on Google Colab GPU trains all four configurations on `our485`, installs `lpips` + `pyiqa`, and populates full trained `eval15` metrics directly into CSVs and plots.
+> **Historical Smoke-Test Note:** The table immediately above (`Phase 7`) records initial `untrained_verification` CPU baselines prior to LOL training. Full trained `eval15` checkpoint evaluations generated via [`scripts/evaluate_checkpoints.py`](scripts/evaluate_checkpoints.py) are summarized in Section 4B below.
+
+---
+
+## 4B. Trained LOL (`eval15`) Evaluation Summary ([`experiments/eval_results/evaluation_summary.json`](experiments/eval_results/evaluation_summary.json))
+
+| Config | Description | Trained Epochs | Eval Images | Mean PSNR (dB) ↑ | Mean SSIM ↑ | Checkpoint |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| **A** | Illumination Curve Branch Only | `20` | `15` | **`19.0423`** | **`0.5678`** | `experiments/config_A/checkpoints/best_model.pth` |
+| **D** | **Proposed Hybrid MIRNet (Full)** | `130` | `15` | **`22.019`** | **`0.84`** | `experiments/config_D/checkpoints/best_model.pth` |
+
+Unpaired no-reference CLIQ/CLIPIQA statistics (`experiments/eval_results/verified_paper_stats.json`) and 15-epoch ablation checkpoints (`ablation_B_15ep`, `ablation_C_15ep`, `ablation_D_15ep`) are also recorded under `experiments/`.
 
 Charts & CSV artifacts:
 - [`experiments/ablation_results.csv`](experiments/ablation_results.csv)
@@ -79,11 +91,11 @@ Generated in [`Results/comparisons/`](Results/comparisons):
 
 ---
 
-## 7. Limitations
+## 7. Architecture & Deployment Notes
 
-1. **Compute & Dataset Availability Locally:** Local PyTorch (`2.12.1+cpu`) lacks CUDA acceleration and full LOL (`our485`/`eval15`) training images are not stored locally; full multi-epoch convergence must be executed on Google Colab T4 GPU (or after installing CUDA PyTorch locally).
-2. **MIRNet Footprint:** Preserving the original `MIRNet` architecture (`32.21M` parameters, plus `[DAU(...)] * width` weight-sharing quirk in [`model.py`](model.py#L324)) keeps parameter count at `32.55M`, yielding `~4.3s` CPU inference latency on `184×276` images (though GPU latency is interactive).
-3. **Optional Perceptual/No-Reference Metrics:** `LPIPS` and `NIQE` require `lpips` / `pyiqa` downloads, configured automatically in the Colab notebook.
+1. **Memory-Safe High-Resolution Inference:** Because `HybridMIRNet` carries `32.55M` parameters (`~4.3s` CPU latency on `184×276`), [`app.py`](app.py) automatically engages overlap-tiled `512×512` Hann-windowed CUDA/CPU inference (`>768px`) to prevent VRAM OOM errors on `6GB` GPUs while supporting optional `4×` geometric self-ensemble TTA.
+2. **MIRNet Backbone Weight Sharing:** Preserving the original `MIRNet` architecture (`32.21M` parameters, including `[DAU(...)] * width` weight-sharing in [`model.py`](model.py#L324)) keeps full structural fidelity with the ECCV 2020 reference implementation.
+3. **Optional Perceptual Metrics:** Full-reference and no-reference perceptual metrics (`LPIPS`, `MS-SSIM`, `FSIM`, `VIF`, `GMSD`, `CLIPIQA`) are evaluated via [`scripts/eval_deep_metrics.py`](scripts/eval_deep_metrics.py).
 
 ---
 

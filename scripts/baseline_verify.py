@@ -28,7 +28,7 @@ import torch
 
 from dataset import LoLDataset
 from model import MIRNet
-from utils import batch_psnr, batch_ssim, calc_PSNR, calc_SSIM, save_img
+from utils import calc_PSNR, calc_SSIM, save_img
 
 
 BASELINE_DIR = os.path.join(ROOT_DIR, "baseline_results")

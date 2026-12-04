@@ -41,7 +41,7 @@ We implemented four modular configurations in `models/hybrid_mirnet.py` to evalu
 ├── utils.py                         # PSNR, SSIM, and image processing helpers
 ├── losses.py                        # Composite loss (L1 + SSIM + Color + Smoothness)
 ├── train_hybrid.py                  # Training pipeline with AdamW, CosineAnnealing, and AMP
-├── app.py                           # Streamlit web interface for evaluation and before/after slider
+├── app.py                           # Streamlit 4K AI Studio (Auto Smart, Retinex HDR, Deep Configs A-D, 4x TTA, overlap tiling)
 ├── conftest.py                      # Deterministic seed configuration for automated pytest
 ├── models/
 │   ├── illumination_curve.py        # 8-step iterative quadratic curve estimator
@@ -50,8 +50,12 @@ We implemented four modular configurations in `models/hybrid_mirnet.py` to evalu
 ├── scripts/
 │   ├── baseline_verify.py           # Verification script for local sample pairs
 │   ├── run_ablation.py              # Automated script running Configs A through D
+│   ├── evaluate_checkpoints.py      # Full LOL eval15 checkpoint evaluation (Config A-D)
+│   ├── eval_deep_metrics.py         # Perceptual / full-reference evaluation suite
 │   ├── research_comparison.py       # Benchmark chart generation against published methods
-│   └── build_notebook.py            # Colab notebook generation script
+│   ├── build_notebook.py            # Colab notebook generation script
+│   ├── build_complete_code_pdf.py   # Complete project source PDF generator
+│   └── build_ieee_pdf.py            # IEEE research paper PDF generator
 ├── notebooks/
 │   └── Complete_Project_Implementation.ipynb
 ├── tests/                           # Pytest test suite (21 unit tests)
@@ -101,7 +105,8 @@ python train_hybrid.py --config D --train_low data/LOL/our485/low --train_high d
 | RetinexNet | BMVC 2018 (Decomposition) | 0.84 M | `16.77` | `0.560` |
 | EnlightenGAN | IEEE TIP 2021 (Unpaired) | 8.64 M | `17.48` | `0.651` |
 | MIRNet (Paper) | ECCV 2020 (Supervised) | 31.79 M | `24.14` | `0.830` |
-| **HybridMIRNet (Ours, 20 epochs)** | **Proposed Architecture** | **32.55 M** | **`19.9367`** | **`0.8018`** |
+| HybridMIRNet (Config A, 20 epochs) | Curve Branch Only (`eval15`) | 0.074 M | `19.04` | `0.5678` |
+| **HybridMIRNet (Ours, Config D, 130 epochs)** | **Proposed Architecture (`eval15`)** | **32.55 M** | **`22.02`** | **`0.8400`** |
 
 ---
 

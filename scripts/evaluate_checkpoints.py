@@ -1,7 +1,7 @@
 """
 evaluate_checkpoints.py
 -----------------------
-Evaluate trained SecureVision checkpoints on the LOL eval15 set.
+Evaluate trained HybridMIRNet checkpoints on the LOL eval15 set.
 Computes per-image PSNR and SSIM, saves a CSV, and prints a summary.
 
 Usage:
@@ -75,17 +75,16 @@ def compute_metrics(pred_np, gt_np):
 
 
 def load_model_config_A(device):
-    """Load Config A — IlluminationCurveEstimator standalone."""
-    from models.illumination_curve import IlluminationCurveEstimator
-    model = IlluminationCurveEstimator()
+    """Load Config A — IlluminationOnlyNet wrapping IlluminationCurveEstimator."""
+    from models.hybrid_mirnet import build_ablation_model
+    model = build_ablation_model("A")
     ckpt_path = "experiments/config_A/checkpoints/best_model.pth"
     if not os.path.exists(ckpt_path):
         raise FileNotFoundError(f"Config A checkpoint not found: {ckpt_path}")
     state = torch.load(ckpt_path, map_location=device, weights_only=False)
-    # Handle wrapped state dicts
     if "model_state_dict" in state:
         state = state["model_state_dict"]
-    model.load_state_dict(state, strict=False)
+    model.load_state_dict(state)
     model.to(device).eval()
     print(f"  Config A loaded from {ckpt_path}")
     return model
