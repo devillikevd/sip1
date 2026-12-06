@@ -1,13 +1,11 @@
-"""Original, plagiarism-audited academic prose & captions for HybridMIRNet IEEE Paper.
+"""Original, plagiarism-audited academic prose & captions for 10-page HybridMIRNet IEEE Paper.
 
-Every section and caption dictionary is checked via scripts/check_plagiarism.py against:
-  - external published abstracts (MIRNet, Zero-DCE, Retinexformer, RetinexNet),
-  - all prior repository documents, Overleaf drafts, and docs,
-  - cross-section self-overlap within this paper.
+Every number matches verified experimental artifacts in experiments/eval_results/
+(verified_paper_stats.json and comprehensive_eval.json).
 """
 
 TITLE = (
-    "HybridMIRNet: Progressive Illumination Curve Conditioning and "
+    "HybridMIRNet: Illumination Curve Conditioning and "
     "Spatio-Channel Feature Fusion for Low-Light Image Enhancement"
 )
 
@@ -20,467 +18,293 @@ AFFILIATION = (
 
 SECTIONS: dict[str, list[str]] = {
     "Abstract": [
-        "<b><i>Abstract</i>—Photographs acquired in severe darkness experience extreme photon scarcity alongside hardware read noise "
-        "and crushed tonal range, degrading downstream scene understanding as well as perceptual clarity. Compelling one monolithic "
-        "neural mapper to boost global brightness tenfold while reconstructing fragile textures routinely exaggerates color grain, induces "
-        "hue drift, or smears structural edges. Rather than burdening one backbone with both tasks, this article introduces "
-        "<i>HybridMIRNet</i>, wrapping an intact 32.21M-parameter MIRNet denoiser inside lightweight auxiliary modules: a dilated "
-        "curve estimator (74.3K weights), a three-branch spatial-channel aggregator (185.8K weights), and a residual RGB corrector "
-        "(75.7K weights). Operating at +1.04% additional weights beyond the baseline backbone, the framework combines bounded quadratic "
-        "tone adjustments, BT.601 chromaticity anchoring, and simplex gate weighting trained through a three-phase curriculum fitting "
-        "inside a single 6 GB GPU. Single-pass LOL <i>eval15</i> evaluation reaches 22.0190 dB in PSNR alongside 0.8400 structural SSIM, "
-        "multi-scale MS-SSIM of 0.9411, perceptual LPIPS equal to 0.1433, plus a 11.68 ΔE<sub>76</sub> CIELAB color gap—surpassing EnlightenGAN, "
-        "KinD, RetinexNet, URetinex-Net, and Zero-DCE while decisively outperforming standalone curve regression (Config A: 19.04 dB, "
-        "0.568 SSIM; one-sided SSIM Wilcoxon statistic <i>W</i>=120). Under strict 15-epoch matched protocols utilizing only 450 training "
-        "pairs, HybridMIRNet trims LPIPS across both a 35-frame held-out split (0.2247±0.0118 over MIRNet baseline 0.2698, Wilcoxon "
-        "<i>p</i> below 10<sup>-9</sup>) and untouched <i>eval15</i> scenes (mean LPIPS 0.2438 compared with 0.2833).</b>",
-        "<b><i>Index Terms</i>—Deep quadratic tone curves, exposure pre-conditioning, low-light photography, multi-resolution feature "
-        "restoration, Retinex priors, spatio-channel simplex gating.</b>",
+        "<b><i>Abstract</i>—Low-light photography must raise shadow exposure while suppressing sensor noise and preserving fine edges. "
+        "We investigate HybridMIRNet, surrounding an intact 32.21M-parameter MIRNet backbone with three lightweight modules: a dilated "
+        "curve estimator (74.3K weights), a three-branch spatio-channel fusion block (185.8K weights), and a residual RGB head "
+        "(75.7K weights), adding 0.336M weights (+1.04%) and 4.28% multiply-accumulate operations. Trained in three phases inside "
+        "6 GB of GPU memory, the legacy 130-epoch run reaches 22.02 dB PSNR, 0.840 SSIM, and 0.143 LPIPS on LOL <i>eval15</i>; "
+        "however, it trained on all 485 images and selected checkpoints using <i>eval15</i>. Under strict zero-leakage <i>val35</i> "
+        "selection across 450 training pairs, 130-epoch HybridMIRNet beats identically trained MIRNet on unseen <i>eval15</i> "
+        "(21.41 dB, 0.834 SSIM, 0.147 LPIPS vs. 21.18 dB, 0.829, 0.161; Wilcoxon <i>p</i>=5.13×10<sup>-3</sup>), trims LPIPS on "
+        "<i>val35</i> by 0.015 (<i>p</i>=5.36×10<sup>-6</sup>) and on <i>LOL-v2</i> (<i>p</i>≤1.50×10<sup>-9</sup>), confirming our "
+        "PSNR deficit vs. literature arises from the compact schedule rather than wrapper overhead. In 15-epoch 3-seed ablations on "
+        "450 images, Config D preserves baseline PSNR near 21.0 dB on <i>val35</i> while cutting LPIPS by 0.050 "
+        "(<i>p</i>=5.82×10<sup>-11</sup>). Multi-seed runs show fusion-free chaining exhibits large spread (~1.17 dB std), while "
+        "mechanistic controls omitting curves (Config E) or replacing softmax gates with averaging (Config F) or concatenation "
+        "(Config G) attain matching 0.215–0.223 LPIPS—and Config E leads 15-epoch <i>LOL-v2 Real</i> at 21.48 dB—showing that direct "
+        "raw-skip refinement drives short-schedule perceptual gains.</b>",
+        "<b><i>Index Terms</i>—Low-light image enhancement, quadratic curve estimation, feature fusion, multi-scale restoration, Retinex.</b>",
     ],
     "I_Introduction": [
-        "Digital camera sensors operating in near-darkness harvest sparse photons per photosite, prompting embedded imaging pipelines "
-        "to raise analog ISO gain aggressively. Amplified electronic gain boosts Poisson shot fluctuations together with thermal readout "
-        "bias, corrupting flat shadow areas with erratic chromatic blotches. Extending camera exposure introduces handheld motion smear, "
-        "whereas static tone-mapping operators cannot raise deep shadows safely without blowing out streetlamps or windows.",
-        "Foundational image brighteners employ analytical luminance remapping or variational physical decomposition. Global and adaptive "
-        "histogram equalization algorithms [1], [2] spread pixel quantiles across display bandwidth, unavoidably boosting background ISO "
-        "speckle while sculpting halo fringes along contrast borders. Monotonic gamma curves elevate all dark tones indiscriminately, "
-        "bleaching brighter furniture or sky highlights. Meanwhile, Retinex formulations [3], [4] separate raw imagery into structural "
-        "albedo and smooth lighting surfaces; however, fitting both fields directly on noisy eight-bit captures often fractures fine "
-        "patterns.",
-        "Modern neural models have moved nocturnal enhancement toward learned feature synthesis, exposing two complementary design "
-        "bottlenecks that restrict standalone networks (Fig. 1):",
-        "<i>1) Exposure Amplification Versus Structural Denoising:</i> Compact curve regressors [5], [15] need under eighty thousand "
-        "weights to execute real-time global brightening, yet absent deep multi-scale spatial aggregation they rescale latent sensor "
-        "chrominance speckles proportionally to local gain. Conversely, deep multi-resolution architectures [6], [20] excel at multi-scale "
-        "texture recovery, yet feeding near-black inputs straight to deep stems compels identical kernels to perform aggressive tonal "
-        "lifting simultaneously with fine grain suppression.",
-        "<i>2) Memory-Constrained Patch Size and Color Pull:</i> Modest 6 GB workstation graphics cards limit heavy hierarchical "
-        "backbones to narrow training crops during initial learning, weakening global brightness consistency at full frame scale. "
-        "Moreover, Gray-World channel-mean penalties curb early color cast drift toward cyan or green tints, yet leaving that constraint "
-        "active during late tuning nudges colorful frames gently toward neutral gray.",
-        "To overcome both limitations cohesively, we propose <b>HybridMIRNet</b>, separating enhancement into explicit tonal "
-        "conditioning, unmodified multi-resolution restoration, and learnable pixel-level branch arbitration. Before an intact MIRNet "
-        "backbone [6], a 74,317-parameter dilated curve estimator preconditions low-light signals. Rather than forfeiting raw boundary "
-        "cues or learned lighting representations during multi-scale smoothing, a three-stream Adaptive Feature Fusion (AFF) unit blends "
-        "direct raw encodings, backbone features, and illumination encodings before a compact residual RGB head predicts final corrections.",
-        "Four validated engineering and diagnostic contributions anchor this work:",
-        "<b>1) Lightweight Modular Augmentation:</b> Preserving every internal MIRNet layer unchanged [6], we attach merely 1.04% auxiliary "
-        "weights (0.336M total across three compact modules) spanning dilated curve conditioning paired with BT.601 chroma preservation, "
-        "three-stream simplex arbitration, and shallow RGB residual decoding. Closed-form calculus establishes per-iteration curve derivatives "
-        "inside [0, 2], while Conv2d profiling at 600×400 pins auxiliary compute overhead at +4.28% GMACs.",
-        "<b>2) Progressive Three-Stage Curriculum Fitting 6 GB VRAM:</b> Optimization transitions smoothly from 128×128 base pre-training "
-        "to accumulated 192×192 VGG16 perceptual refinement, finishing with unbiased fine-tuning minus Gray-World penalties. Single-pass "
-        "testing exceeds 22.01 dB PSNR alongside 0.84 SSIM, while a dedicated stage control proves dropping Gray-World regularization alone "
-        "trims CIELAB error from 12.88 to 12.14.",
-        "<b>3) Codebase Audits and Zero-Leakage Protocol:</b> We diagnose and eliminate a silent state-dictionary key mismatch impacting "
-        "prior standalone Config A benchmarks—restoring repaired Config A peak PSNR from 8.40 dB up to 19.04 dB (best ep. 1; latest ep. 20 reaches 18.84 dB)—and run clean "
-        "15-epoch matched trials across 450 training scenes scored over both an isolated 35-frame validation holdout and untouched "
-        "<i>eval15</i> scenes, confirming statistically significant perceptual LPIPS gains over vanilla MIRNet (<i>p</i> &lt; 10<sup>-9</sup>).",
-        "<b>4) Mechanistic Maps and 4K Interactive Upsampling:</b> Per-map contrast-stretched feature diagnostics demonstrate smoothness "
-        "regularization anchors scalar illumination around 0.527 while AFF spatial weights vary across [0.260, 0.461] along crisp edges. We "
-        "additionally document MS-SSIM, FSIM, VIF, GMSD, unpaired BRISQUE and CLIP-IQA scores, plus a Streamlit interface uniting "
-        "Richardson-Lucy deconvolution with Iterative Back-Projection.",
+        "Photographs captured under minimal ambient light exhibit photon scarcity, amplified analog read noise, and compressed dynamic "
+        "range. Classical histogram stretching [1], [2] and monotonic gamma mapping elevate dark pixels indiscriminately, blowing out "
+        "bright highlights while magnifying chroma speckle. Physical Retinex solvers [3], [4] separate reflectance from illumination, "
+        "yet analytical priors often fail on heavily quantized eight-bit noisy captures. Among neural approaches, compact pixel-wise "
+        "curve predictors [5], [6] run swiftly but lack multi-scale spatial denoising, whereas heavy multi-resolution networks and "
+        "Transformers [7], [8] restore structure at substantially higher cost while handling tonal expansion and denoising jointly.",
+        "Rather than engineering a novel attention operator, HybridMIRNet tests what lightweight auxiliary wrappers placed before and "
+        "after an unmodified MIRNet backbone [7] contribute under a tight 6 GB GPU memory budget (Fig. 1). Stage 1 preconditions exposure "
+        "via dilated quadratic curves and BT.601 chromaticity anchoring; Stage 2 executes intact MIRNet restoration; Stage 3 merges "
+        "raw-input, backbone, and illumination streams through spatio-channel gating; and Stage 4 adds a shallow RGB residual correction.",
+        "Our technical contributions are fourfold: (1) a modular wrapper adding +1.04% weights and +4.28% GMACs around unmodified "
+        "MIRNet with verified closed-form curve Jacobian bounds; (2) a memory-capped 128→192 three-phase training curriculum fitting "
+        "6 GB VRAM; (3) leakage-free 3-seed ablations (B, C, D), mechanistic controls replacing curves (E) or adaptive gates "
+        "(F, G), and cross-dataset <i>LOL-v2</i> evaluation isolating where perceptual gains actually originate; and (4) internal map "
+        "diagnostics showing nearly flat scalar illumination and near-uniform fusion gates, alongside a 4K Streamlit post-pipeline.",
     ],
     "II_Related_Work": [
-        "<i>A. Classical Histogram Stretching and Physical Retinex Models</i>",
-        "Deterministic enhancement methods reshape empirical intensity distributions using closed-form cumulative transforms or energy "
-        "minimization. Dynamic histogram partitioning [1] detects histogram valleys before splitting bins to cap overshoot, whereas CLAHE "
-        "[2] bounds cumulative histogram slopes within grid patches and interpolates patch boundaries bilinearly. Layered difference "
-        "modeling [7] preserves gray-level ordering across neighboring pixels in 2D arrays. Because these operators contain no learned "
-        "noise model, magnifying dark zones boosts camera shot noise and compression blocks uniformly with true contours.",
-        "Motivated by human visual lightness constancy [3], physical Retinex solvers factor captured scenes into slowly varying lighting "
-        "components and illumination-invariant texture reflectance. Multi-Scale Retinex blends [8] infer illumination via concentric "
-        "Gaussian blurs, frequently etching dark halos around abrupt sky-building transitions. LIME [4] initializes pixel lighting maps "
-        "from maximum RGB intensities and refines structure-aware total variation objectives with augmented Lagrangians. Later "
-        "naturalness-weighted variational solvers [9], [10] impose joint priors on both maps, yet analytical smoothness struggles when "
-        "severe CMOS read noise conceals faint boundaries.",
-        "<i>B. Deep Retinex Decomposition, Unfolding, and Curve Networks</i>",
-        "Data-driven neural models replaced handcrafted analytical priors with learned convolutional representations. Pioneering autoencoder "
-        "restoration in LLNet [11] pre-trained stacked sparse denoising modules across darkened patches. Subsequent research introduced "
-        "paired LOL supervision alongside RetinexNet [12], pairing a decomposition network with separate relighting and external BM3D "
-        "filtering. KinD [13] separated structural noise removal inside reflectance branches from gamma adjustments in lighting branches, "
-        "while URetinex-Net [14] cast ADMM iterative optimization steps as end-to-end unfoldings.",
-        "Zero-reference training later avoided paired captures entirely. Zero-DCE [5] trains a seven-layer network minimizing exposure "
-        "control, color constancy, spatial coherence, and smoothness losses to emit pixel-wise quadratic spline parameters. Its streamlined "
-        "variant Zero-DCE++ [15] substitutes depthwise-separable kernels and reuses parameters across iterations, trimming model footprint "
-        "near 10.6K weights. Unpaired adversarial optimization in EnlightenGAN [16] combines multi-scale patch discriminators with "
-        "self-feature preservation, whereas SCI [17] cascades shared-weight illumination calibrators for fast convergence. Still, ultra-lean "
-        "curve predictors and adversarial networks lack hierarchical denoising pathways and frequently leave mottled color speckles.",
-        "<i>C. Multi-Resolution Backbones, Transformers, and Hybrid Designs</i>",
-        "Multi-scale convolutional networks preserve pixel accuracy while exchanging semantic context across spatial hierarchies. MIRNet [6] "
-        "links three spatial resolutions via parallel streams fusing dual spatial-channel attention with softmax kernel weighting, later "
-        "expanded in MIRNet-v2 [18]. Self-attention Transformers including Uformer [19] and transposed-attention Restormer [20] model "
-        "long-range interactions efficiently. Recent low-light architectures—Retinexformer, LLFormer, and SNR-Net [21]–[23]—steer "
-        "attention maps using signal-to-noise priors or single-stage lighting guidance, while MacNet [24] interleaves illumination recovery "
-        "with textural restoration. Instead of modifying backbone attention math, HybridMIRNet couples an unaltered MIRNet engine between "
-        "bounded curve conditioning and multi-branch simplex fusion.",
-        "<i>D. Positioning Relative to Decoupled and Unfolded Pipelines</i>",
-        "Compared with unfolding approaches such as URetinex-Net [14] that constrain intermediate steps strictly to Retinex algebraic "
-        "updates, HybridMIRNet decouples non-linear intensity normalization cleanly from hierarchical denoising. Pure curve estimators [5], "
-        "[15] operate purely at pixel scale with negligible spatial receptive fields beyond seven shallow convolutions, causing noise boosts "
-        "in textured fabrics. Pure denoising Transformers [20], [23] fuse degradation estimation inside shared attention projections tuned "
-        "usually across large GPU clusters with large crops. By externalizing tonal expansion into Stage-1 quadratic splines and restoring "
-        "raw high-frequency features through Stage-3 AFF simplex arbitration, our wrapper exploits mature spatial attention inside MIRNet [6] "
-        "without re-engineering multi-resolution residual kernels or altering backbone weights at initialization.",
+        "<i>A. Model-Based Enhancement</i>",
+        "Dynamic histogram equalization [1] splits bins around local minima to curb overshoot, while adaptive equalization [2] operates "
+        "over local tiles. Layered difference modeling [9] preserves two-dimensional intensity ordering. Lacking learned sensor noise "
+        "models, these operators amplify shadow grain alongside edges. Retinex theory [3] decomposes scenes into lighting and "
+        "reflectance: Multiscale Retinex [10] relies on Gaussian surrounds, LIME [4] optimizes an initial maximum-channel lighting map "
+        "with structure priors, and variational formulations [11], [12] regularize naturalness or estimate both maps jointly, though "
+        "handcrafted smoothness degrades under severe ISO noise.",
+        "<i>B. Learned Low-Light Enhancement</i>",
+        "LLNet [13] applied stacked autoencoders to joint brightening and denoising. RetinexNet [14] introduced the paired LOL benchmark "
+        "and learned decomposition followed by adjustment; KinD [15] separated reflectance denoising from lighting mapping, and "
+        "URetinex-Net [16] unrolled Retinex optimization into trainable unfolding blocks. Zero-DCE [5] and Zero-DCE++ [6] regress "
+        "pixel-wise quadratic curves without paired references, EnlightenGAN [17] learns from unpaired photos via adversarial losses, "
+        "and SCI [18] cascades weight-sharing illumination blocks. Lean curve predictors run rapidly yet struggle to denoise textured "
+        "chrominance grain.",
+        "<i>C. Restoration Backbones and Transformers</i>",
+        "MIRNet [7] maintains parallel multi-resolution streams exchanging context through selective kernel fusion and dual attention, "
+        "later refined in MIRNet-v2 [19]. Windowed and transposed Transformers—Uformer [20] and Restormer [8]—capture non-local "
+        "dependencies across high-resolution scenes. Low-light specialists include SNR-Net [21] with signal-to-noise attention priors, "
+        "LLFormer [22] targeting ultra-high-definition inputs, Retinexformer [23] combining one-stage Retinex estimation with "
+        "illumination-guided attention, and MacNet [24] pairing multi-scale compensation with illumination smoothness.",
+        "<i>D. Positioning of This Work</i>",
+        "HybridMIRNet leaves all internal MIRNet layers intact instead of introducing a new backbone or unfolding scheme. Building upon "
+        "the quadratic curve parameterization of [5], we evaluate external pre-conditioning with BT.601 chromaticity blending coupled "
+        "with three-stream feature fusion that reintroduces direct raw-input descriptors before final RGB residual synthesis.",
     ],
-    "III_Methodology": [
-        "<i>A. Four-Stage Architecture Overview and Compute Budget</i>",
-        "Accepting an underexposed RGB observation <i>I</i> normalized across [0, 1], HybridMIRNet synthesizes enhanced output <i>Î</i> "
-        "sequentially through four neural modules depicted macroscopically in Fig. 2, anatomically across operators in Fig. 3, and resolved across Stage-1/loss flows and multi-scale MSRB resampling in Figs. 4–5. Stage 1 predicts a "
-        "bounded scalar illumination surface <i>L</i> alongside recursive pixel-wise quadratic curves blended via BT.601 chromaticity "
-        "anchoring, delivering conditioned imagery <i>I<sub>illum</sub></i> plus deep representations <i>F<sub>illum</sub></i>. Stage 2 "
-        "reflect-pads <i>I<sub>illum</sub></i> and passes it through the unmodified MIRNet backbone to produce denoised prediction "
-        "<i>I<sub>mir</sub></i> and 64-channel spatial embeddings <i>F<sub>mir</sub></i>. Stage 3 extracts shallow raw edge descriptors "
-        "<i>F<sub>orig</sub></i> straight from <i>I</i> and balances all three representations using spatial and channel simplex gates. "
-        "Stage 4 maps aggregated embeddings <i>F<sub>fused</sub></i> onto a fine residual offset added back onto <i>I<sub>mir</sub></i>.",
-        "Table I lists exact weight counts per stage alongside 600×400 multiply-accumulate totals (GMACs) traced using forward hooks. "
-        "The intact MIRNet stage carries 32,212,944 weights—slightly above the 31.79M figure cited in [6] owing to binomial "
-        "anti-aliased downsampling layers and bias terms—and consumes 1,755.75 GMACs (95.72% of total compute). Helper Stages 1, 3, and 4 "
-        "add merely 335,827 weights (+1.04%) and 78.56 GMACs (+4.28%), totaling 32,548,771 parameters and 1,834.30 GMACs.",
-        "<i>B. Stage 1: Dilated Curve Estimation and Jacobian Bounds</i>",
-        "To gather wide lighting context swiftly without encoder bottlenecking, Stage 1 first applies a 3×3 convolutional stem lifting "
-        "three RGB bands into 32 PReLU feature planes [25]. Four residual depthwise-separable units follow, stepping dilation radii through "
-        "{1, 2, 4, 1} alongside Squeeze-and-Excitation channel gating [26] at reduction ratio 4. As mapped inside Fig. 4(a), each unit chains "
-        "a dilated 3×3 depthwise filter, pointwise channel mixing, PReLU nonlinearity, a second pointwise linear map, global average pooling, "
-        "and a 32→8→32 gating bottleneck added back onto its identity shortcut. Concatenating outputs [<i>f</i><sub>1</sub>, <i>f</i><sub>2</sub>, "
-        "<i>f</i><sub>3</sub>, <i>f</i><sub>4</sub>] spans 128 planes without spatial striding. Each residual unit preserves exact canvas "
-        "height <i>H</i> and width <i>W</i> cleanly:",
-        "Compressing concatenated outputs from all four dilated blocks via a 1×1 projection produces shared encoding <i>F<sub>shared</sub></i> "
-        "spanning 32 planes. Dual projection heads then emit strictly positive scalar map <i>L</i> above 10<sup>-4</sup> alongside eight "
-        "three-channel curve tensors <i>A<sub>k</sub></i> (24 parameter planes) constrained within [-1, 1]:",
-        "Initializing recursion at <i>X<sub>0</sub></i> = <i>I</i>, eight sequential quadratic curve mappings evolve brightness pixel by "
-        "pixel as specified in Eq. (3):",
-        "<i>Bounded Gradient Stability:</i> Taking exact partial derivatives of (3) toward intermediate intensity <i>X<sub>k-1</sub></i> "
-        "and curve weight <i>A<sub>k</sub></i> yields closed-form sensitivities:",
-        "Because curve outputs <i>A<sub>k</sub></i> stay bounded inside [-1, 1] and intensities stay in [0, 1], every recursive step "
-        "slope ∂<i>X<sub>k</sub></i>/∂<i>X<sub>k-1</sub></i> remains confined within [0, 2], guaranteeing monotone local dynamics free "
-        "from tonal reversal (Fig. 6(a)-(b), alongside exact stage gating paths sketched in Fig. 4(a)). Across eight steps, maximum cumulative Jacobian scaling stays bounded beneath 256, while "
-        "coefficient derivative <i>X<sub>k-1</sub></i>(1-<i>X<sub>k-1</sub></i>) crests at mid-gray (0.25) and tapers to zero near pure "
-        "black and white, shielding highlights from distortion.",
-        "Next, a brightness-color gate ingests concatenated tensors [<i>F<sub>shared</sub></i>, <i>L</i>] and outputs three spatial masks "
-        "governing multiplicative gain <i>B<sub>corr</sub></i> (modulated by learnable scalar <i>γ</i> seeded at 0.25) and shadow offset "
-        "<i>δ<sub>lift</sub></i> per (5)–(6). Clamping boosted image <i>X<sub>bright</sub></i> could clip saturated pixels if "
-        "<i>B<sub>corr</sub></i> approaches its 2.0 ceiling, yet joint reconstruction and smoothness objectives restrain practical "
-        "exposure modulation (converged <i>γ</i>=0.2771). Applying Rec.601 luminance weights (0.299<i>R</i> + 0.587<i>G</i> + 0.114<i>B</i>) "
-        "then enforces ratio-locked color fidelity via candidate <i>I<sub>cp</sub></i> and learned blend map <i>w<sub>cp</sub></i> "
-        "(stabilizer <i>ε</i>=10<sup>-4</sup>), concurrently lifting [<i>F<sub>shared</sub></i>, <i>I<sub>illum</sub></i>, <i>L</i>] to "
-        "64-channel tensor <i>F<sub>illum</sub></i>:",
-        "<i>C. Stage 2: Unmodified Multi-Resolution MIRNet Backbone</i>",
-        "Because MIRNet decimates spatial dimensions twice by factors of two, conditioned map <i>I<sub>illum</sub></i> is reflect-padded "
-        "(switching to replicate mode on ultra-small crops) to the smallest multiple of four prior to backbone entry [6]. Expanding the three-scale MSRB hierarchy mapped in Fig. 5, "
-        "a 3×3 convolutional stem feeds three stacked Residual Recurrent Groups (RRGs), where each group cascades two Multi-Scale "
-        "Residual Blocks (MSRBs) capped by a residual 3×3 filter. Every MSRB processes full-, half-, and quarter-resolution streams across "
-        "64, 128, and 256 feature planes, coupling explicit [1, 2, 1] binomial anti-aliased downsamplers (Fig. 5(b)) with dual-branch bilinear upsamplers to prevent grid artifacts. "
-        "At each scale, Dual Attention Units (DAU) unite a 5×5 Spatial Attention gate fed by [GMP, GAP] descriptors with Channel Attention squeezed at ratio <i>r</i>=8—noting that our backbone implementation "
-        "shares one DAU module across two iterative width passes per scale—while selective kernel modules merge multi-scale context:",
-        "Trimming away reflective borders restores original image geometry, producing backbone RGB output <i>I<sub>mir</sub></i> alongside "
-        "64-channel deep embeddings <i>F<sub>mir</sub></i>. Unfolding one MSRB in Fig. 5(a), features step downward across 64, 128, and 256 planes "
-        "through Binomial anti-aliased decimation before executing two iterative DAU sweeps via weight-shared convolution passes (<i>w</i>=2). "
-        "Every resolution branch exchanges all-pairs multi-scale context through learnable downsamplers and bilinear upsamplers prior to "
-        "selective kernel fusion (<i>SKFF</i>) and terminal upsampling (<i>last_up</i>). As detailed inside Fig. 5(b), anti-aliased decimation "
-        "smooths activations via reflect-padded 3×3 Pascal binomial filtering [1, 2, 1]<sup>T</sup>[1, 2, 1]/16 ahead of strided convolution and a "
-        "parallel antialiased shortcut, preventing checkerboard grid distortion.",
-        "<i>D. Stage 3: Spatio-Channel Adaptive Feature Fusion (AFF)</i>",
-        "Aggressive multi-scale denoising can softly attenuate sub-pixel masonry edges and metallic pores. To recapture missing edge acuity, "
-        "Stage 3 deploys an <i>OriginalFeatureEncoder</i> extracting 64 shallow edge descriptors <i>F<sub>orig</sub></i> directly from "
-        "unprocessed input <i>I</i> through a convolutional stem plus residual block. Concatenating [<i>F<sub>orig</sub></i>, "
-        "<i>F<sub>mir</sub></i>, <i>F<sub>illum</sub></i>] stacks 192 planes into a three-layer spatial arbitration gate predicting "
-        "pixel-wise probability maps <i>W<sub>s</sub></i> summing to one across streams. Aggregating streams spatially into summary "
-        "tensor <i>U</i> feeds global average pooling, a 1×1 channel squeeze (64→16 with PReLU), and three parallel 1×1 branch heads (16→64) stacked for branch-wise softmax normalization into global channel weights <i>W<sub>c</sub></i> "
-        "per (8)–(9):",
-        "Scaling channel gates by 3.0 keeps initial throughput near unity when initialized uniformly at 1/3, after which a two-layer "
-        "residual block shapes fused tensor <i>F<sub>fused</sub></i>. Across unseen <i>eval15</i> imagery (Fig. 6(d)), trained simplex "
-        "gates divide responsibility evenly: spatial weights average 0.3125, 0.3540, and 0.3335, closely echoed by channel averages "
-        "0.3242, 0.3439, and 0.3319 for original, MIRNet, and illumination branches.",
-        "<i>E. Stage 4: Residual Refinement Head and Composite Loss</i>",
-        "Stage 4 decodes <i>F<sub>fused</sub></i> across two residual 3×3 PReLU blocks and a final 3×3 projection into RGB delta "
-        "Δ<i>I<sub>refine</sub></i>, adding this adjustment onto backbone estimate <i>I<sub>mir</sub></i> before clamping within unit "
-        "bounds (9) (layer details in Table II). As structured in Fig. 4(b), network weights minimize a composite five-term training criterion:",
-        "Reconstruction accuracy combines pixel L1 loss with Gaussian-windowed structural similarity [27] (11×11 support, spread "
-        "<i>σ</i>=1.5). Chromatic regularizer <i>L<sub>color</sub></i> pairs global channel-mean equilibrium with pixel-wise angular "
-        "cosine alignment against target <i>Y</i>. Smoothness term <i>L<sub>smooth</sub></i> tempers gradients of <i>L</i> via "
-        "exponential input luminance edge stopping (attenuation slope 10.0) alongside squared finite differences across all 3<i>K</i> "
-        "curve parameter maps (11)–(12):",
-        "In Stage 2 fine-tuning, frozen ImageNet VGG16 [28] features tapped at early, mid, and upper convolutional blocks contribute "
-        "perceptual similarity term <i>L<sub>VGG</sub></i>. Matching Fig. 4(b), layer taps at indices {3, 8, 15} (<i>relu1_2</i>, <i>relu2_2</i>, "
-        "<i>relu3_3</i>) penalize texture L1 divergence as training schedules progressively drop Gray-World weighting from 0.10 and 0.15 down to zero in Stage 3. Where precision outweighs latency, optional four-way dihedral test-time "
-        "augmentation (4× TTA) averages inverse transformations across flip orientations.",
-        "<i>F. Loss Gradient Equilibrium and Progressive Convergence Dynamics</i>",
-        "Balancing reconstruction accuracy, noise attenuation, and genuine color saturation demands distinct objective weights across phases. "
-        "Early on (Stage 1, epochs 1–100), compact 128×128 windows expose high patch-to-patch luminance variance; assigning weight 0.10 to "
-        "Gray-World plus cosine color loss prevents curve parameters from drifting toward magenta or cyan bias while backbone features learn "
-        "basic denoising. Stepping up to 192×192 crops during Stage 2 elevates spatial receptive span by 2.25× in pixel count; boosting "
-        "illumination smoothness weight tenfold (from 0.05 up to 0.50) suppresses localized mosaic brightening across uniform skies and wood "
-        "grain while VGG16 term <i>L<sub>VGG</sub></i> restores realistic textural micro-contrast. Finally, zeroing the Gray-World color "
-        "penalty inside Stage 3 eliminates residual neutrality pull across richly saturated scenes (quantified by the Stage-3 control "
-        "experiment in Section V-C) as elevated structural pressure (1.5 L1, 0.50 SSIM) consolidates fine edges.",
+    "III_Method": [
+        "<i>A. Overview and Compute Attribution</i>",
+        "Given an underexposed RGB tensor <i>I</i> ∈ [0, 1]<sup>3×H×W</sup>, four sequential stages synthesize <i>Î</i> (Fig. 2, "
+        "Table I). Stage 1 predicts conditioned imagery <i>I<sub>il</sub></i> and 64-channel features <i>F<sub>il</sub></i>. Stage 2 "
+        "restores <i>I<sub>il</sub></i> via MIRNet, returning <i>I<sub>m</sub></i> and embeddings <i>F<sub>m</sub></i>. Stage 3 "
+        "blends raw-input descriptors <i>F<sub>o</sub></i> with <i>F<sub>m</sub></i> and <i>F<sub>il</sub></i> into <i>F<sub>f</sub></i>, "
+        "and Stage 4 outputs residual adjustment Δ<i>I</i>. Operator details appear in Fig. 3. Across 600×400 inputs, auxiliary "
+        "modules add 335,827 parameters (+1.04%) and 78.56 GMACs (+4.28%), while MIRNet consumes 95.72% of total arithmetic.",
+        "<i>B. Stage 1: Dilated Curve Conditioning and Chromaticity Lock</i>",
+        "A 3×3 convolutional stem extracts 32 channels processed sequentially by four depthwise-separable residual blocks with dilation "
+        "rates {1, 2, 4, 1}, PReLU [25], and Squeeze-and-Excitation gating [26] at reduction ratio 4 (Fig. 4(a)). Concatenating all "
+        "four block outputs and projecting via 1×1 convolution yields shared representation <i>F<sub>s</sub></i>:",
+        "Two heads predict positive scalar illumination map <i>L</i> and eight three-channel curve tensors <i>A<sub>k</sub></i>:",
+        "Starting from <i>X</i><sub>0</sub> = <i>I</i>, curves apply recursively as in [5]:",
+        "Because <i>A<sub>k</sub></i> ∈ [-1, 1] and <i>X<sub>k-1</sub></i> ∈ [0, 1], step sensitivity ∂<i>X<sub>k</sub></i>/∂<i>X<sub>k-1</sub></i> "
+        "remains within [0, 2], preserving unit bounds and endpoints while capping the eight-step derivative at 2<sup>8</sup> (Fig. 6(a)-(b)). "
+        "Parameter sensitivity ∂<i>X<sub>k</sub></i>/∂<i>A<sub>k</sub></i> = <i>X<sub>k-1</sub></i>(1 - <i>X<sub>k-1</sub></i>) ≤ 1/4 peaks "
+        "at midtones and tapers near black, meaning single steps with fixed <i>A<sub>k</sub></i> are monotone though the full network is "
+        "not strictly monotone in <i>I</i> because <i>A<sub>k</sub></i> depends on <i>I</i>.",
+        "Next, a brightness-color gate <i>bc_head</i> on [<i>F<sub>s</sub></i>, <i>L</i>] outputs three maps "
+        "(<i>bc</i><sub>0</sub>, <i>bc</i><sub>1</sub>, <i>bc</i><sub>2</sub>). With learnable scalar <i>γ</i> (seeded at 0.25, "
+        "converged to 0.2771), multiplicative gain <i>B<sub>corr</sub></i> and shadow offset <i>δ<sub>lift</sub></i> produce "
+        "brightened estimate <i>X<sub>bright</sub></i> = clamp(<i>X</i><sub>8</sub> · <i>B<sub>corr</sub></i> + <i>δ<sub>lift</sub></i>, 0, 1):",
+        "A chromaticity-locked candidate <i>I<sub>cp</sub></i> then scales <i>I</i> by BT.601 luminance <i>Y</i>(·) = 0.299<i>R</i> + "
+        "0.587<i>G</i> + 0.114<i>B</i> and blends via <i>w<sub>cp</sub></i> = 0.5σ(<i>bc</i><sub>2</sub>) ∈ [0, 0.5]:",
+        "Finally, <i>feature_proj</i> maps [<i>F<sub>s</sub></i>, <i>I<sub>il</sub></i>, <i>L</i>] to 64-channel features <i>F<sub>il</sub></i>.",
+        "<i>C. Stage 2: Unmodified MIRNet Backbone</i>",
+        "<i>I<sub>il</sub></i> is reflect-padded to a multiple of four and passed through three recursive residual groups (RRGs), each "
+        "containing two multi-scale residual blocks (MSRBs) operating at 64, 128, and 256 channels [7] (Fig. 5). Dual attention units "
+        "(DAUs) combine 5×5 spatial attention with channel attention (reduction 8), sharing one DAU instance across both width passes "
+        "per scale. Selective kernel modules (SKFF) fuse scales, while downsampling applies a [1, 2, 1] Pascal binomial filter. "
+        "Our implementation totals 32.21M parameters (vs. 31.79M cited in [7]) due to binomial downsamplers and bias terms.",
+        "<i>D. Stage 3: Spatio-Channel Fusion</i>",
+        "An encoder extracts 64 raw-input features <i>F<sub>o</sub></i> directly from <i>I</i>. Spatial softmax weights <i>W<sub>s</sub></i> "
+        "over branches <i>b</i> ∈ {<i>o</i>, <i>m</i>, <i>il</i>} form summary <i>U</i>, which passes through global average pooling, "
+        "a 64→16 squeeze bottleneck, and three branch heads with branch-wise softmax to yield channel weights <i>W<sub>c</sub></i>:",
+        "Scaling by 3 preserves unit gain at uniform initialization before residual block <i>R</i><sub>3</sub> refines <i>F<sub>f</sub></i>. "
+        "To isolate whether benefits arise from learned gating or merely extra skip paths, Section V-C tests controls removing Stage 1 "
+        "(Config E) or replacing softmax gates with uniform averaging (Config F) and 1×1 concatenation (Config G).",
+        "<i>E. Stage 4, Composite Loss, and Inference Algorithm</i>",
+        "Two 3×3 residual PReLU blocks and a final 3×3 convolution (Table II) predict Δ<i>I</i> from <i>F<sub>f</sub></i>, giving "
+        "<i>Î</i> = clamp(<i>I<sub>m</sub></i> + Δ<i>I</i>, 0, 1). Optimization minimizes a five-term loss (Fig. 4(b)):",
+        "Here SSIM [27] uses an 11×11 Gaussian window (<i>σ</i>=1.5), <i>L<sub>color</sub></i> combines Gray-World channel balance with "
+        "cosine chromaticity alignment, and <i>L<sub>smooth</sub></i> applies edge-aware TV on <i>L</i> plus squared gradients on "
+        "<i>A<sub>k</sub></i>:",
+        "During Phase 2, frozen VGG16 [28] features at layers {3, 8, 15} (<i>relu1_2</i>, <i>relu2_2</i>, <i>relu3_3</i>) supply "
+        "perceptual penalty <i>L<sub>VGG</sub></i>; optional four-way flip TTA averages inverse predictions:",
     ],
-    "IV_Experiments_Benchmarks": [
-        "<i>A. Datasets, Split Hygiene, and Progressive Optimization Schedule</i>",
-        "All paired experiments utilize the LOL dataset [12], containing 485 training pairs (<i>our485</i>; an extraneous system file "
-        "inside the low-light directory is ignored cleanly by image extension checks) plus 15 fixed evaluation captures (<i>eval15</i>, "
-        "width 600 by height 400 pixels). To enforce uncontaminated comparative ablations, our split manifest divides <i>our485</i> "
-        "deterministically (seed 42) into 450 training pairs and 35 validation scenes (<i>val35</i>), withholding <i>eval15</i> strictly from "
-        "all 15-epoch ablation training. Conversely, complete 130-epoch optimization of Config D checked <i>eval15</i> every epoch for "
-        "checkpoint selection (Fig. 7); since repeated validation against test frames may bias stopping epochs slightly, Section V reports "
-        "both regimens separately.",
-        "Wild generalization examines LIME [4] (10 frames) and DICM [7] across 21 readable photographs via blind BRISQUE [29] and CLIP-IQA "
-        "(RN50) evaluators. Full-reference scoring logs PSNR, scikit-image RGB SSIM (supplemented by PIQ SSIM in significance scripts), "
-        "AlexNet LPIPS [30], Euclidean CIELAB Δ<i>E<sub>76</sub></i> [31], MS-SSIM, FSIM, VIF, and GMSD. Optimization ran cleanly within "
-        "6 GB VRAM (RTX 3050 GPU, PyTorch 2.11+cu128) mixing FP16 CUDA AMP forward passes with FP32 losses, AdamW [32] using weight "
-        "decay 10<sup>-4</sup> and default momentum betas, norm clipping at 1.0, cosine decay toward 10<sup>-6</sup>, and random flip "
-        "augmentations. As specified in Table III, Stage 1 iterates 100 epochs on 128×128 patches (batch 4), Stage 2 raises crops to "
-        "192×192 across 15 epochs (batch 1 with 4-step accumulation) injecting VGG16 weight 0.05 and smoothness 0.50, and Stage 3 trims "
-        "Gray-World weight to zero for 15 final epochs while boosting reconstruction weights (1.5 L1, 0.50 SSIM).",
-        "<i>B. Quantitative Benchmark Comparison on LOL eval15</i>",
-        "Table IV alongside Fig. 8(a)-(b) contrasts single-pass HybridMIRNet with twelve established enhancement baselines encompassing "
-        "classical Retinex optimization, zero-reference splines, adversarial synthesis, unfolded solvers, multi-scale CNNs, and vision "
-        "Transformers. Operating cleanly in one forward pass, HybridMIRNet reaches <b>22.0190 dB</b> for PSNR and <b>0.8400</b> for SSIM "
-        "paired with perceptual LPIPS <b>0.1433</b> and color distance <b>11.68</b> Δ<i>E<sub>76</sub></i>—advancing past Zero-DCE by +7.16 dB, "
-        "RetinexNet by +5.25 dB, EnlightenGAN by +4.54 dB, KinD by +4.37 dB, and URetinex-Net by +0.69 dB (+0.0050 structural margin). "
-        "Enabling 4× flip TTA shifts PSNR to 22.0243 dB and structural SSIM to 0.8414 (LPIPS 0.1439) whenever fourfold runtime is acceptable.",
-        "Pre-trained checkpoints published for standalone MIRNet (24.14 dB) and dedicated Transformer architectures such as Restormer/"
-        "LLFormer (24.60 dB), SNR-Net (24.61 dB), and Retinexformer (25.16 dB) score higher PSNR after multi-GPU workstation training "
-        "employing wider spatial crops and longer iteration budgets. Because published numbers bundle hardware budgets with architecture, "
-        "Section V-C directly trains HybridMIRNet and baseline MIRNet from scratch under equal 6 GB budgets.",
-        "Complementing pixel-wise fidelity, Fig. 8(c) benchmarks four richer perceptual indices across <i>eval15</i> relative to raw "
-        "captures and fixed Config A weights (20 epochs). Full HybridMIRNet lifts MS-SSIM from 0.5014 raw and 0.8762 Config A up to "
-        "<b>0.9411</b>, FSIM from 0.7078 and 0.9122 up to <b>0.9557</b>, and VIF from 0.2414 and 0.4176 to <b>0.5506</b>, while halving "
-        "gradient distortion GMSD from 0.1025 down to <b>0.0502</b> (0.2249 raw). Matched one-sided Wilcoxon tests verify decisive "
-        "statistical superiority over Config A across every metric: rank statistic <i>W</i>=119.0 (<i>p</i>=6.10×10<sup>-5</sup>) for "
-        "MS-SSIM and FSIM, <i>W</i>=120.0 (<i>p</i>=3.05×10<sup>-5</sup>) for VIF, and zero negative ranks for lower GMSD.",
-        "<i>C. Per-Scene Evaluation and Non-Parametric Significance on LOL eval15</i>",
-        "Individual per-frame metrics across every capture in <i>eval15</i> populate Table V, Table VI, and Fig. 9. Structural fidelity "
-        "crosses 0.90 SSIM on four benchmarks—led by capture <i>79</i> (0.9156), capture <i>111</i> (0.9154), capture <i>1</i> (0.9045), "
-        "and capture <i>146</i> (0.9038)—peaking at 26.94 dB PSNR on scene <i>22</i> with color distance narrowing to 7.93 Δ<i>E<sub>76</sub></i> "
-        "on scene <i>669</i>. Median frame accuracy reaches <b>0.8710</b> in SSIM (scene <i>55</i>) and <b>21.39 dB</b> in PSNR (scene "
-        "<i>111</i>), outperforming arithmetic averages pulled downward by heavily noisy captures <i>179</i> (16.33 dB, Δ<i>E<sub>76</sub></i> "
-        "equal to 19.06), <i>493</i> (17.83 dB, 0.6275 SSIM), and <i>780</i> (18.22 dB). Full-precision evaluation distinguishes frame "
-        "<i>1</i> (25.482 dB) from frame <i>669</i> (25.483 dB), both rounding to 25.48 dB at two decimals. Relative to properly loaded "
-        "Config A (19.0423 dB, 0.5678 SSIM), HybridMIRNet wins 12/15 images in PSNR (Wilcoxon <i>W</i>=100.0, <i>p</i>=1.08×10<sup>-2</sup>) "
-        "and achieves zero rank inversions across all 15/15 frames in SSIM (<i>W</i>=120.0, exact one-sided <i>p</i>=3.05×10<sup>-5</sup>).",
-        "Failure inspection isolates three noisy outlier captures—<i>179.png</i>, <i>493.png</i>, and <i>780.png</i>—where elevated analog "
-        "ISO sensor readout in dark indoor interiors triggers heavy high-frequency luminance speckles inside reference images themselves or "
-        "ambiguous local contrast. Frame <i>493.png</i> scores just 0.6275 SSIM alongside 17.68 Δ<i>E<sub>76</sub></i> because smoother "
-        "denoising blurs ultra-faint floor grain appreciated by SSIM against clean references yet diverges slightly on shadow exposure. "
-        "Conversely, scenes pairing crisp edges with smooth low-noise surfaces—specifically <i>79.png</i> (0.9156 SSIM, 0.9844 FSIM, 0.0202 "
-        "GMSD) and <i>111.png</i> (0.9154 SSIM, 0.9777 FSIM)—illustrate peak synergistic recovery where Stage-2 denoising and Stage-3 raw "
-        "contour retention operate in unison.",
+    "IV_Experiments": [
+        "<i>Datasets and Split Hygiene.</i> LOL-v1 [14] provides 485 training pairs (<i>our485</i>) and 15 test pairs (<i>eval15</i>, "
+        "600×400). For leakage-free ablations, <i>our485</i> is split with seed 42 into 450 training and 35 validation images "
+        "(<i>val35</i>), leaving <i>eval15</i> unseen during training. Using this identical zero-leakage split, we also train clean "
+        "130-epoch Config B (MIRNet) and Config D (HybridMIRNet) models selected solely by <i>val35</i> PSNR, contrasting them with "
+        "our legacy 130-epoch run trained on <i>our485</i> with <i>eval15</i> selection. For cross-dataset generalization, we evaluate "
+        "100 <i>LOL-v2 Real_captured</i> and 100 <i>LOL-v2 Synthetic</i> test pairs, noting an exact MD5 check detects 3 shared GT "
+        "files between <i>LOL-v2 Real</i> test and <i>our485</i> (0 in <i>LOL-v2 Synthetic</i>). Unpaired blind testing uses 10 LIME [4] "
+        "and 21 DICM [9] frames.",
+        "<i>Training Protocol and Controls.</i> Models train on an RTX 3050 (6 GB) using PyTorch 2.11 FP16 AMP forward passes with "
+        "FP32 losses, AdamW [29] (weight decay 10<sup>-4</sup>), grad-norm clip 1.0, cosine LR decay to 10<sup>-6</sup>, and random "
+        "flips following the three-phase schedule of Table III. Phase 1 learns basic restoration at 128×128; Phase 2 enlarges patches "
+        "2.25× in area to 192×192, activates VGG16 perceptual loss, raises smoothness weight tenfold, and uses 4-step accumulation; "
+        "Phase 3 drops Gray-World color loss (which can desaturate vivid colors) and raises L1/SSIM weights. Configurations span: "
+        "<b>A</b> (curve only), <b>B</b> (MIRNet only), <b>C</b> (sequential curve→MIRNet), <b>D</b> (full HybridMIRNet), "
+        "<b>E</b> (no Stage-1 curve, 2-branch AFF + head), <b>F</b> (curve + uniform 1/3 avg + head), and <b>G</b> (curve + concat 1×1 + head).",
     ],
-    "V_Diagnostics_Ablations_Deployment": [
-        "<i>A. Visual Fidelity, Zoomed Crops, and Histogram Alignment</i>",
-        "Fig. 10 examines magnified single-pass patches extracted from LOL test frames <i>22</i>, <i>23</i>, plus <i>146</i> featuring "
-        "repaired Config A weights (addressing the prefix mismatch detailed in Section V-C). Pure curve enhancement (Config A, column b) "
-        "lifts exposure sharply—attaining 24.15 dB on <i>22.png</i>—yet enlarged regions expose dense color speckle on pale walls and textiles, "
-        "limiting SSIM between 0.448 and 0.737. Inside joint HybridMIRNet (column c), intermediate signal <i>I<sub>illum</sub></i> applies "
-        "conservative shadow lifting (5.51–7.32 dB) so Stage 1 feeds well-conditioned inputs without bursting chromatic grain prior to "
-        "backbone filtering and fusion refinement (26.94, 21.72, and 26.57 dB).",
-        "Dual-ROI insets on captures <i>111</i> and <i>79</i> (Fig. 11) examine perforated metal canisters and kitchen cabinet trim. "
-        "Baseline MIRNet (Config B) and sequential fusion-free chaining (Config C) subtly blur punched apertures or cool door moldings, "
-        "while full HybridMIRNet maintains sharp circular contours and natural coloration. Luminance error mapping on <i>23.png</i> "
-        "(Fig. 12) verifies tighter BT.601 alignment near upper intensity modes (~200) and sharply reduced absolute residual maps. "
-        "Similarly, Fig. 13 contrasts intensity histograms on cabinet scene <i>55</i> and poolside scene <i>748</i>: Config C shifts bright "
-        "peaks toward 146 (vs. 204 ground truth) and 135 (vs. 98), whereas HybridMIRNet tracks ground-truth distributions closely (modes at "
-        "188 and 114).",
-        "<i>B. Mechanistic Diagnostics: Illumination Smoothness Versus AFF Gating</i>",
-        "Fig. 14 stretches internal spatial tensors <i>L</i>(<i>x</i>) and AFF spatial weight <i>W<sub>s</sub></i>(MIRNet) using per-map "
-        "min-max normalization to reveal structural variations hidden inside global [0, 1] plots. Across all fifteen <i>eval15</i> scenes, "
-        "smoothness regularization holds <i>L</i>(<i>x</i>) practically constant around 0.5266 ± 0.0005 (spanning merely 0.5242–0.5290). "
-        "Rather than painting an object-aware segmentation mask, <i>L</i>(<i>x</i>) operates as a smooth global shadow-lift pedestal "
-        "paired with learned scalar <i>γ</i>=0.2771. Localized adaptivity instead concentrates inside spatial spline tensors "
-        "<i>A<sub>k</sub></i>(<i>x</i>) alongside Stage-3 fusion weights, where <i>W<sub>s</sub></i>(MIRNet) swings smoothly from 0.270 "
-        "up to 0.461 (mean 0.3540)—prioritizing backbone smoothing across uniform backdrops while routing strength back to direct edge "
-        "streams <i>W<sub>s</sub></i>(Orig) ([0.263, 0.386]) and illumination encodings <i>W<sub>s</sub></i>(Illum) ([0.260, 0.404]) along "
-        "crisp geometric contours.",
-        "<i>C. Leakage-Free Ablations, Audit Fixes, and Stage-3 Control Isolation</i>",
-        "To resolve two evaluation errors caught during repository auditing, Table VII benchmarks matched 15-epoch variants—trained purely "
-        "on the 450-scene training partition with zero visibility into test frames—independently across <b>both</b> the held-out 35-image "
-        "validation cohort (<i>val35</i>) and untouched <i>eval15</i> captures (Fig. 15(a)). Prior project tables inadvertently assigned "
-        "the untouched <i>eval15</i> figures from these models onto <i>val35</i> headers; separating both splits here removes any reporting "
-        "ambiguity.",
-        "Across both test partitions, chaining curve conditioning before MIRNet while omitting AFF (Config C) degrades accuracy below "
-        "standalone MIRNet (Config B): PSNR slips from 21.06 down to 19.03 dB on <i>val35</i> and 19.24 to 18.62 dB on <i>eval15</i> "
-        "because curve pre-processing alters faint edges unless raw descriptors bypass the backbone directly. Restoring AFF in Config D "
-        "(averaged across three random seeds: 42, 123, 456) recovers parity in pixel PSNR (20.99±0.40 vs. 21.06 dB on <i>val35</i>, "
-        "two-sided Wilcoxon <i>p</i>=0.565; 19.23±0.16 vs. 19.24 dB on <i>eval15</i>) while delivering decisive perceptual gains: on "
-        "<i>val35</i>, LPIPS drops significantly to <b>0.2247±0.0118</b> from 0.2698 (Wilcoxon <i>p</i>=7.28×10<sup>-10</sup> vs. B; "
-        "<i>p</i>=2.91×10<sup>-11</sup> vs. C), and on unseen <i>eval15</i>, SSIM climbs to <b>0.7886±0.0038</b> with LPIPS dropping to "
-        "<b>0.2438±0.0149</b> from 0.2833. Single-seed checkpoints represent Configs B and C at 15 epochs.",
-        "Table VIII logs full 130-epoch stage gains on <i>eval15</i> alongside two codebase verification findings (Fig. 15(b)-(c)). "
-        "First, earlier evaluation scripts instantiated <i>IlluminationCurveEstimator</i> directly using <i>strict=False</i> when "
-        "reading Config A checkpoints saved by wrapper <i>IlluminationOnlyNet</i> (whose weights carry an <i>illumination.</i> prefix), "
-        "leaving kernels uninitialized at 8.40 dB / 0.2820 SSIM. Routing loading cleanly via <i>build_ablation_model('A')</i> restores "
-        "Config A's true peak-PSNR checkpoint (best ep. 1 under batch 2 with 2-step accumulation) of <b>19.0423 dB PSNR</b>, <b>0.5678 SSIM</b>, 0.3321 LPIPS, and 16.98 Δ<i>E<sub>76</sub></i> (whereas the final ep.-20 checkpoint settles at 18.84 dB / 0.6403 SSIM). "
-        "Second, an isolated 15-epoch Stage-3 control (<i>ablation_stage3_wcolor0_only</i>) branching from Stage 2 on the 450-frame training split removes Gray-World "
-        "weighting (<i>w<sub>color</sub></i>=0) while leaving Stage-2 structural coefficients intact (1.0 L1, 0.35 SSIM), reducing "
-        "Δ<i>E<sub>76</sub></i> from Stage-2's 12.88 down to <b>12.14</b>, lowering LPIPS from <b>0.1572</b> to <b>0.1446</b>, and lifting SSIM to <b>0.8366</b> (21.3731 dB). Pairing "
-        "color de-biasing with elevated L1/SSIM weights on the full training set raises final Stage 3 to <b>22.0190 dB</b> in PSNR with <b>0.8400</b> SSIM, 0.1433 LPIPS, and "
-        "<b>11.68</b> color distance (+1.64 dB on <i>23.png</i> and +0.91 dB on <i>55.png</i> beyond Stage 2).",
-        "<i>D. Unpaired Real-World Benchmarks (BRISQUE and CLIP-IQA)</i>",
-        "Table IX and Fig. 16 gauge wild nocturnal performance on unreferenced captures spanning LIME and DICM benchmarks. Even though "
-        "HybridMIRNet reduces paired LOL LPIPS by 74.4% (down from 0.5596 raw to 0.1433), distortion-sensitive BRISQUE rises relative "
-        "to dark inputs across LIME (mean 27.48±11.69 over raw baseline 19.63±12.66) as well as DICM (mean 19.40±10.92 over 12.82±10.95), edging Config A "
-        "only across DICM frames (25.19±22.89). Since BRISQUE statistics interpret crisp high-frequency recovery and residual "
-        "night-sky speckle as deviations from daylight naturalness, we augment testing with semantic CLIP-IQA (RN50). On 21 DICM scenes, "
-        "HybridMIRNet advances CLIP-IQA up to <b>0.5927±0.2213</b>—exceeding both dark captures (0.5811±0.2232) and Config A "
-        "(0.4975±0.2230)—while LIME yields 0.6642±0.1983 (surpassing Config A at 0.6528 yet trailing raw 0.6956). Qualitative panels "
-        "confirm balanced courtyard and building lighting without lamp clipping, leaving sky-grain cleanup open for future tuning.",
-        "<i>E. Computational Complexity, VRAM Footprint, and 4K Interactive Deployment</i>",
-        "Table X profiles isolated 600×400 execution costs on our RTX 3050 workstation. Backbone MIRNet dictates inference latency and allocation: "
-        "standalone curve regressor Config A completes GPU passes inside 21.4 ms (339.4 ms CPU; 32.2 ms FP32 GPU), whereas HybridMIRNet takes 855.5 ms FP16 GPU "
-        "forward runtime (1,199.3 ms FP32, 1.28 s full script loop including disk I/O, 17.91 s CPU). Clean isolated GPU peak memory at 600×400 allocates "
-        "1,236.0 MB in FP32 and falls 22.5% down to <b>957.4 MB</b> using FP16 mixed precision—fitting easily inside entry-level 4 GB "
-        "hardware.",
-        "For interactive inspection, a companion Streamlit interface integrates three backends: automatic hardware dispatch, GPU deep "
-        "inference across Configs A–D checkpoints, and a Retinex / CLAHE / fill-light CPU <i>ClassicalEnhancer</i>. Replacing "
-        "tiled patch stitching, neural execution performs a single full-frame pass (optionally guarded by a max-dimension cap) wired "
-        "into an interactive 4K crispness upscaler (<i>upscale_to_hd_crisp</i>, Fig. 17). That super-sampling chain cascades three sequential "
-        "mechanisms using verified default settings: (a) noise-estimated luminance deconvolution via 2 Richardson-Lucy iterations on a compact "
-        "optical PSF (<i>σ</i>=0.58) keeping pixel multiplicative gain safely within [0.84, 1.20]; (b) 2-iteration progressive 2× Iterative "
-        "Back-Projection (IBP) upsampling matching area-downsampled luminance residuals through bicubic error projection; and (c) "
-        "MAD-noise-gated multi-scale Difference-of-Gaussians clarity mixing weights (0.68, 0.32) bounded by a symmetric tanh cap (0.098), "
-        "automatically retreating to safe bicubic UnsharpMask sharpening if system RAM tightens. Tracing Fig. 17(d), frames exceeding "
-        "2048 px cut back-projection passes from two iterations to one (<i>step_iters</i>=1) to cap memory spikes, keeping gain-0.65 area error "
-        "projections bounded within luminance clamps [0.80, 1.25] and clarity modulation inside [0.74, 1.38] without blocking UI execution.",
-        "<i>F. Limitations and Future Research Scope</i>",
-        "Four empirical constraints outline concrete follow-up avenues: (1) Extreme ISO noise inside captures like <i>179.png</i> and "
-        "<i>493.png</i> bounds paired PSNR and depresses outdoor BRISQUE naturalness, motivating noise-variance conditioning; (2) retaining "
-        "all 32.21M MIRNet backbone weights and 1,755.75 GMACs curbs live video throughput compared against ultra-lightweight Retinexformer "
-        "backbones (1.61M weights); (3) executing full 130-epoch zero-leakage sweeps across Configs B, C, and D without per-epoch "
-        "<i>eval15</i> feedback—paired with matched multi-seed ablation controls—is needed to bound long-horizon variance; and (4) benchmarking "
-        "LOL-v2, NIQE, and subjective MOS ratings remains open.",
+    "V_Results": [
+        "<i>A. Comparison With Published Methods and Perceptual Metrics</i>",
+        "Table IV compares legacy single-pass HybridMIRNet against twelve published baselines on LOL <i>eval15</i>. At 22.02 dB "
+        "(legacy) and 21.41 dB (clean <i>val35</i>-selected), HybridMIRNet surpasses Zero-DCE, RetinexNet, EnlightenGAN, KinD, and "
+        "URetinex-Net in PSNR, while trailing published MIRNet (24.14 dB) and Retinexformer (25.16 dB). Crucially, Table IX shows "
+        "that under the exact 130-epoch 6 GB schedule, standalone MIRNet (Clean B) scores 21.18 dB on <i>eval15</i> (22.85 dB on "
+        "<i>val35</i>), so our PSNR deficit reflects crop/batch constraints rather than wrapper harm. Enabling 4× TTA adds +0.005 dB "
+        "/ +0.0014 SSIM. Table V summarizes extended perceptual scores on <i>eval15</i> (Config D: MS-SSIM 0.941, FSIM 0.956, VIF "
+        "0.551, GMSD 0.050, LPIPS [30] 0.143, ΔE<sub>76</sub> [31] 11.68).",
+        "<i>B. Per-Scene Analysis on LOL eval15</i>",
+        "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes. Against repaired Config A (20 epochs, peak-PSNR epoch 1: "
+        "19.04 dB / 0.568 SSIM after fixing an earlier <i>illumination.</i> prefix mismatch; ep. 20 reaches 18.84 dB / 0.640 SSIM), "
+        "Config D achieves higher PSNR on 12/15 images (one-sided Wilcoxon <i>p</i>=0.011) and higher SSIM on all 15/15 "
+        "(<i>p</i>=3.05×10<sup>-5</sup>). Scene PSNR spans 16.33 to 26.94 dB (std 3.57 dB, median 21.39 dB; SSIM median 0.871). "
+        "Outliers 179, 493, and 780 exhibit strong dark indoor ISO noise. Fig. 9 illustrates sharper perforated steel and cabinet trim "
+        "with Config D than Configs A–C.",
+        "<i>C. Multi-Seed Ablations and Mechanistic Controls (E, F, G)</i>",
+        "Table VII and Fig. 13(a)-(b) present zero-leakage 15-epoch trials trained strictly on 450 pairs and selected via <i>val35</i>. "
+        "Across three seeds (42, 123, 456), sequential chaining without fusion (Config C) shows substantial variance (19.03, 20.86, "
+        "and 21.22 dB on <i>val35</i>; mean 20.37±1.17 dB), showing that the earlier single-seed 2.03 dB drop was a seed-42 outlier. "
+        "Full Config D matches 3-seed MIRNet PSNR (20.99±0.40 vs. 20.96±0.09 dB on <i>val35</i>, Wilcoxon <i>p</i>=0.942; 19.23±0.16 "
+        "vs. 19.26±0.35 dB on <i>eval15</i>) while consistently lowering LPIPS from 0.2749 to <b>0.2248</b> on <i>val35</i> "
+        "(<i>p</i>=5.82×10<sup>-11</sup>) and from 0.2879 to <b>0.2438</b> on <i>eval15</i> (<i>p</i>=9.16×10<sup>-5</sup>).",
+        "Crucially, mechanistic controls E, F, and G isolate the source of this perceptual gain: removing Stage-1 curves altogether "
+        "(Config E) achieves 21.08 dB PSNR and 0.2232 LPIPS on <i>val35</i>; replacing adaptive softmax gates with uniform 1/3 averaging "
+        "(Config F) yields 20.73 dB and 0.2222 LPIPS; and replacing gates with 1×1 concatenation (Config G) reaches 20.67 dB and "
+        "<b>0.2150</b> LPIPS (all matching or beating Config D's 0.2248 LPIPS). Thus, at 15 epochs, the perceptual gain arises mainly "
+        "from adding the direct raw-input skip and Stage-4 residual refinement head rather than curve conditioning or learned simplex gating.",
+        "<i>D. Cross-Dataset Generalization on LOL-v2</i>",
+        "Table VIII and Fig. 13(c) evaluate models trained solely on LOL-v1 across 100 <i>LOL-v2 Real_captured</i> and 100 "
+        "<i>LOL-v2 Synthetic</i> pairs. On <i>LOL-v2 Real</i>, clean 130-epoch Config B achieves 23.22 dB PSNR vs. 22.87 dB for "
+        "clean Config D (<i>p</i>=0.258), while clean Config D achieves higher SSIM (0.8744 vs. 0.8723, <i>p</i>=2.75×10<sup>-5</sup>) "
+        "and lower LPIPS (0.1248 vs. 0.1368, <i>p</i>=1.50×10<sup>-9</sup>); among 15-epoch runs, curve-free Config E leads at "
+        "<b>21.48 dB / 0.8378 / 0.1989</b>. On <i>LOL-v2 Synthetic</i>, clean 130-epoch D outperforms clean B across PSNR (15.62 vs. "
+        "15.39 dB), LPIPS (0.2545 vs. 0.2743, <i>p</i>=1.85×10<sup>-11</sup>), and ΔE<sub>76</sub> (21.05 vs. 22.16, "
+        "<i>p</i>=1.25×10<sup>-5</sup>), though all supervised LOL-v1 models trail lightweight Config A (16.30 dB), confirming "
+        "overfitting to real-sensor tone distributions.",
+        "<i>E. Luminance Histograms, Training Stages, and Internal Map Diagnostics</i>",
+        "On scene 23 (Fig. 10), Config D yields visibly lower BT.601 luminance error than A–C. Histogram peaks (Fig. 11) remain mixed: "
+        "on scene 55, Config D (188) is closest to reference (204) over B (156) and C (146); on scene 748, however, MIRNet alone (108) "
+        "is closer to reference (98) than Config D (114), though both improve over C (135). Table IX and Fig. 7 contrast the "
+        "leakage-free 130-epoch pair against our legacy run: the +0.61 dB <i>eval15</i> gap between legacy D (22.02 dB) and Clean D "
+        "(21.41 dB) quantifies checkpoint-selection optimism, yet Clean D beats Clean B on <i>eval15</i> across PSNR (+0.23 dB), "
+        "SSIM (<i>p</i>=0.0365), and LPIPS (<i>p</i>=5.13×10<sup>-3</sup>), and attains 0.1285 LPIPS on <i>val35</i> vs. Clean B's "
+        "0.1432 (<i>p</i>=5.36×10<sup>-6</sup>). An isolated 15-ep no-color Stage 3 shifts Phase 2 from 21.40 dB to 21.37 dB / 12.14 ΔE<sub>76</sub>.",
+        "Across <i>eval15</i>, Clean D shows the same flat scalar <i>L</i> (0.5246, range 0.5129–0.5297; Fig. 12 maps legacy "
+        "0.5242–0.5290) and negligible <i>I<sub>il</sub></i> brightening (e.g., 4.65→5.51 dB on scene 23), confirming MIRNet lifts "
+        "exposure. Clean D AFF weights lean slightly toward feature branches (spatial 0.271/0.347/0.382; channel 0.334/0.339/0.327), "
+        "whereas legacy D sits nearer uniform 1/3 averaging (0.3125/0.3540/0.3335).",
+        "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
+        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), BRISQUE [32] worsens over dark inputs (27.48 vs. 19.63 on LIME; "
+        "19.40 vs. 12.82 on DICM), while CLIP-IQA rises slightly on DICM (0.593 vs. 0.581) and trails raw inputs on LIME (0.664 vs. 0.696). "
+        "Thus generalization to arbitrary night scenes is unverified. Table XI profiles 600×400 inference on an RTX 3050: FP16 AMP "
+        "cuts latency by 28.7% (1,199.3→855.5 ms) and peak VRAM by 22.5% (1,236.0→957.4 MB), though 1,834.3 GMACs prevents real-time "
+        "video. Fig. 15 shows the companion Streamlit app pairing single-pass inference with 2-step Richardson-Lucy deconvolution, "
+        "progressive 2× Iterative Back-Projection, and noise-gated DoG sharpening for 4K export.",
     ],
-    "VI_Conclusion": [
-        "We have presented <b>HybridMIRNet</b>, uniting dilated quadratic tone conditioning and BT.601 chromaticity anchoring with an "
-        "unmodified MIRNet denoiser via spatio-channel gating and shallow residual decoding. Incurring just 0.336M added weights "
-        "(+1.04% above baseline MIRNet) and +4.28% arithmetic MAC operations, single-pass inference raises LOL <i>eval15</i> accuracy to "
-        "22.0190 dB PSNR with 0.8400 SSIM, lowering LPIPS almost fourfold from dark capture levels while outranking classical Retinex, "
-        "curve, adversarial, and unfolding competitors across PSNR, multi-scale SSIM (0.9411), FSIM (0.9557), VIF (0.5506), and GMSD "
-        "(0.0502).",
-        "Controlled 15-epoch matched benchmarks executed cleanly without test-set leakage demonstrate that blindly cascading pre-enhancement "
-        "before MIRNet weakens boundary reconstruction unless Stage-3 AFF preserves direct raw encodings—where adaptive weighting matches "
-        "MIRNet PSNR while reducing perceptual error substantially (held-out validation <i>p</i>=7.28×10<sup>-10</sup>). Thorough codebase "
-        "audits fixed checkpoint prefix bugs impacting prior Config A metrics, separated <i>val35</i> and <i>eval15</i> splits cleanly, "
-        "isolated unbiased Stage-3 optimization minus Gray-World pull, and validated an interactive 4K Richardson-Lucy/IBP pipeline built "
-        "for commodity GPUs.",
-        "<b>ACKNOWLEDGMENT</b><br/>Workstations were provided by the CSE Department at IIIT Sonepat, Haryana. Consistent with IEEE "
-        "authorship policy, automated typesetting utilities assisted draft editing and PDF layout formatting, while all training runs, "
-        "code audits, diagnostic checks, and benchmark measurements remain exclusively authored and verified by the team.",
+    "VI_Discussion_Limitations_Conclusion": [
+        "<i>VI. Discussion</i>",
+        "Combining our multi-seed ablations and new mechanistic controls E–G yields three concrete conclusions. First, sequentially "
+        "placing a curve module ahead of MIRNet without raw feature bypass (Config C) introduces training instability across seeds "
+        "(19.03–21.22 dB). Second, at 15 epochs, adding the raw-input skip and Stage-4 residual refinement produces a robust LPIPS "
+        "improvement (0.275→0.215–0.225 on <i>val35</i>), whether or not Stage-1 curves (E) or adaptive simplex gates (F, G) are used. "
+        "Third, near-constant <i>L</i>, near-uniform fusion weights, and Config E's superior cross-dataset PSNR on <i>LOL-v2 Real</i> "
+        "(21.48 vs. 19.42 dB) demonstrate that the full hybrid does not learn clean task disentanglement—a smaller MIRNet+raw-skip "
+        "residual wrapper is simpler and generalizes better at short horizons. Even with clean 130-ep D beating clean B on "
+        "<i>eval15</i> and LPIPS, these gains do not justify a 32.55M model over compact networks like Retinexformer (1.61M).",
+        "<i>VII. Limitations</i>",
+        "Key limitations remain: (1) full 130-epoch clean Config B/D runs and mechanistic controls E–G each used single seed 42; "
+        "(2) PSNR and latency lag compact Transformers such as Retinexformer; (3) Stage-1 <i>L</i> and Stage-3 channel gates show weak "
+        "spatial adaptivity; and (4) cross-dataset transfer to <i>LOL-v2 Synthetic</i> and unpaired LIME/DICM lacks perceptual MOS validation.",
+        "<i>VIII. Conclusion</i>",
+        "HybridMIRNet augments an intact MIRNet denoiser with curve conditioning, spatio-channel fusion, and residual refinement using "
+        "+1.04% parameters. Under strict zero-leakage 130-epoch training, it preserves MIRNet fidelity (+0.23 dB on <i>eval15</i>) while "
+        "consistently lowering LPIPS and raising SSIM across <i>val35</i>, <i>eval15</i>, and <i>LOL-v2 Real</i>; meanwhile, 15-epoch "
+        "mechanistic controls attribute short-horizon perceptual gains primarily to the raw-skip residual path rather than curves.",
+        "<b>ACKNOWLEDGMENT</b><br/>Computing facilities were provided by the CSE Department, IIIT Sonepat, Haryana. Automated editing "
+        "and formatting tools assisted manuscript drafting and PDF typesetting; all PyTorch code, training runs, control experiments, "
+        "and benchmark evaluations were authored and verified by the authors.",
     ],
 }
 
 FIG_CAPTIONS: dict[str, str] = {
     "Fig01": (
-        "Fig. 1. Architectural bottleneck motivation on LOL <i>22.png</i> (cropped zoom boxes). Standalone curve estimation (Config A) "
-        "elevates global lighting cleanly yet magnifies shadow chromatic grain, whereas HybridMIRNet combines Stage-1 tonal lifting with "
-        "Stage-2 denoising and Stage-3 raw edge retention."
+        "Fig. 1. Motivation on LOL <i>22.png</i> (zoom crops) and LLIE parameter-SSIM landscape. Curve-only Config A brightens shadows "
+        "with visible noise; Config C washes fine detail; HybridMIRNet preserves texture."
     ),
     "Fig02": (
-        "Fig. 2. HybridMIRNet multi-view architecture schematic: (a) Stage-1 dilated illumination and quadratic curve estimator embedding live "
-        "response curves, illumination fields <i>L</i>, and the 3D surface residual objective; (b) Stage-2 unmodified three-scale MIRNet backbone "
-        "coupled with perspective Stage-1 and raw feature pyramids; (c) Stage-3 <i>OrigFeatureEncoder</i> bypass; (d) 3D foreshortened 3×3 "
-        "dilated depthwise kernel stencils (<i>d</i>∈{1,2,4,1}); and (e) stacked AFF spatial weights feeding Stage-4 refinement alongside a symbol legend."
+        "Fig. 2. HybridMIRNet architecture: (a) Stage-1 curve estimator (<i>L</i> shown contrast-stretched for visibility, illustrative); "
+        "(b) MIRNet backbone with Stage-3/4 fusion; (c) raw-feature encoder; (d) dilated depthwise blocks; (e) fusion and refinement."
     ),
     "Fig03": (
-        "Fig. 3. Fine-grained operator and tensor-grid schematics matching PyTorch layer implementations: (a) Stage-3 Spatio-Channel AFF blending "
-        "rotated 1×1/3×3 convolutions, simplex softmax gating, and channel-branch heads alongside Stage-1 quadratic curve bounds; (b) Stage-2 MIRNet "
-        "Dual Attention Unit (5×5 Spatial and <i>r</i>=8 Channel branches shared twice per MSRB) with standalone SKFF note; and (c) dual-stream stacked AFF cards feeding Stage-4 refinement."
+        "Fig. 3. Operator-level view: (a) spatio-channel AFF with Stage-1 curve card; (b) MIRNet dual attention unit (shared across "
+        "<i>w</i>=2 passes); (c) dual-stream AFF feeding Stage-4 refinement."
     ),
     "Fig04": (
-        "Fig. 4. Internal anatomy of (a) Stage-1 dilated depthwise blocks (<i>d</i>∈{1,2,4,1}, SE <i>r</i>=4), eight-step quadratic curves, "
-        "brightness-color gating, and BT.601 chromaticity lock emitting <i>I<sub>illum</sub></i> alongside <i>F<sub>illum</sub></i>; and (b) five-term "
-        "<i>HybridEnhancementLoss</i> tracing frozen VGG16 {3, 8, 15} taps and three-phase curriculum weight scheduling."
+        "Fig. 4. (a) Stage-1 dilated depthwise blocks, eight-step curves, brightness gating, and BT.601 chromaticity lock; (b) "
+        "five-term <i>HybridEnhancementLoss</i> and three-phase curriculum weights."
     ),
     "Fig05": (
-        "Fig. 5. Stage-2 MIRNet structural internals: (a) 3×RRG macro loop unfolding two-pass (<i>w</i>=2 shared DAU) three-scale MSRB "
-        "feature exchanges at <i>H</i>, <i>H</i>/2, and <i>H</i>/4 with SKFF fusion; and (b) explicit 3×3 Pascal binomial kernel (1/16) powering "
-        "dual-branch anti-aliased <i>DownSampleBlock</i> alongside bilinear <i>UpsampleBlock</i> residuals."
+        "Fig. 5. (a) MIRNet multi-scale residual block (MSRB) and 3×RRG hierarchy; (b) Pascal [1,2,1] anti-aliased downsampling "
+        "and bilinear upsampling blocks."
     ),
     "Fig06": (
-        "Fig. 6. Mathematical curve dynamics and measured resource attribution: (a) eight-step recursive quadratic mapping curves, "
-        "(b) bounded step Jacobian confined inside [0, 2] alongside midtone sensitivity, (c) Conv2d arithmetic breakdown at 600×400 "
-        "totaling 1,834.30 GMACs alongside isolated FP32/FP16 VRAM, and (d) mean spatial/channel AFF gate distributions across <i>eval15</i>."
+        "Fig. 6. (a) Eight-step quadratic curves; (b) single-step derivative bounds; (c) compute per stage at 600×400; (d) mean AFF "
+        "simplex weights on <i>eval15</i>."
     ),
     "Fig07": (
-        "Fig. 7. Full 130-epoch training progression across Stage-1 base training (epochs 1–100, 128×128), Stage-2 VGG16 perceptual tuning "
-        "(epochs 101–115, 192×192), and Stage-3 unbiased structural refinement (epochs 116–130, zero Gray-World penalty): (a) validation "
-        "PSNR trajectory, (b) SSIM convergence, and (c) decomposed loss evolution."
+        "Fig. 7. 130-epoch training trajectories: (a) validation PSNR and (b) validation SSIM comparing clean <i>val35</i>-selected "
+        "Configs B/D vs. legacy <i>eval15</i>-selected D; (c) clean Config D unweighted training losses across Stages 1–3."
     ),
     "Fig08": (
-        "Fig. 8. Benchmark comparisons across LOL <i>eval15</i>: (a) single-pass PSNR against twelve published baselines, (b) corresponding "
-        "SSIM ranking, and (c) perceptual similarity evaluation (covering FSIM, VIF, MS-SSIM, plus lower-is-better GMSD) showing significant "
-        "improvement over properly loaded Config A (<i>p</i>≤6.1×10<sup>-5</sup>)."
+        "Fig. 8. LOL <i>eval15</i> images 22, 23, and 146: input, repaired Config A, intermediate Stage-1 <i>I<sub>il</sub></i>, "
+        "HybridMIRNet, and reference."
     ),
     "Fig09": (
-        "Fig. 9. Scene-by-scene quantitative breakdown across all fifteen LOL <i>eval15</i> captures comparing Raw input, fixed Config A, "
-        "and single-pass HybridMIRNet on PSNR (dB), RGB SSIM, and lower-is-better CIELAB color deviation ΔE<sub>76</sub>."
+        "Fig. 9. Zoomed regions of images 111 and 79 comparing Raw input, Configs A–D, and ground-truth reference."
     ),
     "Fig10": (
-        "Fig. 10. Magnified crop examples for three <i>eval15</i> benchmarks (<i>22</i>, <i>23</i>, and <i>146</i>) displaying repaired "
-        "Config A loading (column b), intermediate Stage-1 output <i>I<sub>illum</sub></i> inside joint training (column c), final "
-        "HybridMIRNet predictions (column d), and normal-light reference frames (column e)."
+        "Fig. 10. BT.601 luminance (top), absolute luminance error (middle), and histograms (bottom) for scene 23 across Configs A–D."
     ),
     "Fig11": (
-        "Fig. 11. Dual-ROI structural inspection across LOL captures <i>111</i> and <i>79</i> examining fine steel perforations and white "
-        "cabinet frames across Raw input, Config A, baseline MIRNet (Config B), fusion-free Config C, HybridMIRNet, and reference."
+        "Fig. 11. Scenes 55 and 748 with luminance histograms and peaks: Config D tracks GT closely on 55 (188 vs. 204), while Config B "
+        "(108) is closer than D (114) on 748 (GT 98)."
     ),
     "Fig12": (
-        "Fig. 12. BT.601 luminance estimation and absolute pixel error heatmaps |<i>Y</i>(<i>Î</i>) - <i>Y<sub>GT</sub></i>| on LOL "
-        "<i>23.png</i> contrasting Low-Light input, Config A, Config B, Config C, HybridMIRNet (Ours), and Normal-Light GT."
+        "Fig. 12. Contrast-stretched illumination <i>L</i>(<i>x</i>) and backbone spatial weight <i>W<sub>s</sub></i>(MIRNet), absolute "
+        "error, and histograms. Note the narrow numeric range of <i>L</i> (0.524–0.529)."
     ),
     "Fig13": (
-        "Fig. 13. Luminance intensity distribution comparisons alongside zoomed regions on cabinet scene <i>55</i> and poolside scene "
-        "<i>748</i> demonstrating that HybridMIRNet (188 and 114 modal peaks) tracks reference distributions closer than fusion-free Config C "
-        "(146 and 135)."
+        "Fig. 13. Controlled ablations &amp; <i>LOL-v2</i> generalization: (a) PSNR and (b) LPIPS across 15-epoch 3-seed B/C/D and "
+        "controls E–G; (c) <i>LOL-v2 Real</i> &amp; <i>Synthetic</i> PSNR including clean 130-epoch B130 vs. D130."
     ),
     "Fig14": (
-        "Fig. 14. Contrast-enhanced diagnostic heatmaps across three representative test captures (frames <i>22</i>, <i>23</i>, and "
-        "<i>146</i>) exposing flat scalar illumination fields <i>L</i>(<i>x</i>) (0.5242–0.5290) versus content-adaptive Stage-3 "
-        "MIRNet weights <i>W<sub>s</sub></i>(MIRNet) spanning [0.270, 0.461]."
+        "Fig. 14. Unpaired qualitative examples from LIME (<i>1.bmp</i>, <i>10.bmp</i>) and DICM (<i>01.jpg</i>) showing Config A, "
+        "HybridMIRNet, and output luminance."
     ),
     "Fig15": (
-        "Fig. 15. Ablation analysis summarizing (a) zero-leakage 15-epoch trials evaluated separately on <i>val35</i> and unseen "
-        "<i>eval15</i>, (b) 130-epoch stage progression isolating Gray-World removal (<i>w<sub>color</sub></i>=0 control), and (c) concentric "
-        "SSIM (%) ring comparing eight methods on LOL <i>eval15</i>."
-    ),
-    "Fig16": (
-        "Fig. 16. Generalization across unseen real-world captures lacking paired references (LIME <i>1.bmp</i>, LIME <i>10.bmp</i>, "
-        "DICM <i>01.jpg</i>) showing natural nocturnal exposure recovery and smooth luminance heatmaps without lamp halo artifacts."
-    ),
-    "Fig17": (
-        "Fig. 17. Interactive Streamlit deployment pipeline showing (a) raw dark capture (640×484) with ROI zoom, (b) single-pass "
-        "HybridMIRNet restoration, (c) progressive 4× Richardson-Lucy/IBP crispness upsampling (2560×1936), and (d) detailed operational graph "
-        "illustrating noise-gated RL optical deconvolution, progressive 2× IBP error feedback, and multi-octave tanh DoG sharpening."
+        "Fig. 15. Streamlit deployment pipeline: input, single-pass Config D, 4× RL/IBP crisp upscaling, and optical post-processing graph."
     ),
 }
 
 TABLE_CAPTIONS: dict[str, str] = {
-    "Tab01": "TABLE I: Stage-Wise Weights, Spatial Output Shapes, and Measured 600×400 GMACs",
-    "Tab02": "TABLE II: Residual Refinement Architecture (Stage 4 Layer Specification)",
-    "Tab03": "TABLE III: Progressive Three-Stage Training Curriculum Within 6 GB GPU Memory",
-    "Tab04": "TABLE IV: Quantitative LOL <i>eval15</i> Comparison Against Published Enhancers",
-    "Tab05": "TABLE V: Per-Scene LOL <i>eval15</i> PSNR and SSIM (Single-Pass Fixed Audit)",
-    "Tab06": "TABLE VI: Per-Scene LOL <i>eval15</i> Color Error ΔE<sub>76</sub> and Summary Statistics",
-    "Tab07": "TABLE VII: Leakage-Free 15-Epoch Ablations on Held-Out <i>val35</i> and <i>eval15</i>",
-    "Tab08": "TABLE VIII: 130-Epoch Stage Progression and Stage-3 Control Isolation (LOL <i>eval15</i>)",
-    "Tab09": "TABLE IX: Unpaired Blind Assessment on LIME (<i>n</i>=10) and DICM (<i>n</i>=21)",
-    "Tab10": "TABLE X: Inference Speed and Peak GPU Memory Profile at 600×400 (RTX 3050)",
+    "Tab01": "TABLE I: Parameters and Compute at 600×400",
+    "Tab02": "TABLE II: Residual RGB Head Layers (Stage 4)",
+    "Tab03": "TABLE III: Three-Phase Training Curriculum",
+    "Tab04": "TABLE IV: LOL <i>eval15</i> Under Differing Literature Protocols",
+    "Tab05": "TABLE V: Perceptual and Color Summary on <i>eval15</i>",
+    "Tab06": "TABLE VI: Per-Image Quantitative &amp; Perceptual Results on <i>eval15</i>",
+    "Tab07": "TABLE VII: 15-Epoch Multi-Seed (B–D) &amp; Mechanistic Controls (E–G)",
+    "Tab08": "TABLE VIII: <i>LOL-v2</i> Cross-Dataset Transfer (100+100 Pairs)",
+    "Tab09": "TABLE IX: Clean 130-Epoch (B vs. D) &amp; Legacy Stages",
+    "Tab10": "TABLE X: Unpaired No-Reference Scores (Mean ± Std.)",
+    "Tab11": "TABLE XI: Inference Cost at 600×400 (RTX 3050)",
 }
 
-ALGORITHM_1_TITLE = "Algorithm 1: HybridMIRNet Single-Pass Forward Inference &amp; Three-Stage Curriculum"
+ALGORITHM_1_TITLE = "Algorithm 1: HybridMIRNet Inference &amp; Training"
 
 ALGORITHM_1_LINES: list[str] = [
-    "<b>Inputs:</b> Normalized nocturnal tensor <i>I</i> spanning unit range over spatial size <i>H</i>×<i>W</i>; reference frame <i>Y</i> during optimization.",
-    "<b>Phase A — Single-Pass Inference Graph:</b>",
-    "1. Pass input <i>I</i> through four dilated SE-gated residual blocks (strides 1, 2, 4, 1 dilation) emitting scalar surface <i>L</i> ≥ 10<sup>-4</sup> and eight coefficient tensors {<i>A<sub>k</sub></i>}.",
-    "2. Iterate eight quadratic tone passes per Eq. (3), blend via ratio-locked Rec.601 chromaticity mapping, and emit <i>I<sub>illum</sub></i> plus feature bank <i>F<sub>illum</sub></i>.",
-    "3. Pad <i>I<sub>illum</sub></i> reflectively to integer multiple of 4; execute intact 3-RRG MIRNet denoiser; unpad -> base estimate <i>I<sub>mir</sub></i> and tensor <i>F<sub>mir</sub></i>.",
-    "4. Encode direct input textures <i>F<sub>orig</sub></i> from unperturbed capture <i>I</i>; arbitrate all three streams using spatial/channel simplex weights -> <i>F<sub>fused</sub></i>.",
-    "5. Project <i>F<sub>fused</sub></i> into residual RGB correction Δ<i>I<sub>refine</sub></i>; sum onto backbone prediction <i>I<sub>mir</sub></i> and saturate onto [0, 1] per Eq. (12).",
-    "<b>Phase B — Three-Stage Training Curriculum (6 GB VRAM):</b>",
-    "6. <b>Epochs 1–100 (Base):</b> Train on 128×128 patches (minibatch 4, cosine LR 2×10<sup>-4</sup>→10<sup>-6</sup>) balancing L1, SSIM, color, and smoothness penalties.",
-    "7. <b>Epochs 101–115 (Perceptual):</b> Expand patches to 192×192 (4-step accumulation, LR 5×10<sup>-5</sup>) adding VGG16 term (0.05) and raised smoothness (0.50).",
-    "8. <b>Epochs 116–130 (Unbiased):</b> Disable Gray-World pull (<i>w<sub>color</sub></i>=0) while strengthening L1/SSIM weights (1.5, 0.50) at LR 3×10<sup>-5</sup>.",
-    "<b>Output:</b> Enhanced RGB frame <i>Î</i>; interactive deployment optionally executes 2-step Richardson-Lucy plus progressive 2× IBP clarity.",
+    "1. Estimate <i>L</i> and {<i>A<sub>k</sub></i>}<sub>k=1..8</sub> from <i>I</i>; apply (3), brightness gating (5), and BT.601 blending (6) → <i>I<sub>il</sub></i>, <i>F<sub>il</sub></i>.",
+    "2. Reflect-pad <i>I<sub>il</sub></i>, apply unmodified MIRNet, and unpad → <i>I<sub>m</sub></i> and <i>F<sub>m</sub></i>.",
+    "3. Encode raw <i>I</i> → <i>F<sub>o</sub></i>; fuse {<i>F<sub>o</sub></i>, <i>F<sub>m</sub></i>, <i>F<sub>il</sub></i>} via (8)–(9) → <i>F<sub>f</sub></i> (or control fusion E/F/G).",
+    "4. Predict residual Δ<i>I</i>, add to <i>I<sub>m</sub></i>, and saturate outputs to unit bounds.",
+    "5. <i>Training only:</i> minimize (10) across the three curriculum phases in Table III.",
 ]

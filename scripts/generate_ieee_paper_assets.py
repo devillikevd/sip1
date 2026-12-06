@@ -45,8 +45,8 @@ def render_equations():
         ("eq_02", r"$L = \mathrm{clamp}(\sigma(\mathrm{Conv}_{\mathrm{illum}}(F_{\mathrm{shared}})),\, 10^{-4},\, 1), \quad A_k = \tanh(\mathrm{Conv}_{\mathrm{curve}}([F_{\mathrm{shared}}, I, L])_k)$"),
         ("eq_03", r"$X_k = X_{k-1} + A_k \odot X_{k-1} \odot (1 - X_{k-1}), \quad k = 1, \dots, 8, \quad X_0 = I$"),
         ("eq_04", r"$\frac{\partial X_k}{\partial X_{k-1}} = 1 + A_k(1 - 2X_{k-1}) \in [0, 2], \quad \frac{\partial X_k}{\partial A_k} = X_{k-1}(1 - X_{k-1}) \in [0, \frac{1}{4}]$"),
-        ("eq_05", r"$B_{\mathrm{corr}} = \mathrm{clamp}(1 + \gamma(1 - L)\tanh(bc_0),\, 0.5,\, 2.0), \quad \delta_{\mathrm{lift}} = 0.10\,\sigma(bc_1)(1 - L)$"),
-        ("eq_06", r"$I_{\mathrm{cp}} = \mathrm{clamp}\!\left(I \odot \frac{Y(X_{\mathrm{bright}}) + \epsilon}{Y(I) + \epsilon},\, 0,\, 1\right), \quad I_{\mathrm{illum}} = (1 - w_{\mathrm{cp}})X_{\mathrm{bright}} + w_{\mathrm{cp}}I_{\mathrm{cp}}$"),
+        ("eq_05", r"$B_{\mathrm{corr}} = \mathrm{clamp}(1 + \gamma(1 - L)\tanh(bc_0),\, 0.5,\, 2.0), \quad \delta_{\mathrm{lift}} = 0.10\,\sigma(bc_1)(1 - L)$" + "\n" + r"$X_{\mathrm{bright}} = \mathrm{clamp}(X_8 \odot B_{\mathrm{corr}} + \delta_{\mathrm{lift}},\, 0,\, 1)$"),
+        ("eq_06", r"$I_{\mathrm{cp}} = \mathrm{clamp}\!\left(I \odot \frac{Y(X_{\mathrm{bright}}) + \epsilon}{Y(I) + \epsilon},\, 0,\, 1\right), \quad w_{\mathrm{cp}} = 0.5\,\sigma(bc_2)$" + "\n" + r"$I_{\mathrm{illum}} = \mathrm{clamp}((1 - w_{\mathrm{cp}})X_{\mathrm{bright}} + w_{\mathrm{cp}}I_{\mathrm{cp}},\, 0,\, 1)$"),
         ("eq_07", r"$\mathrm{DAU}(x) = x + \mathrm{Conv}_{1\times 1}([\mathrm{SA}(\mathcal{B}(x)),\, \mathrm{CA}(\mathcal{B}(x))]), \quad I_{\mathrm{mir}} = I_{\mathrm{illum}} + \mathrm{Conv}_{\mathrm{out}}(F_{\mathrm{mir}})$"),
         ("eq_08", r"$W_s = \mathrm{Softmax}_b(\mathcal{G}_s([F_{\mathrm{orig}}, F_{\mathrm{mir}}, F_{\mathrm{illum}}])), \quad W_c = \mathrm{Softmax}_b(\mathcal{M}_c(\mathrm{GAP}(U)))$"),
         ("eq_09", r"$F_{\mathrm{base}} = \sum_{b=0}^{2} W_{s,b} \odot (3\,W_{c,b} \odot F_b), \quad \hat{I} = \mathrm{clamp}(I_{\mathrm{mir}} + \mathcal{R}_4(F_{\mathrm{base}} + \mathcal{R}_3(F_{\mathrm{base}})),\, 0,\, 1)$"),
@@ -71,8 +71,8 @@ def load_rgb_np(path: str) -> np.ndarray:
     return np.asarray(im, dtype=np.float32) / 255.0
 
 
-def run_models():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+def run_models(force_cpu: bool = False, scenes: list[str] | None = None):
+    device = torch.device("cpu" if force_cpu else ("cuda" if torch.cuda.is_available() else "cpu"))
     m_a = build_ablation_model("A").to(device).eval()
     m_a.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_A/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
     m_b = build_ablation_model("B").to(device).eval()
@@ -82,7 +82,8 @@ def run_models():
     m_d = build_ablation_model("D").to(device).eval()
     m_d.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_D/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
 
-    scenes = ["22.png", "23.png", "146.png"]
+    if scenes is None:
+        scenes = ["22.png", "23.png", "146.png"]
     cache = {}
     with torch.no_grad():
         for fn in scenes:
@@ -344,11 +345,11 @@ def fig02_arch_master(cache):
     ax_rf = ax.inset_axes([0.194, 0.805, 0.048, 0.112])
     ax_rf.imshow(L_st, cmap="turbo"); ax_rf.set_xticks([]); ax_rf.set_yticks([])
     for sp in ax_rf.spines.values(): sp.set_edgecolor("#CBD5E1"); sp.set_linewidth(0.7)
-    ax.text(23.5, 45.4, "Illum Field", ha="center", va="bottom", fontsize=5.1, fontweight="bold", family="serif")
+    ax.text(23.5, 45.4, "L (Stretched, Illus.)", ha="center", va="bottom", fontsize=5.8, fontweight="bold", family="serif")
 
     _draw_3d_block(ax, 27.4, 41.4, 4.6, 3.0, d=0.35, fc="#FEF9C3", top="#FFFFFF", side="#FDE047", ec="#A16207",
-                   label="I-Head", fs=5.8, bold=True)
-    ax.text(35.6, 46.2, r"$L\ (H{\times}W{\times}1)$", ha="center", va="bottom", fontsize=5.8, fontweight="bold", family="serif")
+                   label="I-Head", fs=6.8, bold=True)
+    ax.text(35.6, 46.2, r"$L$ (Stretched)", ha="center", va="bottom", fontsize=6.4, fontweight="bold", family="serif")
     ax_l = ax.inset_axes([0.304, 0.805, 0.056, 0.112])
     ax_l.imshow(L_st, cmap="jet"); ax_l.set_xticks([]); ax_l.set_yticks([])
     for sp in ax_l.spines.values(): sp.set_edgecolor("#D97706"); sp.set_linewidth(0.9)
@@ -537,9 +538,9 @@ def fig02_arch_master(cache):
     _draw_slanted_plane(ax, 46.2, 9.8, 3.2, 2.7, fc="#DCFCE7", dot_col="#15803D")
     _draw_slanted_plane(ax, 46.2, 5.8, 3.2, 2.7, fc="#FEF3C7", dot_col="#B45309")
     _draw_slanted_plane(ax, 46.2, 1.8, 3.2, 2.7, fc="#DBEAFE", dot_col="#1D4ED8")
-    ax.text(47.8, 9.2, "3×3 d=1", ha="center", va="bottom", fontsize=4.6, fontweight="bold", color="#15803D", family="serif")
-    ax.text(47.8, 5.2, "3×3 d=2", ha="center", va="bottom", fontsize=4.6, fontweight="bold", color="#B45309", family="serif")
-    _draw_pill(ax, 50.4, 2.2, 4.4, 2.2, "3×3 d=4\n+ SE(r=4)", fc="#FFFFFF", ec="#475569", fs=4.8)
+    ax.text(47.8, 9.2, "3×3 d=1", ha="center", va="bottom", fontsize=5.6, fontweight="bold", color="#15803D", family="serif")
+    ax.text(47.8, 5.2, "3×3 d=2", ha="center", va="bottom", fontsize=5.6, fontweight="bold", color="#B45309", family="serif")
+    _draw_pill(ax, 50.4, 2.2, 4.4, 2.2, "3×3 d=4\n+ SE(r=4)", fc="#FFFFFF", ec="#475569", fs=5.5)
     _draw_op(ax, 52.8, 7.6, "C", r=0.58, fc="#FEF9C3", ec="#92400E", fs=5.8)
     _draw_vert_pill(ax, 58.0, 6.2, 2.0, 4.0, "1×1 Agg", fc="#F1F5F9", ec="#334155", fs=5.0)
     _draw_3d_block(ax, 61.2, 6.2, 1.4, 4.0, d=0.25, fc="#DCFCE7", top="#F0FDF4", side="#86EFAC", ec="#15803D")
@@ -990,9 +991,9 @@ def fig03b_stage1_loss_macnet(cache):
         (18.4, r"$\mathcal{L}_{\mathrm{smooth}}$", "TV(L) + ∇A", r"$e^{-10|\nabla Y(I)|}$", "#F4FAEE", "#15803D", "0.05 → 0.50 → 0.10"),
     ]
     for ly, lsym, ldesc, lmath, lfc, lec, lsched in loss_rows:
-        _draw_pill(ax, 64.4, ly, 7.6, 3.6, f"{lsym}\n{ldesc}", fc=lfc, ec=lec, fs=4.9, bold=True)
-        _draw_pill(ax, 73.0, ly + 0.3, 6.8, 3.0, lmath, fc="#FFFFFF", ec="#94A3B8", fs=4.9)
-        _draw_pill(ax, 80.8, ly + 0.3, 9.4, 3.0, lsched, fc="#F8FAFC", ec=lec, fs=4.9, bold=True)
+        _draw_pill(ax, 64.4, ly, 7.6, 3.6, f"{lsym}\n{ldesc}", fc=lfc, ec=lec, fs=5.7, bold=True)
+        _draw_pill(ax, 73.0, ly + 0.3, 6.8, 3.0, lmath, fc="#FFFFFF", ec="#94A3B8", fs=5.6)
+        _draw_pill(ax, 80.8, ly + 0.3, 9.4, 3.0, lsched, fc="#F8FAFC", ec=lec, fs=5.5, bold=True)
         arr(62.2, 38.2 if ly > 28 else 16.8, 64.3, ly + 1.8, lec, lw=0.8)
         arr(72.1, ly + 1.8, 72.9, ly + 1.8, "#475569", lw=0.8)
         arr(79.9, ly + 1.8, 80.7, ly + 1.8, lec, lw=0.8)
@@ -1020,7 +1021,7 @@ def fig03b_stage1_loss_macnet(cache):
 
     _draw_pill(ax, 60.4, 2.4, 38.6, 4.0,
                "Stg 1 (128², BS=4, 100ep) → Stg 2 (192², 1×4 Acc, +VGG, 15ep) → Stg 3 (w_col=0, 1.5 L1, 15ep)",
-               fc="#F1F5F9", ec="#334155", fs=4.95, bold=True)
+               fc="#F1F5F9", ec="#334155", fs=5.6, bold=True)
 
     out_p = os.path.join(OUT_DIR, "fig03b_stage1_loss_macnet.png")
     fig.savefig(out_p, dpi=280, bbox_inches="tight")
@@ -1303,57 +1304,72 @@ def fig04_curve_jacobian_compute():
 
 
 def fig05_training_130ep_all():
-    """Complete 130-epoch 3-stage trajectory + Config A + Loss term breakdown."""
+    """Complete 130-epoch 3-stage trajectory: clean val35-selected B vs D + legacy eval15 + D loss terms."""
     df_a = pd.read_csv(os.path.join(ROOT, "experiments/config_A/training_history.csv"))
     df_s1 = pd.read_csv(os.path.join(ROOT, "experiments/config_D/training_history.csv"))
     df_s2 = pd.read_csv(os.path.join(ROOT, "experiments/config_D_finetune/training_history.csv"))
     df_s3 = pd.read_csv(os.path.join(ROOT, "experiments/config_D_stage3/training_history.csv"))
+
+    def _load_3stage(prefix: str) -> pd.DataFrame:
+        p1 = pd.read_csv(os.path.join(ROOT, f"experiments/{prefix}_stage1/training_history.csv")).copy()
+        p2 = pd.read_csv(os.path.join(ROOT, f"experiments/{prefix}_stage2/training_history.csv")).copy()
+        p3 = pd.read_csv(os.path.join(ROOT, f"experiments/{prefix}/training_history.csv")).copy()
+        p1["ep_global"] = p1["epoch"]
+        p2["ep_global"] = p2["epoch"] + 100
+        p3["ep_global"] = p3["epoch"] + 115
+        return pd.concat([p1, p2, p3], ignore_index=True)
 
     df_s2 = df_s2.copy(); df_s2["ep_global"] = df_s2["epoch"] + 100
     df_s3 = df_s3.copy(); df_s3["ep_global"] = df_s3["epoch"] + 115
     df_s1 = df_s1.copy(); df_s1["ep_global"] = df_s1["epoch"]
     df_full = pd.concat([df_s1, df_s2, df_s3], ignore_index=True)
 
+    df_bc = _load_3stage("clean_B_130ep")
+    df_dc = _load_3stage("clean_D_130ep")
+
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.6), dpi=260)
     plt.subplots_adjust(wspace=0.25)
 
     # Panel 1: PSNR
     ax = axes[0]
-    ax.plot(df_a["epoch"], df_a["val_psnr"], color="#F59E0B", ls="--", lw=1.4, label="Config A Val (20 ep)")
-    ax.plot(df_full["ep_global"], df_full["train_psnr"], color="#EF4444", lw=1.4, alpha=0.75, label="Config D Train")
-    ax.plot(df_full["ep_global"], df_full["val_psnr"], color="#1D4ED8", lw=1.7, label="Config D Val (eval15)")
+    ax.plot(df_a["epoch"], df_a["val_psnr"], color="#F59E0B", ls="--", lw=1.2, label="Config A Val (20 ep)")
+    ax.plot(df_bc["ep_global"], df_bc["val_psnr"], color="#0D9488", lw=1.4, alpha=0.88, label="Clean B Val (val35)")
+    ax.plot(df_dc["ep_global"], df_dc["val_psnr"], color="#1D4ED8", lw=1.7, label="Clean D Val (val35)")
+    ax.plot(df_full["ep_global"], df_full["val_psnr"], color="#EF4444", ls=":", lw=1.3, alpha=0.85, label="Legacy D Val (eval15)")
     for b in [100.5, 115.5]:
         ax.axvline(b, color="#334155", ls=":", lw=1.1)
-    ax.text(50, 21.85, "Stage 1 (128×128)", ha="center", fontsize=6.8, color="#334155")
-    ax.text(108, 21.95, "Stg 2", ha="center", fontsize=6.4, color="#334155")
-    ax.text(123, 22.35, "Stg 3", ha="center", fontsize=6.4, color="#065F46", fontweight="bold")
-    ax.set_ylim(16.6, 22.9)
-    ax.set_title("(a) 130-Epoch Progressive PSNR (dB)", fontsize=8.8, fontweight="bold")
+    ax.text(50, 22.85, "Stage 1 (128×128)", ha="center", fontsize=6.6, color="#334155")
+    ax.text(108, 22.90, "Stg 2", ha="center", fontsize=6.2, color="#334155")
+    ax.text(123, 23.10, "Stg 3", ha="center", fontsize=6.2, color="#065F46", fontweight="bold")
+    ax.set_ylim(16.6, 23.5)
+    ax.set_title("(a) 130-Epoch Validation PSNR (dB)", fontsize=8.8, fontweight="bold")
     ax.set_xlabel("Global Epoch", fontsize=7.8); ax.set_ylabel("PSNR (dB)", fontsize=7.8)
-    ax.legend(fontsize=6.5, loc="lower right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
+    ax.legend(fontsize=6.1, loc="lower right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
 
     # Panel 2: SSIM
     ax = axes[1]
-    ax.plot(df_a["epoch"], df_a["val_ssim"], color="#F59E0B", ls="--", lw=1.4, label="Config A Val")
-    ax.plot(df_full["ep_global"], df_full["train_ssim"], color="#EF4444", lw=1.4, alpha=0.75, label="Config D Train")
-    ax.plot(df_full["ep_global"], df_full["val_ssim"], color="#059669", lw=1.7, label="Config D Val (eval15)")
+    ax.plot(df_a["epoch"], df_a["val_ssim"], color="#F59E0B", ls="--", lw=1.2, label="Config A Val")
+    ax.plot(df_bc["ep_global"], df_bc["val_ssim"], color="#0D9488", lw=1.4, alpha=0.88, label="Clean B Val (val35)")
+    ax.plot(df_dc["ep_global"], df_dc["val_ssim"], color="#1D4ED8", lw=1.7, label="Clean D Val (val35)")
+    ax.plot(df_full["ep_global"], df_full["val_ssim"], color="#EF4444", ls=":", lw=1.3, alpha=0.85, label="Legacy D Val (eval15)")
     for b in [100.5, 115.5]:
         ax.axvline(b, color="#334155", ls=":", lw=1.1)
-    ax.set_title("(b) 130-Epoch Progressive SSIM", fontsize=8.8, fontweight="bold")
+    ax.set_ylim(0.54, 0.90)
+    ax.set_title("(b) 130-Epoch Validation SSIM", fontsize=8.8, fontweight="bold")
     ax.set_xlabel("Global Epoch", fontsize=7.8); ax.set_ylabel("SSIM", fontsize=7.8)
-    ax.legend(fontsize=6.5, loc="lower right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
+    ax.legend(fontsize=6.1, loc="lower right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
 
-    # Panel 3: Component Losses across Stage 1–3
+    # Panel 3: Component Losses across Stage 1–3 (Clean D)
     ax = axes[2]
-    ax.plot(df_full["ep_global"], df_full["train_l1"], color="#2563EB", lw=1.4, label="L1 Loss")
-    ax.plot(df_full["ep_global"], df_full["train_ssim_loss"], color="#7C3AED", lw=1.4, label="1 - SSIM")
-    ax.plot(df_full["ep_global"], df_full["train_color"], color="#D97706", lw=1.4, label="Color Loss")
-    ax.plot(df_full["ep_global"], df_full["train_perceptual"], color="#E11D48", lw=1.5, label="VGG16 Loss (Stg 2)")
+    ax.plot(df_dc["ep_global"], df_dc["train_l1"], color="#2563EB", lw=1.4, label="L1 Loss")
+    ax.plot(df_dc["ep_global"], df_dc["train_ssim_loss"], color="#7C3AED", lw=1.4, label="1 - SSIM")
+    ax.plot(df_dc["ep_global"], df_dc["train_color"], color="#D97706", lw=1.4, label="Color Loss")
+    ax.plot(df_dc["ep_global"], df_dc["train_perceptual"], color="#E11D48", lw=1.5, label="VGG16 Loss (Stg 2)")
     for b in [100.5, 115.5]:
         ax.axvline(b, color="#334155", ls=":", lw=1.1)
-    ax.set_title("(c) Training Loss Components Across Stages", fontsize=8.8, fontweight="bold")
+    ax.set_title("(c) Clean D Training Loss Across Stages", fontsize=8.8, fontweight="bold")
     ax.set_xlabel("Global Epoch", fontsize=7.8); ax.set_ylabel("Unweighted Term Value", fontsize=7.8)
-    ax.legend(fontsize=6.5, loc="upper right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
+    ax.legend(fontsize=6.3, loc="upper right"); ax.grid(True, ls=":", alpha=0.4); ax.tick_params(labelsize=7.2)
 
     out_p = os.path.join(OUT_DIR, "fig05_training_130ep_all.png")
     fig.savefig(out_p, dpi=260, bbox_inches="tight")
@@ -1376,7 +1392,7 @@ def fig06_benchmark_and_perceptual():
         ("URetinex-Net", 21.33, 0.8350, "#0EA5E9"),
         ("Restormer", 22.37, 0.8160, "#F59E0B"),
         ("MIRNet (Orig.)", 24.14, 0.8300, "#3B82F6"),
-        ("LLFormer", 24.60, 0.8230, "#FB923C"),
+        ("LLFormer", 23.65, 0.8160, "#FB923C"),
         ("SNR-Net", 24.61, 0.8420, "#14B8A6"),
         ("Retinexformer", 25.16, 0.8450, "#6366F1"),
         ("HybridMIRNet (Ours)", 22.0190, 0.8400, "#E11D48"),
@@ -1544,66 +1560,72 @@ def fig10_per_scene_eval15():
 
 
 def fig11_ablation_dual_split():
-    """Accurate 3-panel ablation figure: Controlled 15-ep (val35 + eval15), Stage 1-3 + w_color=0, Concentric SSIM."""
-    fig = plt.figure(figsize=(13.2, 4.3), dpi=260)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.1, 1.05, 1.1], wspace=0.28)
+    """3-panel ablation & LOL-v2 figure from experiments/eval_results/comprehensive_eval.json."""
+    comp_path = os.path.join(ROOT, "experiments", "eval_results", "comprehensive_eval.json")
+    with open(comp_path, "r", encoding="utf-8") as f:
+        comp = json.load(f)
 
-    # (a) Controlled 15-epoch zero-leakage ablation on BOTH splits
+    def _agg3(cfg, split, metric):
+        vals = [comp[f"{cfg}_15ep_s{s}"]["splits"][split]["summary"][metric] for s in (42, 123, 456)]
+        return float(np.mean(vals)), float(np.std(vals, ddof=1))
+
+    fig = plt.figure(figsize=(13.2, 4.15), dpi=260)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.15, 1.1], wspace=0.27)
+
+    labels = ["B\n(3s)", "C\n(3s)", "D\n(3s)", "E\n(NoCrv)", "F\n(Avg)", "G\n(Cat)"]
+    xi = np.arange(len(labels))
+
+    def _get_vals(split, metric):
+        means, errs = [], []
+        for c in ("B", "C", "D"):
+            m, s = _agg3(c, split, metric)
+            means.append(m); errs.append(s)
+        for c in ("E", "F", "G"):
+            means.append(comp[f"{c}_15ep_s42"]["splits"][split]["summary"][metric])
+            errs.append(0.0)
+        return means, errs
+
+    # (a) 15-ep Controlled Ablation & Mechanistic Controls: PSNR
     ax0 = fig.add_subplot(gs[0, 0])
-    cfgs = ["Config B\n(MIRNet)", "Config C\n(No AFF)", "Config D\n(3 Seeds)"]
-    val35_psnr = [21.06, 19.03, 20.99]
-    val35_err = [0.0, 0.0, 0.40]
-    eval15_psnr = [19.24, 18.62, 19.23]
-    eval15_err = [0.0, 0.0, 0.16]
-    xi = np.arange(3)
-    b1 = ax0.bar(xi - 0.18, val35_psnr, width=0.35, yerr=val35_err, capsize=3, color="#3B82F6", edgecolor="#1E293B", lw=0.6, label="35-Img Held-Out Val")
-    b2 = ax0.bar(xi + 0.18, eval15_psnr, width=0.35, yerr=eval15_err, capsize=3, color="#E11D48", edgecolor="#1E293B", lw=0.6, label="15-Img Unseen eval15")
-    for b, v in list(zip(b1, val35_psnr)) + list(zip(b2, eval15_psnr)):
-        ax0.text(b.get_x() + b.get_width() / 2, v + 0.45, f"{v:.2f}", ha="center", va="bottom", fontsize=6.6, fontweight="bold")
-    ax0.set_xticks(xi); ax0.set_xticklabels(cfgs, fontsize=7.5)
-    ax0.set_ylim(16.0, 23.6); ax0.set_ylabel("PSNR (dB) ↑", fontsize=7.8)
-    ax0.set_title("(a) 15-Epoch Leakage-Free Ablation", fontsize=8.4, fontweight="bold")
-    ax0.legend(fontsize=6.5, loc="upper right"); ax0.grid(axis="y", ls=":", alpha=0.4); ax0.tick_params(labelsize=7.0)
+    v_m, v_e = _get_vals("val35", "psnr")
+    e_m, e_e = _get_vals("eval15", "psnr")
+    b1 = ax0.bar(xi - 0.19, v_m, width=0.36, yerr=v_e, capsize=2.5, color="#3B82F6", edgecolor="#1E293B", lw=0.6, label="val35 (35)")
+    b2 = ax0.bar(xi + 0.19, e_m, width=0.36, yerr=e_e, capsize=2.5, color="#E11D48", edgecolor="#1E293B", lw=0.6, label="eval15 (15)")
+    for b, v, err in list(zip(b1, v_m, v_e)) + list(zip(b2, e_m, e_e)):
+        ax0.text(b.get_x() + b.get_width() / 2, v + err + 0.18, f"{v:.1f}", ha="center", va="bottom", fontsize=5.6, fontweight="bold")
+    ax0.set_xticks(xi); ax0.set_xticklabels(labels, fontsize=7.0)
+    ax0.set_ylim(16.5, 23.6); ax0.set_ylabel("PSNR (dB) ↑", fontsize=7.8)
+    ax0.set_title("(a) 15-Epoch Controls: PSNR (val35 & eval15)", fontsize=8.3, fontweight="bold")
+    ax0.legend(fontsize=6.5, loc="upper right", ncol=2); ax0.grid(axis="y", ls=":", alpha=0.4); ax0.tick_params(labelsize=7.0)
 
-    # (b) Progressive Stage 1->3 + w_color=0 control run on eval15
+    # (b) 15-ep Controlled Ablation & Mechanistic Controls: LPIPS (lower better)
     ax1 = fig.add_subplot(gs[0, 1])
-    stgs = ["Stage 1\n(100 ep)", "Stage 2\n(+VGG)", "Control\n(w_col=0)", "Stage 3\n(Full)"]
-    spsnr = [21.34, 21.40, 21.37, 22.02]
-    sssim = [0.8340, 0.8352, 0.8366, 0.8400]
-    xs = np.arange(4)
-    bars = ax1.bar(xs, spsnr, width=0.48, color=["#64748B", "#0EA5E9", "#F59E0B", "#10B981"], edgecolor="#1E293B", lw=0.6)
-    for b, p, s in zip(bars, spsnr, sssim):
-        ax1.text(b.get_x() + b.get_width() / 2, p + 0.08, f"{p:.2f} dB\n({s:.4f})", ha="center", va="bottom", fontsize=6.4, fontweight="bold")
-    ax1.set_xticks(xs); ax1.set_xticklabels(stgs, fontsize=7.0)
-    ax1.set_ylim(20.5, 22.6); ax1.set_ylabel("eval15 PSNR (dB) ↑", fontsize=7.8)
-    ax1.set_title("(b) Stage Progression & Loss Isolation", fontsize=8.4, fontweight="bold")
-    ax1.grid(axis="y", ls=":", alpha=0.4); ax1.tick_params(labelsize=7.0)
+    vl_m, vl_e = _get_vals("val35", "lpips")
+    el_m, el_e = _get_vals("eval15", "lpips")
+    b3 = ax1.bar(xi - 0.19, vl_m, width=0.36, yerr=vl_e, capsize=2.5, color="#10B981", edgecolor="#1E293B", lw=0.6, label="val35 (35)")
+    b4 = ax1.bar(xi + 0.19, el_m, width=0.36, yerr=el_e, capsize=2.5, color="#F59E0B", edgecolor="#1E293B", lw=0.6, label="eval15 (15)")
+    for b, v, err in list(zip(b3, vl_m, vl_e)) + list(zip(b4, el_m, el_e)):
+        ax1.text(b.get_x() + b.get_width() / 2, v + err + 0.005, f"{v:.3f}", ha="center", va="bottom", fontsize=5.3, fontweight="bold")
+    ax1.set_xticks(xi); ax1.set_xticklabels(labels, fontsize=7.0)
+    ax1.set_ylim(0.14, 0.34); ax1.set_ylabel("AlexNet LPIPS ↓", fontsize=7.8)
+    ax1.set_title("(b) 15-Epoch Controls: LPIPS (Raw-Skip Effect)", fontsize=8.3, fontweight="bold")
+    ax1.legend(fontsize=6.5, loc="upper right", ncol=2); ax1.grid(axis="y", ls=":", alpha=0.4); ax1.tick_params(labelsize=7.0)
 
-    # (c) Concentric SSIM (%) Polar Ring Chart (with single-pass 84.0%)
-    ax2 = fig.add_subplot(gs[0, 2], projection="polar")
-    methods = [
-        ("Zero-DCE", 0.5590, "#A78BFA"),
-        ("RetinexNet", 0.5600, "#9CA3AF"),
-        ("EnlightenGAN", 0.6510, "#78716C"),
-        ("KinD", 0.7750, "#4ADE80"),
-        ("Restormer", 0.8160, "#FBBF24"),
-        ("MIRNet", 0.8300, "#3B82F6"),
-        ("URetinex-Net", 0.8350, "#0EA5E9"),
-        ("HybridMIRNet (Single)", 0.8400, "#E11D48"),
-    ]
-    radii = np.linspace(1.3, 4.6, len(methods))
-    width_r = (4.6 - 1.3) / len(methods) * 0.76
-    for (lbl, ss, col), r in zip(methods, radii):
-        th = ss * 2.0 * np.pi
-        ax2.barh(r, th, height=width_r, left=0.0, color=col, edgecolor="white", lw=0.7, alpha=0.92)
-        ax2.text(th + 0.08, r, f"{ss*100:.1f}%", va="center", ha="left", fontsize=6.2, fontweight="bold")
-    ax2.set_theta_zero_location("E"); ax2.set_theta_direction(1)
-    ax2.set_xticks(np.linspace(0, 2 * np.pi, 8, endpoint=False))
-    ax2.set_xticklabels([f"{int(v)}%" for v in np.linspace(0, 100, 8, endpoint=False)], fontsize=6.8)
-    ax2.set_yticks([]); ax2.set_ylim(0, 5.2); ax2.grid(True, ls=":", alpha=0.45)
-    ax2.set_title("(c) LOL eval15 SSIM (%) Ring", fontsize=8.4, fontweight="bold", pad=10)
-    handles = [patches.Patch(color=c, label=m) for m, _, c in reversed(methods)]
-    ax2.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.04, 1.03), fontsize=6.0, frameon=True)
+    # (c) Cross-Dataset Generalization on LOL-v2 Real (100) & LOL-v2 Syn (100)
+    ax2 = fig.add_subplot(gs[0, 2])
+    v2_tags = ["A_20ep", "B_15ep_s42", "C_15ep_s42", "D_15ep_s42", "E_15ep_s42", "F_15ep_s42", "G_15ep_s42", "B_130ep_clean", "D_130ep_clean"]
+    v2_lbls = ["A", "B15", "C15", "D15", "E15", "F15", "G15", "B130", "D130"]
+    xr = np.arange(len(v2_lbls))
+    r_psnr = [comp[t]["splits"]["lolv2_real"]["summary"]["psnr"] for t in v2_tags]
+    s_psnr = [comp[t]["splits"]["lolv2_syn"]["summary"]["psnr"] for t in v2_tags]
+    b5 = ax2.bar(xr - 0.19, r_psnr, width=0.36, color="#6366F1", edgecolor="#1E293B", lw=0.6, label="LOL-v2 Real")
+    b6 = ax2.bar(xr + 0.19, s_psnr, width=0.36, color="#0EA5E9", edgecolor="#1E293B", lw=0.6, label="LOL-v2 Syn")
+    for b, v in list(zip(b5, r_psnr)) + list(zip(b6, s_psnr)):
+        ax2.text(b.get_x() + b.get_width() / 2, v + 0.3, f"{v:.1f}", ha="center", va="bottom", fontsize=5.1, fontweight="bold")
+    ax2.set_xticks(xr); ax2.set_xticklabels(v2_lbls, fontsize=6.4)
+    ax2.set_ylim(12.0, 26.2); ax2.set_ylabel("PSNR (dB) ↑", fontsize=7.8)
+    ax2.set_title("(c) Cross-Dataset Generalization (LOL-v2)", fontsize=8.3, fontweight="bold")
+    ax2.legend(fontsize=6.5, loc="upper left"); ax2.grid(axis="y", ls=":", alpha=0.4); ax2.tick_params(labelsize=7.0)
 
     out_p = os.path.join(OUT_DIR, "fig11_ablation_dual_split.png")
     fig.savefig(out_p, dpi=260, bbox_inches="tight")
@@ -1835,10 +1857,44 @@ def fig08_luminance_decomp(cache):
 
 
 def main():
+    import argparse
     import gc
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cpu", action="store_true", help="Force CPU execution without touching GPU VRAM")
+    parser.add_argument("--skip_fig14", action="store_true", help="Skip re-rendering fig14 deployment image")
+    parser.add_argument("--update_v2", action="store_true", help="Only regenerate updated equations, fig02, fig03b, fig06, fig11")
+    args = parser.parse_args()
     print("Rendering math equations and IEEE v2 figures...")
     render_equations()
-    cache, m_d, device = run_models()
+    if args.update_v2:
+        # fig02 and fig03b only read cache["22.png"] (I_illum & L from m_d, I_mir from m_d)
+        device = torch.device("cpu")
+        m_d = build_ablation_model("D").to(device).eval()
+        m_d.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_D/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
+        lp = os.path.join(ROOT, "data/LOL/eval15/low/22.png")
+        gp = os.path.join(ROOT, "data/LOL/eval15/high/22.png")
+        with torch.no_grad():
+            x = to_tensor(Image.open(lp).convert("RGB")).unsqueeze(0).to(device)
+            dd = m_d(x, return_dict=True)
+        cache = {
+            "22.png": {
+                "input": x.squeeze(0).permute(1, 2, 0).cpu().numpy(),
+                "gt": load_rgb_np(gp),
+                "D": dd["enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
+                "I_illum": dd["illum_enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
+                "I_mir": dd["mirnet_output"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
+                "L": dd["illumination_map"].clamp(0, 1).squeeze().cpu().numpy(),
+                "Ws": dd["fusion_weights"]["spatial_weights"].squeeze(0).cpu().numpy(),
+            }
+        }
+        fig02_arch_master(cache)
+        fig03b_stage1_loss_macnet(cache)
+        fig05_training_130ep_all()
+        fig06_benchmark_and_perceptual()
+        fig11_ablation_dual_split()
+        print("Updated v2 assets generated successfully!")
+        return
+    cache, m_d, device = run_models(force_cpu=args.cpu)
     fig01_motivation_fixed(cache)
     fig02_arch_master(cache)
     fig03_submodules_verified()
@@ -1854,9 +1910,10 @@ def main():
     fig11_ablation_dual_split()
     del cache
     gc.collect()
-    if torch.cuda.is_available():
+    if torch.cuda.is_available() and not args.cpu:
         torch.cuda.empty_cache()
-    fig14_deployment_pipeline(m_d, device)
+    if not args.skip_fig14:
+        fig14_deployment_pipeline(m_d, device)
     print("All IEEE v2 assets generated successfully!")
 
 

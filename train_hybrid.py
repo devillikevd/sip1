@@ -205,9 +205,9 @@ def save_training_curves(history_df: pd.DataFrame, out_path: str):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Train Hybrid MIRNet + Illumination Curve Fusion (Configs A/B/C/D)"
+        description="Train Hybrid MIRNet + Illumination Curve Fusion (Configs A-G)"
     )
-    parser.add_argument("--config", type=str, default="D", choices=["A", "B", "C", "D"])
+    parser.add_argument("--config", type=str, default="D", choices=["A", "B", "C", "D", "E", "F", "G"])
     parser.add_argument("--train_low", type=str, default="data/LOL/our485/low")
     parser.add_argument("--train_high", type=str, default="data/LOL/our485/high")
     parser.add_argument("--val_low", type=str, default="data/LOL/eval15/low")
@@ -235,6 +235,7 @@ def parse_args():
     parser.add_argument("--init_weights", type=str, default=None, help="Load model weights only for fresh fine-tuning")
     parser.add_argument("--max_steps", type=int, default=None)
     parser.add_argument("--grad_accum", type=int, default=1)
+    parser.add_argument("--cache_ram", action="store_true", help="Preload dataset images in RAM")
     return parser.parse_args()
 
 
@@ -250,10 +251,10 @@ def main():
     os.makedirs(log_dir, exist_ok=True)
 
     train_ds = PairedRandomPatchDataset(
-        args.train_low, args.train_high, patch_size=args.patch_size, augment=True
+        args.train_low, args.train_high, patch_size=args.patch_size, augment=True, cache_ram=args.cache_ram
     )
     val_ds = LoLDataset(
-        args.val_low, args.val_high, img_size=args.val_size, mode=args.val_mode
+        args.val_low, args.val_high, img_size=args.val_size, mode=args.val_mode, cache_ram=args.cache_ram
     )
 
     train_loader = DataLoader(
@@ -297,7 +298,7 @@ def main():
     history = []
 
     if args.resume and os.path.isfile(args.resume):
-        ckpt = torch.load(args.resume, map_location=device)
+        ckpt = torch.load(args.resume, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])

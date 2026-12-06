@@ -1,0 +1,9 @@
+{
+  "config": "C",
+  "description": "MIRNet + Illumination estimation (Sequential, no Adaptive Fusion)",
+  "total_params": 32287261,
+  "device": "cuda",
+  "best_val_psnr": 20.857176235743932,
+  "final_epoch": 15,
+  "seed": 123
+}

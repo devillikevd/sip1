@@ -28,12 +28,13 @@ class LoLDataset(dataset.Dataset):
     and optional `resize` / `full` transform modes for baseline verification and training.
     """
 
-    def __init__(self, low_light_root, target_root, img_size=64, mode="crop"):
+    def __init__(self, low_light_root, target_root, img_size=64, mode="crop", cache_ram=False):
         super().__init__()
         self.low_light_root = low_light_root
         self.target_root = target_root
         self.img_size = img_size
         self.mode = mode
+        self.cache_ram = cache_ram
 
         self.lol_fnames = _list_image_files(low_light_root)
         self.target_fnames = _list_image_files(target_root)
@@ -59,12 +60,19 @@ class LoLDataset(dataset.Dataset):
             ]
         )
         self.transform = T.Compose(transforms_list)
+        self._cache = None
+        if cache_ram:
+            self._cache = []
+            for lp, hp in zip(self.lol_fnames, self.target_fnames):
+                with Image.open(lp) as il, Image.open(hp) as ih:
+                    self._cache.append((self.transform(il.convert("RGB")), self.transform(ih.convert("RGB"))))
 
     def __getitem__(self, idx):
-        lol = Image.open(self.lol_fnames[idx]).convert("RGB")
-        target = Image.open(self.target_fnames[idx]).convert("RGB")
-        lol = self.transform(lol)
-        target = self.transform(target)
+        if self._cache is not None:
+            return self._cache[idx]
+        with Image.open(self.lol_fnames[idx]) as il, Image.open(self.target_fnames[idx]) as ih:
+            lol = self.transform(il.convert("RGB"))
+            target = self.transform(ih.convert("RGB"))
         return lol, target
 
     def __len__(self):
@@ -84,6 +92,7 @@ class PairedRandomPatchDataset(dataset.Dataset):
         target_root,
         patch_size=128,
         augment=True,
+        cache_ram=False,
     ):
         super().__init__()
         self.lol_fnames = _list_image_files(low_light_root)
@@ -95,6 +104,12 @@ class PairedRandomPatchDataset(dataset.Dataset):
         self.patch_size = patch_size
         self.augment = augment
         self.to_tensor = T.ToTensor()
+        self._cache = None
+        if cache_ram:
+            self._cache = []
+            for lp, hp in zip(self.lol_fnames, self.target_fnames):
+                with Image.open(lp) as il, Image.open(hp) as ih:
+                    self._cache.append((il.convert("RGB").copy(), ih.convert("RGB").copy()))
 
     def __len__(self):
         return len(self.lol_fnames)
@@ -102,8 +117,12 @@ class PairedRandomPatchDataset(dataset.Dataset):
     def __getitem__(self, idx):
         import random
 
-        low = Image.open(self.lol_fnames[idx]).convert("RGB")
-        high = Image.open(self.target_fnames[idx]).convert("RGB")
+        if self._cache is not None:
+            low, high = self._cache[idx]
+        else:
+            with Image.open(self.lol_fnames[idx]) as il, Image.open(self.target_fnames[idx]) as ih:
+                low = il.convert("RGB")
+                high = ih.convert("RGB")
 
         if self.patch_size is not None:
             w, h = low.size

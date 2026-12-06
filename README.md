@@ -106,7 +106,11 @@ python train_hybrid.py --config D --train_low data/LOL/our485/low --train_high d
 | EnlightenGAN | IEEE TIP 2021 (Unpaired) | 8.64 M | `17.48` | `0.651` |
 | MIRNet (Paper) | ECCV 2020 (Supervised) | 31.79 M | `24.14` | `0.830` |
 | HybridMIRNet (Config A, 20 epochs) | Curve Branch Only (`eval15`) | 0.074 M | `19.04` | `0.5678` |
-| **HybridMIRNet (Ours, Config D, 130 epochs)** | **Proposed Architecture (`eval15`)** | **32.55 M** | **`22.02`** | **`0.8400`** |
+| **HybridMIRNet (Legacy, Config D, 130 epochs)** | **485 train, `eval15` selected** | **32.55 M** | **`22.02`** | **`0.8400`** |
+| MIRNet Baseline (Clean B, 130 epochs) | 450 train, `val35` selected (`val35` / `eval15`) | 32.21 M | `22.85` / `21.18` | `0.8772` / `0.8287` |
+| **HybridMIRNet (Clean D, 130 epochs)** | **450 train, `val35` selected (`val35` / `eval15`)** | **32.55 M** | **`22.72` / `21.41`** | **`0.8837` / `0.8341`** |
+
+Full leakage-free 3-seed ablations (`B`, `C`, `D`), mechanistic controls (`E` no-curve, `F` uniform average, `G` concat fusion), and cross-dataset `LOL-v2` (Real + Synthetic) benchmarks are summarized in [`EXPERIMENTS.md`](EXPERIMENTS.md) and [`HybridMIRNet_10page.pdf`](HybridMIRNet_10page.pdf).
 
 ---
 

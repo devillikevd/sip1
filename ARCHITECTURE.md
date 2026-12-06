@@ -67,6 +67,11 @@ Input I (B×3×H×W) ──┬────────────────�
 | `FinalRefinementBlock` | [`models/hybrid_mirnet.py`](models/hybrid_mirnet.py) | `75,715` | `0.23%` |
 | **Total `HybridMIRNet` (Config D)** | [`models/hybrid_mirnet.py`](models/hybrid_mirnet.py) | **`32,548,771`** | **`100%`** |
 
+### Ablation Control Configurations (`E`–`G`)
+- **Config `E` (`NoCurveHybridNet`, `32,468,981` params):** Identity Stage-1 (`I_illum = clamp(I, 0, 1)`) + `MIRNet` + 2-branch `AdaptiveFeatureFusion` (`[F_orig, F_mir]`) + `FinalRefinementBlock`.
+- **Config `F` (`UniformFusionHybridNet`, `32,512,672` params):** Stage-1 curve estimator + `MIRNet` + uniform `(F_orig + F_mir + F_illum)/3` averaging + `Refine` + `FinalRefinementBlock`.
+- **Config `G` (`ConcatFusionHybridNet`, `32,525,088` params):** Stage-1 curve estimator + `MIRNet` + `[F_orig, F_mir, F_illum]` `Conv1x1+PReLU` fusion + `Refine` + `FinalRefinementBlock`.
+
 ---
 
 ## 3. Mathematical Formulation

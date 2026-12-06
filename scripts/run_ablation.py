@@ -71,7 +71,7 @@ def _load_tensor(path: str) -> torch.Tensor:
 
 def _load_checkpoint_if_available(model, ckpt_path: str | None, device: torch.device) -> tuple[bool, str]:
     if ckpt_path and os.path.isfile(ckpt_path):
-        ckpt = torch.load(ckpt_path, map_location=device)
+        ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
         state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
         model.load_state_dict(state_dict)
         return True, ckpt_path

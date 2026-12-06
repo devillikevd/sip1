@@ -18,7 +18,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from model import MIRNet
-from models.adaptive_fusion import AdaptiveFeatureFusion
+from models.adaptive_fusion import (
+    AdaptiveFeatureFusion,
+    ConcatConvFusion,
+    UniformAverageFusion,
+)
 from models.illumination_curve import IlluminationCurveEstimator
 
 
@@ -242,24 +246,114 @@ class HybridMIRNet(nn.Module):
         }
 
 
+class NoCurveHybridNet(nn.Module):
+    """Ablation Config E: Identity Stage-1 (no curve) + MIRNet + 2-branch AFF + Stage-4 Head."""
+
+    def __init__(
+        self,
+        in_channels: int = 3,
+        out_channels: int = 3,
+        num_features: int = 64,
+        num_MSRB: int = 2,
+        num_RRG: int = 3,
+        height: int = 3,
+        width: int = 2,
+        bias: bool = False,
+        silence_prints: bool = True,
+    ):
+        super().__init__()
+        self.silence_prints = silence_prints
+        self.mirnet = MIRNet(
+            in_c=in_channels,
+            out_c=out_channels,
+            num_features=num_features,
+            kernel_size=3,
+            stride=2,
+            num_MSRB=num_MSRB,
+            num_RRG=num_RRG,
+            height=height,
+            width=width,
+            bias=bias,
+        )
+        self.fusion = AdaptiveFeatureFusion(
+            in_channels=in_channels,
+            feature_channels=num_features,
+            reduction=4,
+            num_branches=2,
+        )
+        self.refinement = FinalRefinementBlock(
+            feature_channels=num_features,
+            out_channels=out_channels,
+        )
+
+    def forward(self, x: torch.Tensor, return_dict: bool = False):
+        x_clamped = torch.clamp(x, 0.0, 1.0)
+        mir_out, mir_features = _run_mirnet_features(
+            self.mirnet, x_clamped, silence_prints=self.silence_prints
+        )
+        fused_features, fusion_weights = self.fusion(
+            x_clamped, mir_features, return_weights=True
+        )
+        refined_residual = self.refinement(fused_features)
+        enhanced = torch.clamp(mir_out + refined_residual, 0.0, 1.0)
+        if not return_dict:
+            return enhanced
+        return {
+            "enhanced": enhanced,
+            "mirnet_output": torch.clamp(mir_out, 0.0, 1.0),
+            "fusion_weights": fusion_weights,
+            "fused_features": fused_features,
+        }
+
+
+class UniformFusionHybridNet(HybridMIRNet):
+    """Ablation Config F: Stage-1 + MIRNet + Uniform 1/3 Avg Fusion + Stage-4 Head."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.fusion = UniformAverageFusion(
+            in_channels=kwargs.get("in_channels", 3),
+            feature_channels=kwargs.get("num_features", 64),
+        )
+
+
+class ConcatFusionHybridNet(HybridMIRNet):
+    """Ablation Config G: Stage-1 + MIRNet + Concat+1x1 Conv Fusion + Stage-4 Head."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.fusion = ConcatConvFusion(
+            in_channels=kwargs.get("in_channels", 3),
+            feature_channels=kwargs.get("num_features", 64),
+        )
+
+
 CONFIG_DESCRIPTIONS = {
     "A": "Illumination branch only (IlluminationCurveEstimator)",
     "B": "Original MIRNet only (Baseline)",
     "C": "MIRNet + Illumination estimation (Sequential, no Adaptive Fusion)",
     "D": "MIRNet + Illumination estimation + Adaptive Feature Fusion (Proposed Hybrid)",
+    "E": "Identity Stage-1 (No Curve) + MIRNet + 2-Branch AFF + Stage-4 Head",
+    "F": "Curve + MIRNet + Uniform 1/3 Averaging Fusion + Stage-4 Head",
+    "G": "Curve + MIRNet + Concat+1x1 Conv Fusion + Stage-4 Head",
 }
 
 
 def build_ablation_model(config: str = "D", **kwargs) -> nn.Module:
-    """Instantiate one of the four ablation configurations A, B, C, or D."""
+    """Instantiate one of the ablation configurations A through G."""
     cfg = config.strip().upper()
-    if cfg == "A":
-        return IlluminationOnlyNet(**kwargs)
-    if cfg == "B":
-        return BaselineMIRNetNet(**kwargs)
-    if cfg == "C":
-        return SequentialMIRNetIllumNet(**kwargs)
-    if cfg == "D":
-        return HybridMIRNet(**kwargs)
-    raise ValueError(f"Unknown ablation config '{config}'. Expected one of: A, B, C, D.")
+    builders = {
+        "A": IlluminationOnlyNet,
+        "B": BaselineMIRNetNet,
+        "C": SequentialMIRNetIllumNet,
+        "D": HybridMIRNet,
+        "E": NoCurveHybridNet,
+        "F": UniformFusionHybridNet,
+        "G": ConcatFusionHybridNet,
+    }
+    if cfg not in builders:
+        raise ValueError(
+            f"Unknown ablation config '{config}'. Expected one of: {', '.join(builders)}."
+        )
+    return builders[cfg](**kwargs)
 

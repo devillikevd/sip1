@@ -1,0 +1,9 @@
+{
+  "config": "B",
+  "description": "Original MIRNet only (Baseline)",
+  "total_params": 32212944,
+  "device": "cuda",
+  "best_val_psnr": 22.25890805380685,
+  "final_epoch": 100,
+  "seed": 42
+}

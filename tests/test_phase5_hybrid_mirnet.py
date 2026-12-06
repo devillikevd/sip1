@@ -21,7 +21,7 @@ class TestPhase5HybridMIRNet(unittest.TestCase):
         x_odd = torch.rand(1, 3, 67, 73)
 
         param_counts = {}
-        for cfg in ("A", "B", "C", "D"):
+        for cfg in ("A", "B", "C", "D", "E", "F", "G"):
             self.assertIn(cfg, CONFIG_DESCRIPTIONS)
             model = build_ablation_model(cfg)
             model.eval()
@@ -41,7 +41,23 @@ class TestPhase5HybridMIRNet(unittest.TestCase):
         self.assertEqual(param_counts["B"], 32212944)
         self.assertGreater(param_counts["D"], param_counts["C"])
         self.assertGreater(param_counts["C"], param_counts["B"])
+        self.assertGreater(param_counts["E"], param_counts["B"])
+        self.assertGreater(param_counts["D"], param_counts["F"])
+        self.assertGreater(param_counts["D"], param_counts["G"])
         self.assertLess(param_counts["A"], 200_000)
+
+    def test_control_configs_backward_pass(self):
+        for cfg in ("E", "F", "G"):
+            model = build_ablation_model(cfg, num_features=16, num_MSRB=1, num_RRG=1)
+            x = torch.rand(1, 3, 32, 32, requires_grad=True)
+            target = torch.rand(1, 3, 32, 32)
+            out = model(x, return_dict=True)
+            loss = torch.nn.functional.l1_loss(out["enhanced"], target)
+            loss.backward()
+            self.assertIsNotNone(x.grad)
+            for name, param in model.named_parameters():
+                self.assertIsNotNone(param.grad, f"{cfg}: missing grad for {name}")
+                self.assertTrue(torch.isfinite(param.grad).all(), f"{cfg}: non-finite grad for {name}")
 
     def test_hybrid_full_backward_pass(self):
         # Lightweight config for rapid unit backward check verifying full HybridMIRNet wiring

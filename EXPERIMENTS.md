@@ -55,9 +55,24 @@ Generated automatically via [`scripts/run_ablation.py`](scripts/run_ablation.py)
 | Config | Description | Trained Epochs | Eval Images | Mean PSNR (dB) ↑ | Mean SSIM ↑ | Checkpoint |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
 | **A** | Illumination Curve Branch Only | `20` | `15` | **`19.0423`** | **`0.5678`** | `experiments/config_A/checkpoints/best_model.pth` |
-| **D** | **Proposed Hybrid MIRNet (Full)** | `130` | `15` | **`22.019`** | **`0.84`** | `experiments/config_D/checkpoints/best_model.pth` |
+| **D** | **Proposed Hybrid MIRNet (Legacy `eval15`-selected)** | `130` | `15` | **`22.019`** | **`0.8400`** | `experiments/config_D/checkpoints/best_model.pth` |
+| **B (Clean)** | **MIRNet Baseline (`val35`-selected, 450 train)** | `130` | `15` | **`21.184`** | **`0.8287`** | `experiments/clean_B_130ep/checkpoints/best_model.pth` |
+| **D (Clean)** | **Proposed Hybrid MIRNet (`val35`-selected, 450 train)** | `130` | `15` | **`21.413`** | **`0.8341`** | `experiments/clean_D_130ep/checkpoints/best_model.pth` |
 
-Unpaired no-reference CLIQ/CLIPIQA statistics (`experiments/eval_results/verified_paper_stats.json`) and 15-epoch ablation checkpoints (`ablation_B_15ep`, `ablation_C_15ep`, `ablation_D_15ep`) are also recorded under `experiments/`.
+### Zero-Leakage Multi-Benchmark Summary ([`experiments/eval_results/comprehensive_eval.json`](experiments/eval_results/comprehensive_eval.json))
+
+| Model / Protocol | `val35` PSNR / SSIM / LPIPS | `eval15` PSNR / SSIM / LPIPS | `LOL-v2 Real` (100) | `LOL-v2 Syn` (100) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Clean B (MIRNet, 130ep)** | `22.85 / 0.8772 / 0.1432` | `21.18 / 0.8287 / 0.1605` | `23.22 / 0.8723 / 0.1368` | `15.39 / 0.7346 / 0.2743` |
+| **Clean D (Hybrid, 130ep)** | `22.72 / 0.8837 / 0.1285` | `21.41 / 0.8341 / 0.1468` | `22.87 / 0.8744 / 0.1248` | `15.62 / 0.7363 / 0.2545` |
+| **B 15ep (3 seeds: 42,123,456)** | `20.96±0.09 / 0.8317 / 0.2749` | `19.26±0.35 / 0.7804 / 0.2879` | `19.69 / 0.8147 / 0.2513` *(s42)* | `15.19 / 0.7106 / 0.3268` *(s42)* |
+| **C 15ep (3 seeds: 42,123,456)** | `20.37±1.17 / 0.8223 / 0.2498` | `19.18±0.49 / 0.7815 / 0.2608` | `18.15 / 0.7886 / 0.2612` *(s42)* | `15.28 / 0.7441 / 0.3540` *(s42)* |
+| **D 15ep (3 seeds: 42,123,456)** | `20.99±0.40 / 0.8356 / 0.2248` | `19.23±0.16 / 0.7886 / 0.2438` | `19.42 / 0.8138 / 0.2210` *(s42)* | `16.16 / 0.7513 / 0.3194` *(s42)* |
+| **E 15ep (No Curve, s42)** | `21.08 / 0.8370 / 0.2232` | `19.04 / 0.7898 / 0.2376` | `21.48 / 0.8378 / 0.1989` | `15.69 / 0.7296 / 0.3020` |
+| **F 15ep (Uniform 1/3 Avg, s42)** | `20.73 / 0.8326 / 0.2222` | `19.04 / 0.7898 / 0.2382` | `20.34 / 0.8269 / 0.2050` | `16.23 / 0.7468 / 0.2955` |
+| **G 15ep (Concat 1×1, s42)** | `20.67 / 0.8346 / 0.2150` | `19.20 / 0.7881 / 0.2390` | `19.45 / 0.8183 / 0.2079` | `16.21 / 0.7539 / 0.3064` |
+
+Unpaired no-reference CLIQ/CLIPIQA statistics (`experiments/eval_results/verified_paper_stats.json`), multi-seed checkpoints, and Wilcoxon test runner (`scripts/analyze_comprehensive.py`) are also recorded under `experiments/` and `scripts/`.
 
 Charts & CSV artifacts:
 - [`experiments/ablation_results.csv`](experiments/ablation_results.csv)
