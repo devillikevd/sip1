@@ -1094,6 +1094,7 @@ tr:hover td { background: rgba(255, 255, 255, 0.08); }
 def _default_ckpt_for_config(cfg: str) -> Optional[str]:
     """Resolve the best available trained checkpoint for Config A/B/C/D."""
     for cand in (
+        ROOT_DIR / "experiments" / f"clean_{cfg}_130ep" / "checkpoints" / "best_model.pth",
         ROOT_DIR / "experiments" / f"config_{cfg}" / "checkpoints" / "best_model.pth",
         ROOT_DIR / "experiments" / f"ablation_{cfg}_15ep" / "checkpoints" / "best_model.pth",
     ):
@@ -2082,7 +2083,7 @@ def render_sidebar():
         ckpt_text = st.text_input(
             "Path to .pth file",
             key="ckpt_path_input",
-            placeholder="experiments/config_D/checkpoints/best_model.pth",
+            placeholder="experiments/clean_D_130ep/checkpoints/best_model.pth",
         )
         uploaded_ckpt_file = st.file_uploader(
             "Or upload checkpoint (.pth / .pt)", type=["pth", "pt"]

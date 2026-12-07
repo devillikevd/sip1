@@ -130,7 +130,16 @@ def main():
         for cfg in ("E", "F", "G"):
             run_stage(cfg, f"experiments/ablation_{cfg}_15ep", epochs=15, seed=42)
             for seed in (123, 456):
-                run_stage(cfg, f"experiments/ablation_{cfg}_15ep_seed{seed}", epochs=15, seed=seed)
+                # Effective batch_size=4 via grad_accum=2 avoids 6 GB WDDM OOM while preserving exact update cadence.
+                run_stage(
+                    cfg,
+                    f"experiments/ablation_{cfg}_15ep_seed{seed}",
+                    epochs=15,
+                    seed=seed,
+                    batch_size=2,
+                    patch_size=128,
+                    grad_accum=2,
+                )
     elif args.suite == "clean130_b":
         run_130_schedule("B", "clean_B_130ep", seed=args.seed)
     elif args.suite == "clean130_d":

@@ -1,0 +1,9 @@
+{
+  "config": "G",
+  "description": "Curve + MIRNet + Concat+1x1 Conv Fusion + Stage-4 Head",
+  "total_params": 32525088,
+  "device": "cuda",
+  "best_val_psnr": 19.46464674813407,
+  "final_epoch": 15,
+  "seed": 456
+}

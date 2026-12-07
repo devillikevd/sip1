@@ -117,6 +117,7 @@ def train_one_epoch(
         running["psnr"] += batch_psnr(high, pred)
         running["ssim"] += batch_ssim(high, pred)
         count += 1
+        del outputs, outputs_fp32, loss, loss_scaled, pred, low, high
 
     if count == 0:
         raise RuntimeError("Training DataLoader produced 0 batches.")
@@ -158,6 +159,7 @@ def validate_epoch(
                 k: (v.float() if torch.is_tensor(v) else v)
                 for k, v in outputs.items()
             }
+            del outputs
             _, terms = criterion(outputs_fp32, high.float(), low.float())
 
         pred = outputs_fp32["enhanced"]
@@ -166,6 +168,7 @@ def validate_epoch(
         running["psnr"] += batch_psnr(high, pred)
         running["ssim"] += batch_ssim(high, pred)
         count += 1
+        del outputs_fp32, pred, low, high
 
     if count == 0:
         raise RuntimeError("Validation DataLoader produced 0 batches.")

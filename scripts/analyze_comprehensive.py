@@ -62,8 +62,12 @@ def main():
             )
 
     print("\n=== 3-Seed Aggregations (Seeds 42, 123, 456) ===")
-    for cfg in ("B", "C", "D"):
+    avail_ms = []
+    for cfg in ("B", "C", "D", "E", "F", "G"):
         tags = [f"{cfg}_15ep_s42", f"{cfg}_15ep_s123", f"{cfg}_15ep_s456"]
+        if not all(t in data for t in tags):
+            continue
+        avail_ms.append(cfg)
         for sname in ("val35", "eval15"):
             vals = {m: [data[t]["splits"][sname]["summary"][m] for t in tags] for m in ("psnr", "ssim", "lpips", "de76")}
             print(
@@ -74,20 +78,22 @@ def main():
                 f"dE76={np.mean(vals['de76']):.2f}+/-{np.std(vals['de76'], ddof=1):.2f}"
             )
 
-    print("\n=== 3-Seed Mean Paired Wilcoxon Tests (D vs B, D vs C) ===")
+    print("\n=== 3-Seed Mean Paired Wilcoxon Tests (D vs B, C, E, F, G) ===")
     for sname in ("val35", "eval15"):
         for metric, alt in [("psnr", "two-sided"), ("ssim", "greater"), ("lpips", "less")]:
             vec = {}
-            for cfg in ("B", "C", "D"):
+            for cfg in avail_ms:
                 tags = [f"{cfg}_15ep_s42", f"{cfg}_15ep_s123", f"{cfg}_15ep_s456"]
                 per_seed = [
                     [r[metric] for r in data[t]["splits"][sname]["per_image"]]
                     for t in tags
                 ]
                 vec[cfg] = np.mean(per_seed, axis=0)
-            wb, pb = wilcoxon(vec["D"], vec["B"], alternative=alt)
-            wc, pc = wilcoxon(vec["D"], vec["C"], alternative=alt)
-            print(f"  {sname:6s} {metric:5s} ({alt:9s}): D vs B W={wb}, p={pb:.3e} | D vs C W={wc}, p={pc:.3e}")
+            parts = []
+            for base in [c for c in avail_ms if c != "D"]:
+                w, p = wilcoxon(vec["D"], vec[base], alternative=alt)
+                parts.append(f"D vs {base} W={w}, p={p:.3e}")
+            print(f"  {sname:6s} {metric:5s} ({alt:9s}): " + " | ".join(parts))
 
     if "B_130ep_clean" in data and "D_130ep_clean" in data:
         print("\n=== Clean 130-Epoch Paired Wilcoxon (D_130ep_clean vs B_130ep_clean) ===")

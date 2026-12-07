@@ -68,11 +68,11 @@ Generated automatically via [`scripts/run_ablation.py`](scripts/run_ablation.py)
 | **B 15ep (3 seeds: 42,123,456)** | `20.96±0.09 / 0.8317 / 0.2749` | `19.26±0.35 / 0.7804 / 0.2879` | `19.69 / 0.8147 / 0.2513` *(s42)* | `15.19 / 0.7106 / 0.3268` *(s42)* |
 | **C 15ep (3 seeds: 42,123,456)** | `20.37±1.17 / 0.8223 / 0.2498` | `19.18±0.49 / 0.7815 / 0.2608` | `18.15 / 0.7886 / 0.2612` *(s42)* | `15.28 / 0.7441 / 0.3540` *(s42)* |
 | **D 15ep (3 seeds: 42,123,456)** | `20.99±0.40 / 0.8356 / 0.2248` | `19.23±0.16 / 0.7886 / 0.2438` | `19.42 / 0.8138 / 0.2210` *(s42)* | `16.16 / 0.7513 / 0.3194` *(s42)* |
-| **E 15ep (No Curve, s42)** | `21.08 / 0.8370 / 0.2232` | `19.04 / 0.7898 / 0.2376` | `21.48 / 0.8378 / 0.1989` | `15.69 / 0.7296 / 0.3020` |
-| **F 15ep (Uniform 1/3 Avg, s42)** | `20.73 / 0.8326 / 0.2222` | `19.04 / 0.7898 / 0.2382` | `20.34 / 0.8269 / 0.2050` | `16.23 / 0.7468 / 0.2955` |
-| **G 15ep (Concat 1×1, s42)** | `20.67 / 0.8346 / 0.2150` | `19.20 / 0.7881 / 0.2390` | `19.45 / 0.8183 / 0.2079` | `16.21 / 0.7539 / 0.3064` |
+| **E 15ep (No Curve, 3s: 42,123,456)** | `21.23±0.14 / 0.8369 / 0.2337` | `19.30±0.23 / 0.7876 / 0.2485` | `21.48 / 0.8378 / 0.1989` *(s42)* | `15.69 / 0.7296 / 0.3020` *(s42)* |
+| **F 15ep (Uniform 1/3 Avg, 3s: 42,123,456)** | `20.16±0.56 / 0.8290 / 0.2301` | `18.60±0.38 / 0.7839 / 0.2507` | `20.34 / 0.8269 / 0.2050` *(s42)* | `16.23 / 0.7468 / 0.2955` *(s42)* |
+| **G 15ep (Concat 1×1, 3s: 42,123,456)** | `19.95±0.64 / 0.8264 / 0.2373` | `18.70±0.44 / 0.7829 / 0.2554` | `19.45 / 0.8183 / 0.2079` *(s42)* | `16.21 / 0.7539 / 0.3064` *(s42)* |
 
-Unpaired no-reference CLIQ/CLIPIQA statistics (`experiments/eval_results/verified_paper_stats.json`), multi-seed checkpoints, and Wilcoxon test runner (`scripts/analyze_comprehensive.py`) are also recorded under `experiments/` and `scripts/`.
+Unpaired no-reference BRISQUE/CLIP-IQA & clean 130-epoch statistics (`experiments/eval_results/clean_paper_stats.json`), multi-seed checkpoints (`B–G`), and Wilcoxon test runner (`scripts/analyze_comprehensive.py`) are also recorded under `experiments/` and `scripts/`.
 
 Charts & CSV artifacts:
 - [`experiments/ablation_results.csv`](experiments/ablation_results.csv)
@@ -91,7 +91,7 @@ Published results on **LOL (`eval15`)** from peer-reviewed literature are kept s
 | **RetinexNet** | Wei et al., BMVC 2018 | Paired Retinex Decomposition | `0.84` | `16.77` | `0.560` |
 | **EnlightenGAN** | Jiang et al., IEEE TIP 2021 | Unpaired GAN | `8.64` | `17.48` | `0.651` |
 | **Zero-DCE** | Guo et al., CVPR 2020 | Zero-Reference Curve | `0.079` | `14.86` | `0.559` |
-| **Zero-DCE++** | Li et al., IEEE TPAMI 2021 | Zero-Reference Lightweight Curve | `0.011` | `14.86` | `0.550` |
+| **Zero-DCE++** | Li et al., IEEE TPAMI 2022 | Zero-Reference Lightweight Curve | `0.011` | `14.86` | `0.550` |
 | **MIRNet (Paper)** | Zamir et al., ECCV 2020 | Paired Supervised Multi-Scale | `31.79` | `24.14` | `0.830` |
 | **MIRNet (Baseline Reference)** | Reference PyTorch Implementation (2021) | Paired Supervised (64×64 setup) | `32.21` | `22.97` | — |
 
@@ -118,7 +118,7 @@ Generated in [`Results/comparisons/`](Results/comparisons):
 
 1. Zamir, S. W., Arora, A., Khan, S., Hayat, M., Khan, F. S., Yang, M.-H., & Shao, L. (2020). *Learning Enriched Features for Real Image Restoration and Enhancement (MIRNet)*. ECCV 2020. arXiv:2003.06792.
 2. Guo, C., Li, C., Guo, J., Loy, C. C., Hou, J., Kwong, S., & Cong, R. (2020). *Zero-Reference Deep Curve Estimation for Low-Light Image Enhancement (Zero-DCE)*. CVPR 2020.
-3. Li, C., Guo, C., & Loy, C. C. (2021). *Learning to Enhance Low-Light Image via Zero-Reference Deep Curve Estimation (Zero-DCE++)*. IEEE TPAMI.
+3. Li, C., Guo, C., & Loy, C. C. (2022). *Learning to Enhance Low-Light Image via Zero-Reference Deep Curve Estimation (Zero-DCE++)*. IEEE TPAMI, vol. 44, no. 8, pp. 4225–4238.
 4. Wei, C., Wang, W., Yang, W., & Liu, J. (2018). *Deep Retinex Decomposition for Low-Light Enhancement (RetinexNet)*. BMVC 2018.
 5. Jiang, Y., Gong, X., Liu, D., Cheng, Y., Fang, C., Shen, X., Yang, J., Zhou, P., & Wang, Z. (2021). *EnlightenGAN: Deep Light Enhancement Without Paired Supervision*. IEEE TIP.
 

@@ -58,7 +58,7 @@ We implemented four modular configurations in `models/hybrid_mirnet.py` to evalu
 │   └── build_ieee_pdf.py            # IEEE research paper PDF generator
 ├── notebooks/
 │   └── Complete_Project_Implementation.ipynb
-├── tests/                           # Pytest test suite (21 unit tests)
+├── tests/                           # Pytest test suite (22 unit tests)
 ├── experiments/                     # CSV logs, ablation tables, and comparative charts
 ├── Results/                         # Reference sample images and comparison grids
 ├── ARCHITECTURE.md                  # Math formulation and layer tensor shapes
@@ -100,7 +100,7 @@ python train_hybrid.py --config D --train_low data/LOL/our485/low --train_high d
 
 | Model | Publication / Type | Parameters | PSNR (dB) ↑ | SSIM ↑ |
 |---|---|:---:|:---:|:---:|
-| Raw Low-Light Image | Input Camera Capture | — | `6.80` | `0.1507` |
+| Raw Low-Light Image (LOL `eval15`) | Input Camera Capture | — | `7.77` | `0.1910` |
 | Zero-DCE | CVPR 2020 (Curve only) | 0.079 M | `14.86` | `0.559` |
 | RetinexNet | BMVC 2018 (Decomposition) | 0.84 M | `16.77` | `0.560` |
 | EnlightenGAN | IEEE TIP 2021 (Unpaired) | 8.64 M | `17.48` | `0.651` |
@@ -110,7 +110,7 @@ python train_hybrid.py --config D --train_low data/LOL/our485/low --train_high d
 | MIRNet Baseline (Clean B, 130 epochs) | 450 train, `val35` selected (`val35` / `eval15`) | 32.21 M | `22.85` / `21.18` | `0.8772` / `0.8287` |
 | **HybridMIRNet (Clean D, 130 epochs)** | **450 train, `val35` selected (`val35` / `eval15`)** | **32.55 M** | **`22.72` / `21.41`** | **`0.8837` / `0.8341`** |
 
-Full leakage-free 3-seed ablations (`B`, `C`, `D`), mechanistic controls (`E` no-curve, `F` uniform average, `G` concat fusion), and cross-dataset `LOL-v2` (Real + Synthetic) benchmarks are summarized in [`EXPERIMENTS.md`](EXPERIMENTS.md) and [`HybridMIRNet_10page.pdf`](HybridMIRNet_10page.pdf).
+Full leakage-free 3-seed ablations and mechanistic controls (`B–G`: `B` MIRNet, `C` No AFF, `D` Hybrid, `E` No Curve, `F` Uniform Avg, `G` Concat Fusion), plus cross-dataset `LOL-v2` (Real + Synthetic) and unpaired `LIME`/`DICM` benchmarks, are summarized in [`EXPERIMENTS.md`](EXPERIMENTS.md) and [`HybridMIRNet_10page.pdf`](HybridMIRNet_10page.pdf).
 
 ---
 

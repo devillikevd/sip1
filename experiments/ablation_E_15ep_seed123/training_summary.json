@@ -1,0 +1,9 @@
+{
+  "config": "E",
+  "description": "Identity Stage-1 (No Curve) + MIRNet + 2-Branch AFF + Stage-4 Head",
+  "total_params": 32468981,
+  "device": "cuda",
+  "best_val_psnr": 21.348051970345633,
+  "final_epoch": 15,
+  "seed": 123
+}

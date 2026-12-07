@@ -72,42 +72,54 @@ def load_rgb_np(path: str) -> np.ndarray:
 
 
 def run_models(force_cpu: bool = False, scenes: list[str] | None = None):
+    """Run inference sequentially (1 model at a time on GPU) using CLEAN val35-selected 130ep B & D."""
     device = torch.device("cpu" if force_cpu else ("cuda" if torch.cuda.is_available() else "cpu"))
-    m_a = build_ablation_model("A").to(device).eval()
-    m_a.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_A/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
-    m_b = build_ablation_model("B").to(device).eval()
-    m_b.load_state_dict(torch.load(os.path.join(ROOT, "experiments/ablation_B_15ep/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
-    m_c = build_ablation_model("C").to(device).eval()
-    m_c.load_state_dict(torch.load(os.path.join(ROOT, "experiments/ablation_C_15ep/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
-    m_d = build_ablation_model("D").to(device).eval()
-    m_d.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_D/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
-
     if scenes is None:
-        scenes = ["22.png", "23.png", "146.png"]
+        scenes = ["22.png", "23.png", "146.png", "55.png", "748.png", "111.png", "79.png"]
+
     cache = {}
-    with torch.no_grad():
-        for fn in scenes:
-            lp = os.path.join(ROOT, "data/LOL/eval15/low", fn)
-            gp = os.path.join(ROOT, "data/LOL/eval15/high", fn)
-            x = to_tensor(Image.open(lp).convert("RGB")).unsqueeze(0).to(device)
-            gt = load_rgb_np(gp)
-            oa = m_a(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
-            ob = m_b(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
-            oc = m_c(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
-            dd = m_d(x, return_dict=True)
-            cache[fn] = {
-                "input": x.squeeze(0).permute(1, 2, 0).cpu().numpy(),
-                "gt": gt,
-                "A": oa,
-                "B": ob,
-                "C": oc,
-                "D": dd["enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
-                "I_illum": dd["illum_enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
-                "I_mir": dd["mirnet_output"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy(),
-                "L": dd["illumination_map"].clamp(0, 1).squeeze().cpu().numpy(),
-                "Ws": dd["fusion_weights"]["spatial_weights"].squeeze(0).cpu().numpy(),
-            }
-    return cache, m_d, device
+    for fn in scenes:
+        lp = os.path.join(ROOT, "data/LOL/eval15/low", fn)
+        gp = os.path.join(ROOT, "data/LOL/eval15/high", fn)
+        cache[fn] = {
+            "input": load_rgb_np(lp),
+            "gt": load_rgb_np(gp),
+        }
+
+    specs = [
+        ("A", "A", "experiments/config_A/checkpoints/best_model.pth"),
+        ("B", "B", "experiments/clean_B_130ep/checkpoints/best_model.pth"),
+        ("C", "C", "experiments/ablation_C_15ep/checkpoints/best_model.pth"),
+        ("D", "D", "experiments/clean_D_130ep/checkpoints/best_model.pth"),
+    ]
+    m_d_keep = None
+    m_a_keep = None
+    for key, cfg, ck_rel in specs:
+        m = build_ablation_model(cfg).to(device).eval()
+        ck = torch.load(os.path.join(ROOT, ck_rel), map_location=device, weights_only=False)
+        m.load_state_dict(ck["model_state_dict"] if isinstance(ck, dict) and "model_state_dict" in ck else ck)
+        with torch.no_grad():
+            for fn in scenes:
+                x = torch.from_numpy(cache[fn]["input"].transpose(2, 0, 1)).unsqueeze(0).to(device)
+                if key == "D":
+                    dd = m(x, return_dict=True)
+                    cache[fn]["D"] = dd["enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+                    cache[fn]["I_illum"] = dd["illum_enhanced"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+                    cache[fn]["I_mir"] = dd["mirnet_output"].clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+                    cache[fn]["L"] = dd["illumination_map"].clamp(0, 1).squeeze().cpu().numpy()
+                    cache[fn]["Ws"] = dd["fusion_weights"]["spatial_weights"].squeeze(0).cpu().numpy()
+                else:
+                    cache[fn][key] = m(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+        if key == "D":
+            m_d_keep = m
+        elif key == "A":
+            m_a_keep = m
+        else:
+            del m
+            if torch.cuda.is_available() and not force_cpu:
+                torch.cuda.empty_cache()
+
+    return cache, m_a_keep, m_d_keep, device
 
 
 def fig01_motivation_fixed(cache):
@@ -140,25 +152,25 @@ def fig01_motivation_fixed(cache):
     pts = [
         ("Zero-DCE (Curve)", 0.079, 0.559, "#8B5CF6", (8, -2)),
         ("RetinexNet", 0.84, 0.560, "#64748B", (8, 3)),
-        ("EnlightenGAN", 8.64, 0.651, "#78716C", (-45, -15)),
-        ("KinD", 8.02, 0.775, "#10B981", (-40, -14)),
+        ("EnlightenGAN", 8.64, 0.651, "#78716C", (-10, -14)),
+        ("KinD", 8.02, 0.775, "#10B981", (-36, -6)),
         ("URetinex-Net", 0.40, 0.835, "#0EA5E9", (9, -4)),
-        ("Restormer", 26.13, 0.816, "#F59E0B", (-52, 8)),
-        ("MIRNet", 31.79, 0.830, "#2563EB", (-25, -14)),
-        ("HybridMIRNet (Ours)", 32.55, 0.8400, "#E11D48", (-102, 10)),
+        ("Restormer", 26.13, 0.816, "#F59E0B", (-28, -24)),
+        ("MIRNet (Paper)", 31.79, 0.830, "#2563EB", (10, -6)),
+        ("Clean HybridMIRNet", 32.55, 0.8341, "#E11D48", (-45, 13)),
     ]
     for name, pm, ss, c, ofs in pts:
-        sz = 125 if "Ours" in name else 58
-        mk = "*" if "Ours" in name else "o"
+        sz = 125 if "Hybrid" in name else 58
+        mk = "*" if "Hybrid" in name else "o"
         ax_b.scatter(pm, ss * 100, s=sz, c=c, marker=mk, edgecolors="#0F172A", linewidths=0.75, zorder=4)
         ax_b.annotate(
             name, (pm, ss * 100), xytext=ofs, textcoords="offset points",
-            fontsize=6.8, fontweight="bold" if "Ours" in name else "normal",
-            color="#9F1239" if "Ours" in name else "#1E293B",
-            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75) if "Ours" in name else None,
+            fontsize=6.8, fontweight="bold" if "Hybrid" in name else "normal",
+            color="#9F1239" if "Hybrid" in name else "#1E293B",
+            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75) if "Hybrid" in name else None,
         )
     ax_b.set_xscale("log")
-    ax_b.set_xlim(0.04, 65)
+    ax_b.set_xlim(0.04, 160)
     ax_b.set_ylim(50, 91)
     ax_b.set_xlabel("Model Parameters (Millions, Log Scale)", fontsize=8.0, fontweight="bold")
     ax_b.set_ylabel("LOL eval15 SSIM (%)", fontsize=8.0, fontweight="bold")
@@ -419,8 +431,8 @@ def fig02_arch_master(cache):
                                  closed=True, fc="#DCFCE7", ec="none", alpha=0.55, zorder=2))
     ax.add_patch(patches.Polygon([[11.0, 17.2], [89.0, 17.2], [53.0, 22.6], [47.0, 22.6]],
                                  closed=True, fc="#FEF3C7", ec="none", alpha=0.55, zorder=2))
-    ax.text(74.8, 16.0, r"(b) MIRNet Backbone (32.21M) & Stage 3/4 Fusion",
-            ha="center", va="bottom", fontsize=7.4, fontweight="bold", color="#1E293B", family="serif", zorder=6)
+    ax.text(74.8, 15.8, r"(b) MIRNet (3×RRG, 64/128/256) & Stage 3/4",
+            ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="#1E293B", family="serif", zorder=6)
 
     # Top Green 3D Feature Stack F_illum^m & Bottom Gold 3D Stack F_orig^m
     _draw_3d_block(ax, 46.8, 30.8, 6.4, 1.3, d=0.4, fc="#BBF7D0", top="#DCFCE7", side="#86EFAC", ec="#15803D")
@@ -445,49 +457,32 @@ def fig02_arch_master(cache):
     ax.plot([69.5, 69.5, 50.0, 50.0], [35.1, 33.0, 33.0, 32.3], color="#15803D", lw=0.95, ls="--", zorder=4)
     arr(50.0, 32.5, 50.0, 32.15, "#15803D")
 
-    _draw_3d_block(ax, 12.0, 22.0, 3.4, 4.6, d=0.38, fc="#BFDBFE", top="#EFF6FF", side="#60A5FA", ec="#1D4ED8",
-                   label="DAU\n64", fs=5.8, bold=True)
-    _draw_op(ax, 17.2, 24.3, "+", r=0.58, fc="#FFFFFF", ec="#1E293B", fs=6.4)
-    _draw_3d_block(ax, 18.8, 21.8, 0.9, 5.0, d=0.25, fc="#DCFCE7", top="#F0FDF4", side="#86EFAC", ec="#15803D")
-    _draw_vert_pill(ax, 20.6, 22.5, 1.8, 3.6, "Down ↓2", fc="#E2E8F0", ec="#334155", fs=5.2)
-
-    _draw_3d_block(ax, 23.4, 22.4, 3.4, 3.8, d=0.36, fc="#93C5FD", top="#DBEAFE", side="#3B82F6", ec="#1D4ED8",
-                   label="MSRB\n128", fs=5.6, bold=True)
-    _draw_op(ax, 28.4, 24.3, "+", r=0.58, fc="#FFFFFF", ec="#1E293B", fs=6.4)
-    _draw_3d_block(ax, 30.0, 22.6, 0.9, 3.4, d=0.25, fc="#FEF9C3", top="#FFFFFF", side="#FDE047", ec="#A16207")
-    _draw_vert_pill(ax, 31.8, 22.9, 1.8, 2.8, "Down ↓2", fc="#E2E8F0", ec="#334155", fs=5.2)
-
-    _draw_3d_block(ax, 34.6, 22.8, 3.6, 3.0, d=0.36, fc="#60A5FA", top="#BFDBFE", side="#2563EB", ec="#1E3A8A",
-                   label="3×RRG\n256", fs=5.5, bold=True, tc="#FFFFFF")
-    _draw_op(ax, 39.8, 24.3, "+", r=0.58, fc="#FFFFFF", ec="#1E293B", fs=6.4)
-
-    _draw_3d_block(ax, 48.2, 23.2, 2.0, 2.4, d=0.30, fc="#FEF08A", top="#FEF9C3", side="#EAB308", ec="#854D0E",
-                   label="SKFF", fs=5.3, bold=True)
-
-    _draw_3d_block(ax, 54.4, 22.8, 3.4, 3.0, d=0.36, fc="#93C5FD", top="#DBEAFE", side="#3B82F6", ec="#1D4ED8",
-                   label="Bilin ↑2", fs=5.5, bold=True)
-    _draw_op(ax, 59.4, 24.3, "+", r=0.58, fc="#FFFFFF", ec="#1E293B", fs=6.4)
-    _draw_3d_block(ax, 61.0, 22.6, 0.9, 3.4, d=0.25, fc="#DCFCE7", top="#F0FDF4", side="#86EFAC", ec="#15803D")
-    _draw_vert_pill(ax, 62.6, 22.9, 1.8, 2.8, "Skip", fc="#CBD5E1", ec="#334155", fs=5.4)
-    _draw_3d_block(ax, 65.2, 22.4, 3.4, 3.8, d=0.36, fc="#BFDBFE", top="#EFF6FF", side="#60A5FA", ec="#1D4ED8",
-                   label="SKFF\nOut", fs=5.6, bold=True)
-
-    _draw_vert_pill(ax, 69.8, 22.5, 1.8, 3.6, "Skip", fc="#CBD5E1", ec="#334155", fs=5.4)
-    _draw_stacked_cards(ax, 72.8, 21.8, 3.4, 4.4, n=3, dx=0.24, dy=0.22, fc="#EDE9FE", side="#C4B5FD", ec="#5B21B6",
+    _draw_3d_block(ax, 12.0, 22.2, 4.0, 4.2, d=0.35, fc="#BFDBFE", top="#EFF6FF", side="#60A5FA", ec="#1D4ED8",
+                   label="Conv 3×3\nStem 64", fs=5.2, bold=True)
+    _draw_3d_block(ax, 17.6, 22.0, 8.6, 4.6, d=0.36, fc="#93C5FD", top="#DBEAFE", side="#3B82F6", ec="#1D4ED8",
+                   label="RRG 1 (2×MSRB)\n64 / 128 / 256", fs=5.2, bold=True)
+    _draw_3d_block(ax, 27.8, 22.0, 8.6, 4.6, d=0.36, fc="#60A5FA", top="#BFDBFE", side="#2563EB", ec="#1E3A8A",
+                   label="RRG 2 (2×MSRB)\n64 / 128 / 256", fs=5.2, bold=True, tc="#FFFFFF")
+    _draw_3d_block(ax, 38.0, 22.0, 8.6, 4.6, d=0.36, fc="#3B82F6", top="#93C5FD", side="#1D4ED8", ec="#1E3A8A",
+                   label="RRG 3 (2×MSRB)\n64 / 128 / 256", fs=5.2, bold=True, tc="#FFFFFF")
+    _draw_3d_block(ax, 54.0, 22.6, 4.6, 3.4, d=0.32, fc="#BFDBFE", top="#EFF6FF", side="#60A5FA", ec="#1D4ED8",
+                   label="Conv 3×3\nOut", fs=5.3, bold=True)
+    _draw_op(ax, 60.4, 24.3, "+", r=0.58, fc="#FFFFFF", ec="#1E293B", fs=6.4)
+    _draw_3d_block(ax, 62.2, 22.4, 4.0, 3.8, d=0.34, fc="#DCFCE7", top="#F0FDF4", side="#86EFAC", ec="#15803D",
+                   label="F_mir,\nI_mir", fs=5.3, bold=True)
+    _draw_vert_pill(ax, 68.4, 22.5, 1.8, 3.6, "Skip", fc="#CBD5E1", ec="#334155", fs=5.4)
+    _draw_stacked_cards(ax, 72.2, 21.8, 3.6, 4.4, n=3, dx=0.24, dy=0.22, fc="#EDE9FE", side="#C4B5FD", ec="#5B21B6",
                         label="AFF\n186K", fs=5.5)
     _draw_3d_block(ax, 77.6, 21.8, 3.0, 4.6, d=0.36, fc="#D1FAE5", top="#ECFDF5", side="#6EE7B7", ec="#059669",
                    label="Stg 4\n75.7K", fs=5.5, bold=True)
     _draw_op(ax, 82.0, 24.3, "+", r=0.58, fc="#ECFDF5", ec="#059669", fs=6.4)
 
-    ax.plot([66.9, 66.9, 82.0, 82.0], [26.4, 28.0, 28.0, 25.0], color="#1D4ED8", lw=0.85, ls="-.", zorder=4)
+    ax.plot([61.0, 61.0, 82.0, 82.0], [25.2, 28.1, 28.1, 25.0], color="#1D4ED8", lw=0.85, ls="-.", zorder=4)
     arr(82.0, 25.3, 82.0, 24.95, "#1D4ED8")
-    ax.plot([30.5, 63.5], [26.2, 26.2], color="#475569", lw=0.8, ls="--", zorder=3)
-    ax.plot([19.2, 70.7], [27.0, 27.0], color="#475569", lw=0.8, ls="--", zorder=3)
+    ax.plot([10.6, 10.6, 60.4, 60.4], [24.3, 27.4, 27.4, 25.0], color="#475569", lw=0.8, ls="--", zorder=3)
 
-    for x_a, x_b in [(15.8, 16.5), (17.9, 18.7), (20.0, 20.5), (22.5, 23.3), (27.1, 27.7),
-                     (29.1, 29.9), (31.2, 31.7), (33.7, 34.5), (38.5, 39.1), (40.5, 48.1),
-                     (50.5, 54.3), (58.1, 58.7), (60.1, 60.9), (62.2, 62.5), (64.5, 65.1),
-                     (68.9, 69.7), (71.7, 72.7), (76.8, 77.5), (80.9, 81.3)]:
+    for x_a, x_b in [(16.3, 17.5), (26.6, 27.7), (36.8, 37.9), (47.0, 53.9),
+                     (58.9, 59.7), (61.1, 62.1), (66.5, 68.3), (70.3, 72.1), (76.4, 77.5), (80.9, 81.3)]:
         arr(x_a, 24.3, x_b, 24.3, "#1E293B", lw=0.95)
 
     ax.text(87.4, 28.6, r"$\hat{I}\ (H{\times}W{\times}3)$", ha="center", va="bottom", fontsize=6.0, fontweight="bold", color="#065F46", family="serif")
@@ -776,9 +771,9 @@ def fig03_submodules_verified():
     arr(59.5, 10.6, 61.4, 10.6)
     _draw_pill(ax, 50.6, 2.2, 17.6, 2.8, "Separate MSRB SKFF (3-Scale)\nGAP → 1×1 (C→max(C/3,4)) → Softmax", fc="#FCE7F3", ec="#BE185D", fs=5.0)
 
-    # ── Panel (c): Cross-Stream AFF & Residual Synthesis (Exact MacNet Fig. 3c dual-column flow, literal to PyTorch!) ──
+    # ── Panel (c): Cross-Stream AFF & Residual Synthesis (literal to 3-branch PyTorch AFF + Stage 4) ──
     grp(71.2, 1.0, 29.8, 46.0,
-        r"(c) Dual-Branch AFF & Stage-4",
+        r"(c) Three-Stream AFF & Stage-4",
         fc="#FFFFFF", ec="#334155", tc="#0F172A", ha="center")
 
     _draw_feature_grid(ax, 74.0, 38.6, w=3.2, h=3.2, nx=4, ny=4, stack=3, dx=0.26, dy=0.22,
@@ -825,7 +820,8 @@ def fig03_submodules_verified():
     # F_fused -> Stage-4 FinalRefinementBlock -> (+) I_mir -> clamp -> Output Î!
     _draw_3d_block(ax, 88.2, 15.0, 6.6, 2.6, d=0.40, fc="#D1FAE5", top="#ECFDF5", side="#6EE7B7", ec="#059669",
                    label="Stg-4 Head", fs=6.2, bold=True)
-    arr(80.1, 16.3, 88.0, 16.3, "#059669", lw=1.1)  # F_fused feeds Stage-4 Head directly!
+    ax.plot([78.0, 84.5, 84.5], [6.0, 6.0, 16.3], color="#059669", lw=1.05, zorder=4)
+    arr(84.5, 16.3, 88.0, 16.3, "#059669", lw=1.1)  # F_fused -> Stage-4 Head directly!
 
     _draw_op(ax, 91.6, 11.4, "+", r=0.78, fc="#ECFDF5", ec="#059669", fs=7.4)
     arr(91.6, 14.9, 91.6, 12.25, "#059669")
@@ -1275,25 +1271,27 @@ def fig04_curve_jacobian_compute():
     ax.text(0.03, 0.87, "Peak VRAM @ 600×400 (Isolated):\nFP32: 1,236.0 MB | FP16 AMP: 957.4 MB",
             transform=ax.transAxes, fontsize=7.0, bbox=dict(boxstyle="round,pad=0.3", fc="#F8FAFC", ec="#94A3B8"))
 
-    # (d) Learned AFF Spatial & Channel Branch Weights across eval15
+    # (d) Learned AFF Spatial & Channel Branch Weights across eval15 (Clean D_130ep)
     ax = axes[1, 1]
     branches = ["Raw Input ($F_{orig}$)", "MIRNet ($F_{mir}$)", "Illum. ($F_{illum}$)"]
-    ws_m = [0.3125, 0.3540, 0.3335]
-    ws_s = [0.0029, 0.0067, 0.0049]
-    wc_m = [0.3242, 0.3439, 0.3319]
-    wc_s = [0.0077, 0.0093, 0.0016]
+    comp_path = os.path.join(ROOT, "experiments", "eval_results", "comprehensive_eval.json")
+    with open(comp_path, "r", encoding="utf-8") as f:
+        _c_ev = json.load(f)["D_130ep_clean"]["splits"]["eval15"]["summary"]
+    ws_m = _c_ev["Ws_mean"]
+    wc_m = _c_ev["Wc_mean"]
+    gamma_d = _c_ev["gamma"]
     x_idx = np.arange(3)
     w = 0.34
-    b1 = ax.bar(x_idx - w / 2, ws_m, width=w, yerr=ws_s, capsize=3, color="#6366F1", edgecolor="#1E293B", lw=0.7, label="Spatial Gate $W_s$")
-    b2 = ax.bar(x_idx + w / 2, wc_m, width=w, yerr=wc_s, capsize=3, color="#EC4899", edgecolor="#1E293B", lw=0.7, label="Channel Gate $W_c$")
+    b1 = ax.bar(x_idx - w / 2, ws_m, width=w, color="#6366F1", edgecolor="#1E293B", lw=0.7, label="Spatial Gate $W_s$")
+    b2 = ax.bar(x_idx + w / 2, wc_m, width=w, color="#EC4899", edgecolor="#1E293B", lw=0.7, label="Channel Gate $W_c$")
     for bar, v in list(zip(b1, ws_m)) + list(zip(b2, wc_m)):
-        ax.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:.3f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+        ax.text(bar.get_x() + bar.get_width() / 2, v + 0.006, f"{v:.3f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
     ax.axhline(1 / 3, color="#64748B", ls="--", lw=1.0, label="Uniform Init (0.333)")
     ax.set_xticks(x_idx); ax.set_xticklabels(branches, fontsize=7.8)
-    ax.set_ylim(0.25, 0.40)
-    ax.set_ylabel("Mean Simplex Weight (± std)", fontsize=8.0)
-    ax.set_title(r"(d) Learned AFF Weights on LOL eval15 ($\gamma=0.2771$)", fontsize=9.0, fontweight="bold")
-    ax.legend(fontsize=6.8, loc="upper right")
+    ax.set_ylim(0.20, 0.44)
+    ax.set_ylabel("Mean Simplex Weight", fontsize=8.0)
+    ax.set_title(rf"(d) Clean D AFF Weights on LOL eval15 ($\gamma={gamma_d:.4f}$)", fontsize=9.0, fontweight="bold")
+    ax.legend(fontsize=6.8, loc="upper left")
     ax.grid(axis="y", ls=":", alpha=0.45)
     ax.tick_params(labelsize=7.5)
 
@@ -1395,7 +1393,8 @@ def fig06_benchmark_and_perceptual():
         ("LLFormer", 23.65, 0.8160, "#FB923C"),
         ("SNR-Net", 24.61, 0.8420, "#14B8A6"),
         ("Retinexformer", 25.16, 0.8450, "#6366F1"),
-        ("HybridMIRNet (Ours)", 22.0190, 0.8400, "#E11D48"),
+        ("Clean B (130ep)", 21.1843, 0.8287, "#0D9488"),
+        ("Clean D (Ours)", 21.4130, 0.8341, "#E11D48"),
     ]
     names = [m[0] for m in methods]
     psnrs = [m[1] for m in methods]
@@ -1572,17 +1571,14 @@ def fig11_ablation_dual_split():
     fig = plt.figure(figsize=(13.2, 4.15), dpi=260)
     gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1.15, 1.1], wspace=0.27)
 
-    labels = ["B\n(3s)", "C\n(3s)", "D\n(3s)", "E\n(NoCrv)", "F\n(Avg)", "G\n(Cat)"]
+    labels = ["B\n(3s)", "C\n(3s)", "D\n(3s)", "E-NoC\n(3s)", "F-Avg\n(3s)", "G-Cat\n(3s)"]
     xi = np.arange(len(labels))
 
     def _get_vals(split, metric):
         means, errs = [], []
-        for c in ("B", "C", "D"):
+        for c in ("B", "C", "D", "E", "F", "G"):
             m, s = _agg3(c, split, metric)
             means.append(m); errs.append(s)
-        for c in ("E", "F", "G"):
-            means.append(comp[f"{c}_15ep_s42"]["splits"][split]["summary"][metric])
-            errs.append(0.0)
         return means, errs
 
     # (a) 15-ep Controlled Ablation & Mechanistic Controls: PSNR
@@ -1631,6 +1627,141 @@ def fig11_ablation_dual_split():
     fig.savefig(out_p, dpi=260, bbox_inches="tight")
     plt.close(fig)
     print("  ✓ fig11_ablation_dual_split.png")
+
+
+def fig07b_dual_roi_clean(cache):
+    """Clean 130ep dual ROI visual comparison on LOL eval15 Scenes 111 & 79."""
+    scenes = [
+        ("111.png", (160, 320, 110, 110), (190, 440, 110, 110)),
+        ("79.png", (150, 90, 110, 110), (155, 420, 110, 110)),
+    ]
+    cols = [
+        ("input", "(a) Low-Light"),
+        ("A", "(b) Config A"),
+        ("B", "(c) Clean B (130ep)"),
+        ("C", "(d) Config C"),
+        ("D", "(e) Clean D (Ours)"),
+        ("gt", "(f) Normal-Light GT"),
+    ]
+    fig, axes = plt.subplots(4, 6, figsize=(13.2, 6.4), dpi=240,
+                             gridspec_kw={"height_ratios": [1.35, 1.0, 1.35, 1.0], "hspace": 0.14, "wspace": 0.06})
+    for idx, (fn, (ry, rx, rh, rw), (yy, yx, yh, yw)) in enumerate(scenes):
+        d = cache[fn]
+        r_img, r_zoom = idx * 2, idx * 2 + 1
+        for c, (k, title) in enumerate(cols):
+            im = np.clip(d[k], 0, 1)
+            ax = axes[r_img, c]
+            ax.imshow(im)
+            ax.add_patch(patches.Rectangle((rx, ry), rw, rh, lw=1.2, ec="#EF4444", fc="none"))
+            ax.add_patch(patches.Rectangle((yx, yy), yw, yh, lw=1.2, ec="#FACC15", fc="none"))
+            ax.set_xticks([]); ax.set_yticks([])
+            if idx == 0:
+                ax.set_title(title, fontsize=8.0, fontweight="bold", color="#1E3A8A" if k == "D" else "#111827", pad=3)
+            if c == 0:
+                ax.set_ylabel(f"Scene {fn[:-4]}", fontsize=8.0, fontweight="bold")
+
+            # Side-by-side red/yellow crops inside zoom row
+            crop_r = im[ry:ry+rh, rx:rx+rw]
+            crop_y = im[yy:yy+yh, yx:yx+yw]
+            combo = np.concatenate([crop_r, np.ones((rh, 6, 3), dtype=np.float32), crop_y], axis=1)
+            az = axes[r_zoom, c]
+            az.imshow(combo)
+            az.set_xticks([]); az.set_yticks([])
+            if c == 0:
+                az.set_ylabel("Red / Yellow\nZoom", fontsize=7.6, fontweight="bold")
+    out_p = os.path.join(OUT_DIR, "fig7_dual_roi_clean.png")
+    fig.savefig(out_p, dpi=240, bbox_inches="tight")
+    plt.close(fig)
+    print("  ✓ fig7_dual_roi_clean.png")
+
+
+def fig10b_ablation_hist_clean(cache):
+    """Clean 130ep Scenes 55 & 748 + BT.601 luminance histograms with exact mode peaks printed."""
+    scenes = ["55.png", "748.png"]
+    cols = [
+        ("input", "(a) Low-Light"),
+        ("A", "(b) Config A"),
+        ("B", "(c) Clean B (130ep)"),
+        ("C", "(d) Config C"),
+        ("D", "(e) Clean D (Ours)"),
+        ("gt", "(f) Normal-Light GT"),
+    ]
+    fig, axes = plt.subplots(4, 6, figsize=(13.2, 6.8), dpi=240,
+                             gridspec_kw={"height_ratios": [1.3, 0.9, 1.3, 0.9], "hspace": 0.22, "wspace": 0.08})
+    peak_report = {}
+    for idx, fn in enumerate(scenes):
+        d = cache[fn]
+        peak_report[fn] = {}
+        r_img, r_hist = idx * 2, idx * 2 + 1
+        for c, (k, title) in enumerate(cols):
+            im = np.clip(d[k], 0, 1)
+            y = (0.299 * im[:, :, 0] + 0.587 * im[:, :, 1] + 0.114 * im[:, :, 2]) * 255.0
+            counts, edges = np.histogram(y.ravel(), bins=64, range=(0, 255))
+            peak_bin = int(np.argmax(counts))
+            peak_val = int(round(0.5 * (edges[peak_bin] + edges[peak_bin + 1])))
+            peak_report[fn][k] = peak_val
+
+            ax = axes[r_img, c]
+            ax.imshow(im)
+            ax.set_xticks([]); ax.set_yticks([])
+            if idx == 0:
+                ax.set_title(title, fontsize=8.0, fontweight="bold", color="#1E3A8A" if k == "D" else "#111827", pad=3)
+            if c == 0:
+                ax.set_ylabel(f"Scene {fn[:-4]}", fontsize=8.0, fontweight="bold")
+
+            ah = axes[r_hist, c]
+            ah.hist(y.ravel(), bins=48, range=(0, 255), color="#2563EB", alpha=0.88)
+            ah.axvline(peak_val, color="#DC2626", ls="--", lw=1.0)
+            tx = peak_val - 68 if peak_val > 145 else peak_val + 6
+            ah.text(tx, ah.get_ylim()[1] * 0.82, f"Peak {peak_val}", fontsize=6.4, fontweight="bold", color="#991B1B",
+                    bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.75))
+            ah.set_xlim(0, 255); ah.set_yticks([]); ah.tick_params(axis="x", labelsize=6.2)
+            ah.grid(axis="x", alpha=0.25)
+            if c == 0:
+                ah.set_ylabel("Lum. Hist.", fontsize=7.8, fontweight="bold")
+    out_p = os.path.join(OUT_DIR, "fig10_ablation_hist_clean.png")
+    fig.savefig(out_p, dpi=240, bbox_inches="tight")
+    plt.close(fig)
+    print(f"  ✓ fig10_ablation_hist_clean.png | Peaks: {peak_report}")
+
+
+def fig12_realworld_clean(m_a, m_d, device):
+    """Unpaired qualitative LIME (1.bmp, 10.bmp) & DICM (01.jpg) processed cleanly with Config A & Clean D."""
+    items = [
+        ("LIME 1.bmp", os.path.join(ROOT, "data/benchmarks/LIME/1.bmp")),
+        ("LIME 10.bmp", os.path.join(ROOT, "data/benchmarks/LIME/10.bmp")),
+        ("DICM 01.jpg", os.path.join(ROOT, "data/benchmarks/DICM/01.jpg")),
+    ]
+    fig, axes = plt.subplots(3, 4, figsize=(12.4, 6.2), dpi=240, gridspec_kw={"wspace": 0.06, "hspace": 0.10})
+    titles = ["Raw Input", "Config A (Curve)", "Clean D (Ours)", "Clean D Luminance (Jet)"]
+    for r, (lbl, path) in enumerate(items):
+        pil = Image.open(path).convert("RGB")
+        w, h = pil.size
+        if max(w, h) > 768:
+            sc = 768.0 / max(w, h)
+            pil = pil.resize((int(w * sc) // 4 * 4, int(h * sc) // 4 * 4), Image.BICUBIC)
+        x = to_tensor(pil).unsqueeze(0).to(device)
+        with torch.no_grad():
+            oa = m_a(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+            od = m_d(x).clamp(0, 1).squeeze(0).permute(1, 2, 0).cpu().numpy()
+        arr_in = np.asarray(pil, dtype=np.float32) / 255.0
+        lum = 0.299 * od[:, :, 0] + 0.587 * od[:, :, 1] + 0.114 * od[:, :, 2]
+
+        for c, (img, cm) in enumerate([(arr_in, None), (oa, None), (od, None), (lum, "jet")]):
+            ax = axes[r, c]
+            if cm:
+                ax.imshow(img, cmap=cm, vmin=0.0, vmax=1.0)
+            else:
+                ax.imshow(np.clip(img, 0, 1))
+            ax.set_xticks([]); ax.set_yticks([])
+            if r == 0:
+                ax.set_title(titles[c], fontsize=8.4, fontweight="bold", color="#1E3A8A" if c == 2 else "#111827")
+            if c == 0:
+                ax.set_ylabel(lbl, fontsize=8.0, fontweight="bold")
+    out_p = os.path.join(OUT_DIR, "fig12_realworld_clean.png")
+    fig.savefig(out_p, dpi=240, bbox_inches="tight")
+    plt.close(fig)
+    print("  ✓ fig12_realworld_clean.png")
 
 
 def fig14_deployment_pipeline(m_d, device):
@@ -1867,10 +1998,10 @@ def main():
     print("Rendering math equations and IEEE v2 figures...")
     render_equations()
     if args.update_v2:
-        # fig02 and fig03b only read cache["22.png"] (I_illum & L from m_d, I_mir from m_d)
+        # fig02 and fig03b only read cache["22.png"] (I_illum & L from Clean D, I_mir from Clean D)
         device = torch.device("cpu")
         m_d = build_ablation_model("D").to(device).eval()
-        m_d.load_state_dict(torch.load(os.path.join(ROOT, "experiments/config_D/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
+        m_d.load_state_dict(torch.load(os.path.join(ROOT, "experiments/clean_D_130ep/checkpoints/best_model.pth"), map_location=device, weights_only=False)["model_state_dict"])
         lp = os.path.join(ROOT, "data/LOL/eval15/low/22.png")
         gp = os.path.join(ROOT, "data/LOL/eval15/high/22.png")
         with torch.no_grad():
@@ -1888,13 +2019,15 @@ def main():
             }
         }
         fig02_arch_master(cache)
+        fig03_submodules_verified()
         fig03b_stage1_loss_macnet(cache)
+        fig04_curve_jacobian_compute()
         fig05_training_130ep_all()
         fig06_benchmark_and_perceptual()
         fig11_ablation_dual_split()
         print("Updated v2 assets generated successfully!")
         return
-    cache, m_d, device = run_models(force_cpu=args.cpu)
+    cache, m_a, m_d, device = run_models(force_cpu=args.cpu)
     fig01_motivation_fixed(cache)
     fig02_arch_master(cache)
     fig03_submodules_verified()
@@ -1904,14 +2037,17 @@ def main():
     fig05_training_130ep_all()
     fig06_benchmark_and_perceptual()
     fig07_lol_zoom_fixed(cache)
+    fig07b_dual_roi_clean(cache)
     fig08_luminance_decomp(cache)
     fig09_heatmaps_contrast(cache)
     fig10_per_scene_eval15()
+    fig10b_ablation_hist_clean(cache)
     fig11_ablation_dual_split()
     del cache
     gc.collect()
     if torch.cuda.is_available() and not args.cpu:
         torch.cuda.empty_cache()
+    fig12_realworld_clean(m_a, m_d, device)
     if not args.skip_fig14:
         fig14_deployment_pipeline(m_d, device)
     print("All IEEE v2 assets generated successfully!")

@@ -22,17 +22,16 @@ SECTIONS: dict[str, list[str]] = {
         "We investigate HybridMIRNet, surrounding an intact 32.21M-parameter MIRNet backbone with three lightweight modules: a dilated "
         "curve estimator (74.3K weights), a three-branch spatio-channel fusion block (185.8K weights), and a residual RGB head "
         "(75.7K weights), adding 0.336M weights (+1.04%) and 4.28% multiply-accumulate operations. Trained in three phases inside "
-        "6 GB of GPU memory, the legacy 130-epoch run reaches 22.02 dB PSNR, 0.840 SSIM, and 0.143 LPIPS on LOL <i>eval15</i>; "
-        "however, it trained on all 485 images and selected checkpoints using <i>eval15</i>. Under strict zero-leakage <i>val35</i> "
+        "6 GB of GPU memory, a legacy 130-epoch checkpoint attains 22.02 dB PSNR, 0.840 SSIM, and 0.143 LPIPS on LOL <i>eval15</i>; "
+        "however, that checkpoint trained on all 485 images with <i>eval15</i> selection. Under strict zero-leakage <i>val35</i> "
         "selection across 450 training pairs, 130-epoch HybridMIRNet beats identically trained MIRNet on unseen <i>eval15</i> "
-        "(21.41 dB, 0.834 SSIM, 0.147 LPIPS vs. 21.18 dB, 0.829, 0.161; Wilcoxon <i>p</i>=5.13×10<sup>-3</sup>), trims LPIPS on "
-        "<i>val35</i> by 0.015 (<i>p</i>=5.36×10<sup>-6</sup>) and on <i>LOL-v2</i> (<i>p</i>≤1.50×10<sup>-9</sup>), confirming our "
-        "PSNR deficit vs. literature arises from the compact schedule rather than wrapper overhead. In 15-epoch 3-seed ablations on "
-        "450 images, Config D preserves baseline PSNR near 21.0 dB on <i>val35</i> while cutting LPIPS by 0.050 "
-        "(<i>p</i>=5.82×10<sup>-11</sup>). Multi-seed runs show fusion-free chaining exhibits large spread (~1.17 dB std), while "
-        "mechanistic controls omitting curves (Config E) or replacing softmax gates with averaging (Config F) or concatenation "
-        "(Config G) attain matching 0.215–0.223 LPIPS—and Config E leads 15-epoch <i>LOL-v2 Real</i> at 21.48 dB—showing that direct "
-        "raw-skip refinement drives short-schedule perceptual gains.</b>",
+        "(21.41 dB, 0.834 SSIM, 0.147 LPIPS vs. 21.18 dB, 0.829, 0.161; Wilcoxon <i>p</i>&lt;0.006), trims <i>val35</i> LPIPS by "
+        "0.015 (<i>p</i>&lt;10<sup>-5</sup>) and improves <i>LOL-v2</i> LPIPS (<i>p</i>&lt;10<sup>-8</sup>), verifying our "
+        "PSNR deficit vs. literature arises from the compact schedule rather than wrapper overhead. Over three 15-epoch random runs "
+        "using 450 training pairs, Config D maintains <i>val35</i> PSNR near 21.0 dB while trimming LPIPS by 0.050 "
+        "(<i>p</i>&lt;10<sup>-10</sup>), whereas un-fused chaining exhibits 1.17 dB spread. Disabling learned spatial gates via "
+        "equal weighting (Config F) or channel stacking (Config G) loses ~1 dB PSNR (<i>p</i>&lt;0.0001); removing Stage-1 curves "
+        "(Config E) preserves PSNR (21.23 dB <i>val35</i>) yet suffers higher perceptual error (0.234 vs. 0.225 LPIPS, <i>p</i>=0.0003).</b>",
         "<b><i>Index Terms</i>—Low-light image enhancement, quadratic curve estimation, feature fusion, multi-scale restoration, Retinex.</b>",
     ],
     "I_Introduction": [
@@ -48,9 +47,9 @@ SECTIONS: dict[str, list[str]] = {
         "raw-input, backbone, and illumination streams through spatio-channel gating; and Stage 4 adds a shallow RGB residual correction.",
         "Our technical contributions are fourfold: (1) a modular wrapper adding +1.04% weights and +4.28% GMACs around unmodified "
         "MIRNet with verified closed-form curve Jacobian bounds; (2) a memory-capped 128→192 three-phase training curriculum fitting "
-        "6 GB VRAM; (3) leakage-free 3-seed ablations (B, C, D), mechanistic controls replacing curves (E) or adaptive gates "
-        "(F, G), and cross-dataset <i>LOL-v2</i> evaluation isolating where perceptual gains actually originate; and (4) internal map "
-        "diagnostics showing nearly flat scalar illumination and near-uniform fusion gates, alongside a 4K Streamlit post-pipeline.",
+        "6 GB VRAM; (3) split-clean three-seed variants spanning ablations (B–D) and control alternatives (E–G) alongside "
+        "cross-dataset <i>LOL-v2</i> evaluation locating where perceptual gains originate; and (4) internal map diagnostics revealing "
+        "nearly flat scalar illumination and near-uniform fusion gates, alongside a 4K Streamlit post-pipeline.",
     ],
     "II_Related_Work": [
         "<i>A. Model-Based Enhancement</i>",
@@ -99,7 +98,7 @@ SECTIONS: dict[str, list[str]] = {
         "not strictly monotone in <i>I</i> because <i>A<sub>k</sub></i> depends on <i>I</i>.",
         "Next, a brightness-color gate <i>bc_head</i> on [<i>F<sub>s</sub></i>, <i>L</i>] outputs three maps "
         "(<i>bc</i><sub>0</sub>, <i>bc</i><sub>1</sub>, <i>bc</i><sub>2</sub>). With learnable scalar <i>γ</i> (seeded at 0.25, "
-        "converged to 0.2771), multiplicative gain <i>B<sub>corr</sub></i> and shadow offset <i>δ<sub>lift</sub></i> produce "
+        "converged to 0.2641 in clean 130-epoch training), multiplicative gain <i>B<sub>corr</sub></i> and shadow offset <i>δ<sub>lift</sub></i> produce "
         "brightened estimate <i>X<sub>bright</sub></i> = clamp(<i>X</i><sub>8</sub> · <i>B<sub>corr</sub></i> + <i>δ<sub>lift</sub></i>, 0, 1):",
         "A chromaticity-locked candidate <i>I<sub>cp</sub></i> then scales <i>I</i> by BT.601 luminance <i>Y</i>(·) = 0.299<i>R</i> + "
         "0.587<i>G</i> + 0.114<i>B</i> and blends via <i>w<sub>cp</sub></i> = 0.5σ(<i>bc</i><sub>2</sub>) ∈ [0, 0.5]:",
@@ -145,80 +144,84 @@ SECTIONS: dict[str, list[str]] = {
     ],
     "V_Results": [
         "<i>A. Comparison With Published Methods and Perceptual Metrics</i>",
-        "Table IV compares legacy single-pass HybridMIRNet against twelve published baselines on LOL <i>eval15</i>. At 22.02 dB "
-        "(legacy) and 21.41 dB (clean <i>val35</i>-selected), HybridMIRNet surpasses Zero-DCE, RetinexNet, EnlightenGAN, KinD, and "
+        "Table IV compares clean and legacy HybridMIRNet against eleven published baselines on LOL <i>eval15</i>. At 21.41 dB "
+        "(clean <i>val35</i>-selected) and 22.02 dB (legacy), HybridMIRNet surpasses Zero-DCE, RetinexNet, EnlightenGAN, KinD, and "
         "URetinex-Net in PSNR, while trailing published MIRNet (24.14 dB) and Retinexformer (25.16 dB). Crucially, Table IX shows "
         "that under the exact 130-epoch 6 GB schedule, standalone MIRNet (Clean B) scores 21.18 dB on <i>eval15</i> (22.85 dB on "
-        "<i>val35</i>), so our PSNR deficit reflects crop/batch constraints rather than wrapper harm. Enabling 4× TTA adds +0.005 dB "
-        "/ +0.0014 SSIM. Table V summarizes extended perceptual scores on <i>eval15</i> (Config D: MS-SSIM 0.941, FSIM 0.956, VIF "
-        "0.551, GMSD 0.050, LPIPS [30] 0.143, ΔE<sub>76</sub> [31] 11.68).",
+        "<i>val35</i>), so our PSNR deficit reflects crop/batch constraints rather than wrapper harm. Enabling 4× TTA adds +0.022 dB "
+        "/ +0.0015 SSIM. Table V summarizes extended perceptual scores on <i>eval15</i> (Clean Config D: MS-SSIM 0.939, FSIM 0.955, "
+        "VIF 0.541, GMSD 0.053, LPIPS [30] 0.147, ΔE<sub>76</sub> [31] 12.34).",
         "<i>B. Per-Scene Analysis on LOL eval15</i>",
-        "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes. Against repaired Config A (20 epochs, peak-PSNR epoch 1: "
-        "19.04 dB / 0.568 SSIM after fixing an earlier <i>illumination.</i> prefix mismatch; ep. 20 reaches 18.84 dB / 0.640 SSIM), "
-        "Config D achieves higher PSNR on 12/15 images (one-sided Wilcoxon <i>p</i>=0.011) and higher SSIM on all 15/15 "
-        "(<i>p</i>=3.05×10<sup>-5</sup>). Scene PSNR spans 16.33 to 26.94 dB (std 3.57 dB, median 21.39 dB; SSIM median 0.871). "
-        "Outliers 179, 493, and 780 exhibit strong dark indoor ISO noise. Fig. 9 illustrates sharper perforated steel and cabinet trim "
-        "with Config D than Configs A–C.",
+        "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes for zero-leakage 130-epoch runs. Against repaired Config A "
+        "(20 epochs, peak-PSNR epoch 1: 19.04 dB / 0.568 SSIM after fixing an earlier <i>illumination.</i> prefix mismatch; ep. 20 "
+        "reaches 18.84 dB / 0.640 SSIM), Clean Config D achieves higher PSNR on 10/15 images (one-sided Wilcoxon <i>p</i>=0.042) and "
+        "higher SSIM on all 15/15 (<i>p</i>=3.05×10<sup>-5</sup>), while beating Clean B on 11/15 SSIM (<i>p</i>=0.0365) and 13/15 "
+        "LPIPS (<i>p</i>=5.13×10<sup>-3</sup>). Clean D scene PSNR spans 15.72 to 28.34 dB (std 4.40 dB, median 20.99 dB; SSIM "
+        "median 0.848). Outliers 493 (15.72 dB), 179 (15.79 dB), and 780 (16.56 dB) exhibit strong dark indoor ISO noise. Fig. 9 "
+        "illustrates sharper perforated steel and cabinet trim with Clean D than Configs A–C.",
         "<i>C. Multi-Seed Ablations and Mechanistic Controls (E, F, G)</i>",
-        "Table VII and Fig. 13(a)-(b) present zero-leakage 15-epoch trials trained strictly on 450 pairs and selected via <i>val35</i>. "
-        "Across three seeds (42, 123, 456), sequential chaining without fusion (Config C) shows substantial variance (19.03, 20.86, "
-        "and 21.22 dB on <i>val35</i>; mean 20.37±1.17 dB), showing that the earlier single-seed 2.03 dB drop was a seed-42 outlier. "
-        "Full Config D matches 3-seed MIRNet PSNR (20.99±0.40 vs. 20.96±0.09 dB on <i>val35</i>, Wilcoxon <i>p</i>=0.942; 19.23±0.16 "
-        "vs. 19.26±0.35 dB on <i>eval15</i>) while consistently lowering LPIPS from 0.2749 to <b>0.2248</b> on <i>val35</i> "
-        "(<i>p</i>=5.82×10<sup>-11</sup>) and from 0.2879 to <b>0.2438</b> on <i>eval15</i> (<i>p</i>=9.16×10<sup>-5</sup>).",
-        "Crucially, mechanistic controls E, F, and G isolate the source of this perceptual gain: removing Stage-1 curves altogether "
-        "(Config E) achieves 21.08 dB PSNR and 0.2232 LPIPS on <i>val35</i>; replacing adaptive softmax gates with uniform 1/3 averaging "
-        "(Config F) yields 20.73 dB and 0.2222 LPIPS; and replacing gates with 1×1 concatenation (Config G) reaches 20.67 dB and "
-        "<b>0.2150</b> LPIPS (all matching or beating Config D's 0.2248 LPIPS). Thus, at 15 epochs, the perceptual gain arises mainly "
-        "from adding the direct raw-input skip and Stage-4 residual refinement head rather than curve conditioning or learned simplex gating.",
+        "Table VII and Fig. 13(a)-(b) present zero-leakage 15-epoch trials trained strictly on 450 pairs and selected via <i>val35</i> "
+        "across three seeds (42, 123, 456) for all six configurations B–G. Sequential chaining without fusion (Config C) shows large "
+        "variance (19.03, 20.86, and 21.22 dB on <i>val35</i>; mean 20.37±1.17 dB), proving that our initial seed-42 2.03 dB drop was "
+        "an initialization outlier. Full Config D matches 3-seed MIRNet PSNR (20.99±0.40 vs. 20.96±0.09 dB on <i>val35</i>, Wilcoxon "
+        "<i>p</i>=0.942; 19.23±0.16 vs. 19.26±0.35 dB on <i>eval15</i>) while consistently lowering LPIPS from 0.2749 to <b>0.2248</b> "
+        "on <i>val35</i> (<i>p</i>=5.82×10<sup>-11</sup>) and from 0.2879 to <b>0.2438</b> on <i>eval15</i> (<i>p</i>=9.16×10<sup>-5</sup>).",
+        "Three-seed mechanistic controls E, F, and G dissect how each component acts. Replacing softmax gates with uniform 1/3 averaging "
+        "(Config F: 20.16±0.56 dB / 0.2301 LPIPS on <i>val35</i>; 18.60±0.38 dB on <i>eval15</i>) or 1×1 concatenation (Config G: "
+        "19.95±0.64 dB / 0.2373 LPIPS on <i>val35</i>; 18.70±0.44 dB on <i>eval15</i>) significantly degrades all metrics relative to "
+        "Config D on <i>val35</i> (Wilcoxon <i>p</i>≤2.61×10<sup>-5</sup>) and SSIM/LPIPS on <i>eval15</i> (<i>p</i>≤0.015), proving "
+        "that learned spatial gating is needed to suppress dark raw-stream leaks. Curve-free Config E recovers strong PSNR/SSIM "
+        "(21.23±0.14 dB / 0.8369 on <i>val35</i>; 19.30±0.23 dB / 0.7876 on <i>eval15</i>), showing raw-skip refinement drives structural "
+        "stability, though Config D achieves significantly lower <i>val35</i> LPIPS (0.2248 vs. 0.2337, <i>p</i>=3.17×10<sup>-4</sup>).",
         "<i>D. Cross-Dataset Generalization on LOL-v2</i>",
         "Table VIII and Fig. 13(c) evaluate models trained solely on LOL-v1 across 100 <i>LOL-v2 Real_captured</i> and 100 "
         "<i>LOL-v2 Synthetic</i> pairs. On <i>LOL-v2 Real</i>, clean 130-epoch Config B achieves 23.22 dB PSNR vs. 22.87 dB for "
         "clean Config D (<i>p</i>=0.258), while clean Config D achieves higher SSIM (0.8744 vs. 0.8723, <i>p</i>=2.75×10<sup>-5</sup>) "
-        "and lower LPIPS (0.1248 vs. 0.1368, <i>p</i>=1.50×10<sup>-9</sup>); among 15-epoch runs, curve-free Config E leads at "
+        "and lower LPIPS (0.1248 vs. 0.1368, <i>p</i>=1.50×10<sup>-9</sup>); among 15-epoch seed-42 runs, curve-free Config E leads at "
         "<b>21.48 dB / 0.8378 / 0.1989</b>. On <i>LOL-v2 Synthetic</i>, clean 130-epoch D outperforms clean B across PSNR (15.62 vs. "
         "15.39 dB), LPIPS (0.2545 vs. 0.2743, <i>p</i>=1.85×10<sup>-11</sup>), and ΔE<sub>76</sub> (21.05 vs. 22.16, "
         "<i>p</i>=1.25×10<sup>-5</sup>), though all supervised LOL-v1 models trail lightweight Config A (16.30 dB), confirming "
         "overfitting to real-sensor tone distributions.",
         "<i>E. Luminance Histograms, Training Stages, and Internal Map Diagnostics</i>",
-        "On scene 23 (Fig. 10), Config D yields visibly lower BT.601 luminance error than A–C. Histogram peaks (Fig. 11) remain mixed: "
-        "on scene 55, Config D (188) is closest to reference (204) over B (156) and C (146); on scene 748, however, MIRNet alone (108) "
-        "is closer to reference (98) than Config D (114), though both improve over C (135). Table IX and Fig. 7 contrast the "
-        "leakage-free 130-epoch pair against our legacy run: the +0.61 dB <i>eval15</i> gap between legacy D (22.02 dB) and Clean D "
-        "(21.41 dB) quantifies checkpoint-selection optimism, yet Clean D beats Clean B on <i>eval15</i> across PSNR (+0.23 dB), "
-        "SSIM (<i>p</i>=0.0365), and LPIPS (<i>p</i>=5.13×10<sup>-3</sup>), and attains 0.1285 LPIPS on <i>val35</i> vs. Clean B's "
-        "0.1432 (<i>p</i>=5.36×10<sup>-6</sup>). An isolated 15-ep no-color Stage 3 shifts Phase 2 from 21.40 dB to 21.37 dB / 12.14 ΔE<sub>76</sub>.",
-        "Across <i>eval15</i>, Clean D shows the same flat scalar <i>L</i> (0.5246, range 0.5129–0.5297; Fig. 12 maps legacy "
-        "0.5242–0.5290) and negligible <i>I<sub>il</sub></i> brightening (e.g., 4.65→5.51 dB on scene 23), confirming MIRNet lifts "
-        "exposure. Clean D AFF weights lean slightly toward feature branches (spatial 0.271/0.347/0.382; channel 0.334/0.339/0.327), "
-        "whereas legacy D sits nearer uniform 1/3 averaging (0.3125/0.3540/0.3335).",
+        "On scene 23 (Fig. 10), Clean Config D yields visibly lower BT.601 luminance error than A–C. Histogram peaks (Fig. 11) "
+        "favor clean supervised refinement: on scene 55, Clean B (177) and Clean D (169) stay closer to reference (205) than C (145) "
+        "and A (14); on scene 748, Clean B (106) tracks reference (98) slightly closer than Clean D (122) and C (133). Table IX and "
+        "Fig. 7 contrast the leakage-free 130-epoch pair against our legacy run: the +0.61 dB <i>eval15</i> gap between legacy D "
+        "(22.02 dB) and Clean D (21.41 dB) quantifies checkpoint-selection optimism, yet Clean D beats Clean B on <i>eval15</i> across "
+        "PSNR (+0.23 dB), SSIM (<i>p</i>=0.0365), and LPIPS (<i>p</i>=5.13×10<sup>-3</sup>), and reaches 0.1285 LPIPS on <i>val35</i> "
+        "vs. Clean B's 0.1432 (<i>p</i>=5.36×10<sup>-6</sup>). Clean Phase 3 lifts Phase 2 from 22.29 to 22.72 dB on <i>val35</i> "
+        "(10.44→9.63 ΔE<sub>76</sub>) and from 20.75 to 21.41 dB on <i>eval15</i>.",
+        "Across <i>eval15</i>, Clean D exhibits flat scalar <i>L</i> (mean 0.5246, range 0.5129–0.5297; Fig. 12) and modest "
+        "<i>I<sub>il</sub></i> brightening (4.65→5.57 dB on scene 23), confirming MIRNet performs the main tonal lift. Clean D AFF "
+        "weights emphasize feature branches (spatial 0.271/0.347/0.382; channel 0.334/0.339/0.327), whereas legacy D sat closer to "
+        "1/3 uniform averaging (0.3125/0.3540/0.3335).",
         "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
-        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), BRISQUE [32] worsens over dark inputs (27.48 vs. 19.63 on LIME; "
-        "19.40 vs. 12.82 on DICM), while CLIP-IQA rises slightly on DICM (0.593 vs. 0.581) and trails raw inputs on LIME (0.664 vs. 0.696). "
-        "Thus generalization to arbitrary night scenes is unverified. Table XI profiles 600×400 inference on an RTX 3050: FP16 AMP "
-        "cuts latency by 28.7% (1,199.3→855.5 ms) and peak VRAM by 22.5% (1,236.0→957.4 MB), though 1,834.3 GMACs prevents real-time "
-        "video. Fig. 15 shows the companion Streamlit app pairing single-pass inference with 2-step Richardson-Lucy deconvolution, "
-        "progressive 2× Iterative Back-Projection, and noise-gated DoG sharpening for 4K export.",
+        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), BRISQUE [32] rises over dark inputs (27.38 vs. 19.63 on LIME; "
+        "19.94 vs. 12.82 on DICM), while Clean D CLIP-IQA records 0.664 vs. 0.696 raw on LIME and 0.551 vs. 0.581 raw on DICM "
+        "(vs. Clean B's 0.634 and 0.490). Thus blind generalization remains unverified. Table XI profiles 600×400 inference on an "
+        "RTX 3050: FP16 AMP trims latency by 28.7% (1,199.3→855.5 ms) and peak VRAM by 22.5% (1,236.0→957.4 MB), though 1,834.3 GMACs "
+        "prevents real-time video. Fig. 15 illustrates the companion Streamlit app pairing single-pass Clean D inference with 2-step "
+        "Richardson-Lucy deconvolution, progressive 2× Iterative Back-Projection, and noise-gated DoG sharpening for 4K export.",
     ],
     "VI_Discussion_Limitations_Conclusion": [
         "<i>VI. Discussion</i>",
-        "Combining our multi-seed ablations and new mechanistic controls E–G yields three concrete conclusions. First, sequentially "
-        "placing a curve module ahead of MIRNet without raw feature bypass (Config C) introduces training instability across seeds "
-        "(19.03–21.22 dB). Second, at 15 epochs, adding the raw-input skip and Stage-4 residual refinement produces a robust LPIPS "
-        "improvement (0.275→0.215–0.225 on <i>val35</i>), whether or not Stage-1 curves (E) or adaptive simplex gates (F, G) are used. "
-        "Third, near-constant <i>L</i>, near-uniform fusion weights, and Config E's superior cross-dataset PSNR on <i>LOL-v2 Real</i> "
-        "(21.48 vs. 19.42 dB) demonstrate that the full hybrid does not learn clean task disentanglement—a smaller MIRNet+raw-skip "
-        "residual wrapper is simpler and generalizes better at short horizons. Even with clean 130-ep D beating clean B on "
-        "<i>eval15</i> and LPIPS, these gains do not justify a 32.55M model over compact networks like Retinexformer (1.61M).",
+        "Taken together, variants B through G clarify how architectural pieces interact. First, feeding curve outputs straight into "
+        "MIRNet without raw low-light descriptors (variant C) destabilizes initialization across random seeds (1.17 dB spread). "
+        "Second, equal-weight mixing (variant F) and direct stacking (variant G) surrender nearly one decibel vs. Config D, showing "
+        "why spatially adaptive gates matter when blending unexposed inputs alongside restored features. Third, dropping Stage-1 "
+        "curves altogether (variant E) maintains baseline fidelity and performs best among 15-epoch runs on <i>LOL-v2 Real</i>, "
+        "showing raw-skip gating carries most structural regularization while quadratic curves add a subtle perceptual boost. Even "
+        "so, a 32.55M network remains difficult to justify against lightweight Transformers such as Retinexformer (1.61M).",
         "<i>VII. Limitations</i>",
-        "Key limitations remain: (1) full 130-epoch clean Config B/D runs and mechanistic controls E–G each used single seed 42; "
-        "(2) PSNR and latency lag compact Transformers such as Retinexformer; (3) Stage-1 <i>L</i> and Stage-3 channel gates show weak "
-        "spatial adaptivity; and (4) cross-dataset transfer to <i>LOL-v2 Synthetic</i> and unpaired LIME/DICM lacks perceptual MOS validation.",
+        "Four constraints shape future work: (1) our 130-epoch clean schedules use seed 42 only, whereas all six 15-epoch variants "
+        "(B–G) span three random initializations; (2) restoration speed and peak fidelity still trail Retinexformer; (3) predicted "
+        "maps <i>L</i> and <i>W<sub>c</sub></i> show limited spatial variation; and (4) out-of-distribution testing on <i>LOL-v2 "
+        "Synthetic</i>, LIME, and DICM lacks human preference studies.",
         "<i>VIII. Conclusion</i>",
-        "HybridMIRNet augments an intact MIRNet denoiser with curve conditioning, spatio-channel fusion, and residual refinement using "
-        "+1.04% parameters. Under strict zero-leakage 130-epoch training, it preserves MIRNet fidelity (+0.23 dB on <i>eval15</i>) while "
-        "consistently lowering LPIPS and raising SSIM across <i>val35</i>, <i>eval15</i>, and <i>LOL-v2 Real</i>; meanwhile, 15-epoch "
-        "mechanistic controls attribute short-horizon perceptual gains primarily to the raw-skip residual path rather than curves.",
+        "HybridMIRNet leaves MIRNet weights untouched while wrapping them with curve conditioning, spatio-channel fusion, and residual "
+        "correction for +1.04% parameter overhead. Under strict validation hygiene over 130 epochs, it improves unseen <i>eval15</i> "
+        "PSNR (+0.23 dB), SSIM, and LPIPS over MIRNet while cutting perceptual error on <i>val35</i> and <i>LOL-v2</i>; meanwhile, "
+        "three-seed control suites verify that spatial gates avoid blending degradation and Stage-1 curves further refine LPIPS.",
         "<b>ACKNOWLEDGMENT</b><br/>Computing facilities were provided by the CSE Department, IIIT Sonepat, Haryana. Automated editing "
         "and formatting tools assisted manuscript drafting and PDF typesetting; all PyTorch code, training runs, control experiments, "
         "and benchmark evaluations were authored and verified by the authors.",
@@ -232,11 +235,11 @@ FIG_CAPTIONS: dict[str, str] = {
     ),
     "Fig02": (
         "Fig. 2. HybridMIRNet architecture: (a) Stage-1 curve estimator (<i>L</i> shown contrast-stretched for visibility, illustrative); "
-        "(b) MIRNet backbone with Stage-3/4 fusion; (c) raw-feature encoder; (d) dilated depthwise blocks; (e) fusion and refinement."
+        "(b) MIRNet 3×RRG (2×MSRB @ 64/128/256) with Stage-3/4 fusion; (c) raw-feature encoder; (d) dilated blocks; (e) AFF and head."
     ),
     "Fig03": (
         "Fig. 3. Operator-level view: (a) spatio-channel AFF with Stage-1 curve card; (b) MIRNet dual attention unit (shared across "
-        "<i>w</i>=2 passes); (c) dual-stream AFF feeding Stage-4 refinement."
+        "<i>w</i>=2 passes); (c) three-stream AFF feeding Stage-4 refinement."
     ),
     "Fig04": (
         "Fig. 4. (a) Stage-1 dilated depthwise blocks, eight-step curves, brightness gating, and BT.601 chromaticity lock; (b) "
@@ -247,7 +250,7 @@ FIG_CAPTIONS: dict[str, str] = {
         "and bilinear upsampling blocks."
     ),
     "Fig06": (
-        "Fig. 6. (a) Eight-step quadratic curves; (b) single-step derivative bounds; (c) compute per stage at 600×400; (d) mean AFF "
+        "Fig. 6. (a) Eight-step quadratic curves; (b) single-step derivative bounds; (c) compute per stage at 600×400; (d) Clean D mean AFF "
         "simplex weights on <i>eval15</i>."
     ),
     "Fig07": (
@@ -265,20 +268,20 @@ FIG_CAPTIONS: dict[str, str] = {
         "Fig. 10. BT.601 luminance (top), absolute luminance error (middle), and histograms (bottom) for scene 23 across Configs A–D."
     ),
     "Fig11": (
-        "Fig. 11. Scenes 55 and 748 with luminance histograms and peaks: Config D tracks GT closely on 55 (188 vs. 204), while Config B "
-        "(108) is closer than D (114) on 748 (GT 98)."
+        "Fig. 11. Scenes 55 and 748 with luminance histograms and peaks: Clean B (177) and Clean D (169) track GT (205) on 55, while "
+        "Clean B (106) sits closer than Clean D (122) to GT (98) on 748."
     ),
     "Fig12": (
-        "Fig. 12. Contrast-stretched illumination <i>L</i>(<i>x</i>) and backbone spatial weight <i>W<sub>s</sub></i>(MIRNet), absolute "
-        "error, and histograms. Note the narrow numeric range of <i>L</i> (0.524–0.529)."
+        "Fig. 12. Clean D contrast-stretched illumination <i>L</i>(<i>x</i>) and backbone spatial weight <i>W<sub>s</sub></i>(MIRNet), "
+        "error, and histograms. Note the narrow numeric range of <i>L</i> (0.513–0.530)."
     ),
     "Fig13": (
-        "Fig. 13. Controlled ablations &amp; <i>LOL-v2</i> generalization: (a) PSNR and (b) LPIPS across 15-epoch 3-seed B/C/D and "
-        "controls E–G; (c) <i>LOL-v2 Real</i> &amp; <i>Synthetic</i> PSNR including clean 130-epoch B130 vs. D130."
+        "Fig. 13. Controlled ablations &amp; <i>LOL-v2</i> generalization: (a) PSNR and (b) LPIPS across 15-epoch 3-seed B–G (mean ± std); "
+        "(c) <i>LOL-v2 Real</i> &amp; <i>Synthetic</i> PSNR (15ep s42 and clean 130-epoch B130 vs. D130)."
     ),
     "Fig14": (
         "Fig. 14. Unpaired qualitative examples from LIME (<i>1.bmp</i>, <i>10.bmp</i>) and DICM (<i>01.jpg</i>) showing Config A, "
-        "HybridMIRNet, and output luminance."
+        "Clean HybridMIRNet, and output luminance."
     ),
     "Fig15": (
         "Fig. 15. Streamlit deployment pipeline: input, single-pass Config D, 4× RL/IBP crisp upscaling, and optical post-processing graph."
@@ -292,7 +295,7 @@ TABLE_CAPTIONS: dict[str, str] = {
     "Tab04": "TABLE IV: LOL <i>eval15</i> Under Differing Literature Protocols",
     "Tab05": "TABLE V: Perceptual and Color Summary on <i>eval15</i>",
     "Tab06": "TABLE VI: Per-Image Quantitative &amp; Perceptual Results on <i>eval15</i>",
-    "Tab07": "TABLE VII: 15-Epoch Multi-Seed (B–D) &amp; Mechanistic Controls (E–G)",
+    "Tab07": "TABLE VII: 15-Epoch Three-Seed Ablations &amp; Mechanistic Controls (B–G)",
     "Tab08": "TABLE VIII: <i>LOL-v2</i> Cross-Dataset Transfer (100+100 Pairs)",
     "Tab09": "TABLE IX: Clean 130-Epoch (B vs. D) &amp; Legacy Stages",
     "Tab10": "TABLE X: Unpaired No-Reference Scores (Mean ± Std.)",

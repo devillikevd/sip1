@@ -1,0 +1,9 @@
+{
+  "config": "F",
+  "description": "Curve + MIRNet + Uniform 1/3 Averaging Fusion + Stage-4 Head",
+  "total_params": 32512672,
+  "device": "cuda",
+  "best_val_psnr": 20.134065873282296,
+  "final_epoch": 15,
+  "seed": 123
+}

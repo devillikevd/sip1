@@ -41,6 +41,7 @@ OUT_PDF = os.path.join(ROOT, "HybridMIRNet_IEEE_Paper.pdf")
 OUT_PDF_10 = os.path.join(ROOT, "HybridMIRNet_10page.pdf")
 STATS_JSON = os.path.join(ROOT, "experiments", "eval_results", "verified_paper_stats.json")
 COMP_JSON = os.path.join(ROOT, "experiments", "eval_results", "comprehensive_eval.json")
+CLEAN_JSON = os.path.join(ROOT, "experiments", "eval_results", "clean_paper_stats.json")
 
 PAGE_W, PAGE_H = A4
 MARGIN_X = 0.48 * inch
@@ -318,13 +319,15 @@ def make_top_template(
     return tpl_id, items
 
 
-def load_stats() -> tuple[list[dict], dict]:
+def load_stats() -> tuple[list[dict], dict, dict]:
     with open(STATS_JSON, "r", encoding="utf-8") as f:
         stats = json.load(f)
     with open(COMP_JSON, "r", encoding="utf-8") as f:
         comp = json.load(f)
+    with open(CLEAN_JSON, "r", encoding="utf-8") as f:
+        clean = json.load(f)
     rows = sorted(stats["eval15_per_image"], key=lambda r: int(os.path.splitext(r["image"])[0]))
-    return rows, comp
+    return rows, comp, clean
 
 
 def build_pdf():
@@ -366,22 +369,22 @@ def build_pdf():
         ("paper_figures/ieee_v2/fig07_lol_zoom_fixed.png", FC["Fig08"], 4.95 * inch),
     ])
     t_f09, items_f09 = make_top_template(doc, "Top_F09", [
-        ("paper_figures/ieee_v2/fig7_dual_roi.jpg", FC["Fig09"], 3.55 * inch),
+        ("paper_figures/ieee_v2/fig7_dual_roi_clean.png", FC["Fig09"], 3.55 * inch),
     ])
     t_f10_11, items_f10_11 = make_top_template(doc, "Top_F10_11", [
         ("paper_figures/ieee_v2/fig08_luminance_decomp.png", FC["Fig10"], 2.88 * inch),
-        ("paper_figures/ieee_v2/fig10_ablation_hist.jpg", FC["Fig11"], 3.50 * inch),
+        ("paper_figures/ieee_v2/fig10_ablation_hist_clean.png", FC["Fig11"], 3.45 * inch),
     ], gap_between=5.0)
     t_f12_13, items_f12_13 = make_top_template(doc, "Top_F12_13", [
         ("paper_figures/ieee_v2/fig09_heatmaps_contrast.png", FC["Fig12"], 3.35 * inch),
         ("paper_figures/ieee_v2/fig11_ablation_dual_split.png", FC["Fig13"], 2.55 * inch),
     ], gap_between=5.0)
     t_f14_15, items_f14_15 = make_top_template(doc, "Top_F14_15", [
-        ("paper_figures/ieee_v2/fig12_realworld.jpg", FC["Fig14"], 3.40 * inch),
+        ("paper_figures/ieee_v2/fig12_realworld_clean.png", FC["Fig14"], 3.35 * inch),
         ("paper_figures/ieee_v2/fig14_deployment_pipeline.png", FC["Fig15"], 2.45 * inch),
     ], gap_between=5.0)
 
-    eval15_rows, comp = load_stats()
+    eval15_rows, comp, clean = load_stats()
     story: list = []
 
     hdr_rule = Table([[""]], colWidths=[CONTENT_W], rowHeights=[1.5])
@@ -502,9 +505,11 @@ def build_pdf():
                     ["MIRNet [7]", "ECCV 20", "31.79", "24.14", "0.830"],
                     ["SNR-Net [21]", "CVPR 22", "4.01", "24.61", "0.842"],
                     ["Retinexformer [23]", "ICCV 23", "1.61", "25.16", "0.845"],
-                    ["HybridMIRNet (1-pass)", "Proposed", "32.55", "22.02", "0.840"],
-                    ["HybridMIRNet (4× TTA)", "Proposed", "32.55", "22.02", "0.841"],
-                ], [1.22 * inch, 0.65 * inch, 0.56 * inch, 0.55 * inch, 0.55 * inch], bold_rows=[12]),
+                    ["Clean MIRNet (Ours, val35)", "130ep", "32.21", "21.18", "0.829"],
+                    ["Clean HybridMIRNet (Ours)", "Proposed", "32.55", "21.41", "0.834"],
+                    ["Clean Hybrid (4× TTA)", "Proposed", "32.55", "21.43", "0.836"],
+                    ["Legacy Hybrid (eval15-sel.)", "Ref.", "32.55", "22.02", "0.840"],
+                ], [1.28 * inch, 0.59 * inch, 0.56 * inch, 0.55 * inch, 0.55 * inch], bold_rows=[13], font_size=6.05, vpad=1.55),
                 Paragraph("*[23] lists 114.35M. †[23] lists 20.86 dB / 0.790. Differing training protocols.", s_tbl_note),
             ]))
 
@@ -516,39 +521,50 @@ def build_pdf():
         else:
             story.append(Paragraph(p, s_body))
         if idx == 1:
+            cb_e = comp["B_130ep_clean"]["splits"]["eval15"]["summary"]
+            cd_e = comp["D_130ep_clean"]["splits"]["eval15"]["summary"]
             story.append(KeepTogether([
                 Paragraph(TC["Tab05"], s_tbl_cap),
                 ieee_table([
-                    ["Metric", "Raw Input", "Config A", "Config D"],
-                    ["MS-SSIM ↑ / FSIM ↑", "0.501 / 0.708", "0.876 / 0.912", "0.941 / 0.956"],
-                    ["VIF ↑ / GMSD ↓", "0.241 / 0.225", "0.418 / 0.103", "0.551 / 0.050"],
-                    ["LPIPS ↓ / ΔE76 ↓", "0.560 / 47.32", "0.332 / 16.98", "0.143 / 11.68"],
-                ], [1.14 * inch, 0.78 * inch, 0.79 * inch, 0.82 * inch], bold_rows=[1, 2, 3]),
+                    ["Metric", "Raw", "Cfg A", "Clean B", "Clean D"],
+                    ["MS-SSIM ↑", "0.501", "0.876", f"{cb_e['ms_ssim']:.3f}", f"{cd_e['ms_ssim']:.3f}"],
+                    ["FSIM ↑", "0.708", "0.912", f"{cb_e['fsim']:.3f}", f"{cd_e['fsim']:.3f}"],
+                    ["VIF ↑", "0.241", "0.418", f"{cb_e['vif']:.3f}", f"{cd_e['vif']:.3f}"],
+                    ["GMSD ↓", "0.225", "0.103", f"{cb_e['gmsd']:.3f}", f"{cd_e['gmsd']:.3f}"],
+                    ["LPIPS ↓", "0.560", "0.332", f"{cb_e['lpips']:.3f}", f"{cd_e['lpips']:.3f}"],
+                    ["ΔE76 ↓", "47.32", "16.98", f"{cb_e['de76']:.2f}", f"{cd_e['de76']:.2f}"],
+                ], [0.99 * inch, 0.62 * inch, 0.62 * inch, 0.65 * inch, 0.65 * inch], font_size=6.05, vpad=1.55),
             ]))
         elif idx == 3:
-            t6_data = [["Id", "Raw P/S", "Cfg A P/S", "Cfg D P/S", "LPIPS", "ΔE76", "FSIM"]]
+            b_by = {r["image"]: r for r in comp["B_130ep_clean"]["splits"]["eval15"]["per_image"]}
+            d_by = {r["image"]: r for r in comp["D_130ep_clean"]["splits"]["eval15"]["per_image"]}
+            t6_data = [["Id", "Raw P/S", "Cln B P/S", "Cln D P/S", "LPIPS", "ΔE76", "FSIM"]]
             for r in eval15_rows:
+                fn = r["image"]
+                br, dr = b_by[fn], d_by[fn]
                 t6_data.append([
-                    r["image"].replace(".png", ""),
+                    fn.replace(".png", ""),
                     f"{r['raw_psnr']:.2f}/{r['raw_ssim']:.2f}",
-                    f"{r['A_psnr']:.2f}/{r['A_ssim']:.2f}",
-                    f"{r['D_psnr']:.2f}/{r['D_ssim']:.3f}",
-                    f"{r['D_lpips']:.3f}",
-                    f"{r['D_de76']:.1f}",
-                    f"{r['D_fsim']:.3f}",
+                    f"{br['psnr']:.2f}/{br['ssim']:.3f}",
+                    f"{dr['psnr']:.2f}/{dr['ssim']:.3f}",
+                    f"{dr['lpips']:.3f}",
+                    f"{dr['de76']:.1f}",
+                    f"{dr['fsim']:.3f}",
                 ])
+            b_sm = comp["B_130ep_clean"]["splits"]["eval15"]["summary"]
+            d_sm = comp["D_130ep_clean"]["splits"]["eval15"]["summary"]
             t6_data.append([
                 "Avg",
                 f"{statistics.mean(r['raw_psnr'] for r in eval15_rows):.2f}/{statistics.mean(r['raw_ssim'] for r in eval15_rows):.3f}",
-                f"{statistics.mean(r['A_psnr'] for r in eval15_rows):.2f}/{statistics.mean(r['A_ssim'] for r in eval15_rows):.3f}",
-                f"{statistics.mean(r['D_psnr'] for r in eval15_rows):.2f}/{statistics.mean(r['D_ssim'] for r in eval15_rows):.3f}",
-                f"{statistics.mean(r['D_lpips'] for r in eval15_rows):.3f}",
-                f"{statistics.mean(r['D_de76'] for r in eval15_rows):.2f}",
-                f"{statistics.mean(r['D_fsim'] for r in eval15_rows):.3f}",
+                f"{b_sm['psnr']:.2f}/{b_sm['ssim']:.3f}",
+                f"{d_sm['psnr']:.2f}/{d_sm['ssim']:.3f}",
+                f"{d_sm['lpips']:.3f}",
+                f"{d_sm['de76']:.2f}",
+                f"{d_sm['fsim']:.3f}",
             ])
             story.append(KeepTogether([
                 Paragraph(TC["Tab06"], s_tbl_cap),
-                ieee_table(t6_data, [0.27 * inch, 0.64 * inch, 0.66 * inch, 0.71 * inch, 0.42 * inch, 0.41 * inch, 0.42 * inch],
+                ieee_table(t6_data, [0.27 * inch, 0.64 * inch, 0.67 * inch, 0.70 * inch, 0.42 * inch, 0.41 * inch, 0.42 * inch],
                            bold_last_row=True, font_size=5.85, vpad=1.35),
             ]))
             story.append(_EnqueueFloat(t_f10_11, items_f10_11))
@@ -556,53 +572,50 @@ def build_pdf():
             story.append(_EnqueueFloat(t_f12_13, items_f12_13))
 
             def _row_ms(cfg: str, split: str, lbl: str) -> list[str]:
-                if cfg in ("B", "C", "D"):
-                    tags = [f"{cfg}_15ep_s{s}" for s in (42, 123, 456)]
-                    p_v = [comp[t]["splits"][split]["summary"]["psnr"] for t in tags]
-                    s_v = [comp[t]["splits"][split]["summary"]["ssim"] for t in tags]
-                    l_v = [comp[t]["splits"][split]["summary"]["lpips"] for t in tags]
-                    e_v = [comp[t]["splits"][split]["summary"]["de76"] for t in tags]
-                    return [
-                        lbl,
-                        f"{np.mean(p_v):.2f}±{np.std(p_v, ddof=1):.2f}",
-                        f"{np.mean(s_v):.3f}±{np.std(s_v, ddof=1):.3f}",
-                        f"{np.mean(l_v):.3f}±{np.std(l_v, ddof=1):.3f}",
-                        f"{np.mean(e_v):.1f}±{np.std(e_v, ddof=1):.1f}",
-                    ]
-                sm = comp[f"{cfg}_15ep_s42"]["splits"][split]["summary"]
-                return [lbl, f"{sm['psnr']:.2f}", f"{sm['ssim']:.3f}", f"{sm['lpips']:.3f}", f"{sm['de76']:.1f}"]
+                tags = [f"{cfg}_15ep_s{s}" for s in (42, 123, 456)]
+                p_v = [comp[t]["splits"][split]["summary"]["psnr"] for t in tags]
+                s_v = [comp[t]["splits"][split]["summary"]["ssim"] for t in tags]
+                l_v = [comp[t]["splits"][split]["summary"]["lpips"] for t in tags]
+                e_v = [comp[t]["splits"][split]["summary"]["de76"] for t in tags]
+                return [
+                    lbl,
+                    f"{np.mean(p_v):.2f}±{np.std(p_v, ddof=1):.2f}",
+                    f"{np.mean(s_v):.3f}±{np.std(s_v, ddof=1):.3f}",
+                    f"{np.mean(l_v):.3f}±{np.std(l_v, ddof=1):.3f}",
+                    f"{np.mean(e_v):.1f}±{np.std(e_v, ddof=1):.1f}",
+                ]
 
             t7_rows = [
                 ["Split — Config", "PSNR↑", "SSIM↑", "LPIPS↓", "ΔE76↓"],
                 _row_ms("B", "val35", "val35 B: MIRNet (3s)"),
                 _row_ms("C", "val35", "val35 C: No AFF (3s)"),
                 _row_ms("D", "val35", "val35 D: Hybrid (3s)"),
-                _row_ms("E", "val35", "val35 E: No Curve (1s)"),
-                _row_ms("F", "val35", "val35 F: Avg Fuse (1s)"),
-                _row_ms("G", "val35", "val35 G: Concat (1s)"),
+                _row_ms("E", "val35", "val35 E: No Curve (3s)"),
+                _row_ms("F", "val35", "val35 F: Avg Fuse (3s)"),
+                _row_ms("G", "val35", "val35 G: Concat (3s)"),
                 _row_ms("B", "eval15", "eval15 B: MIRNet (3s)"),
                 _row_ms("C", "eval15", "eval15 C: No AFF (3s)"),
                 _row_ms("D", "eval15", "eval15 D: Hybrid (3s)"),
-                _row_ms("E", "eval15", "eval15 E: No Curve (1s)"),
-                _row_ms("F", "eval15", "eval15 F: Avg Fuse (1s)"),
-                _row_ms("G", "eval15", "eval15 G: Concat (1s)"),
+                _row_ms("E", "eval15", "eval15 E: No Curve (3s)"),
+                _row_ms("F", "eval15", "eval15 F: Avg Fuse (3s)"),
+                _row_ms("G", "eval15", "eval15 G: Concat (3s)"),
             ]
             story.append(KeepTogether([
                 Paragraph(TC["Tab07"], s_tbl_cap),
                 ieee_table(t7_rows, [1.31 * inch, 0.59 * inch, 0.61 * inch, 0.56 * inch, 0.46 * inch],
                            bold_rows=[3, 9], font_size=5.9, vpad=1.45),
-                Paragraph("3s = seeds 42, 123, 456 (std ddof=1). 1s = seed 42.", s_tbl_note),
+                Paragraph("All rows aggregate 3 seeds (42, 123, 456; mean ± std, ddof=1).", s_tbl_note),
             ]))
         elif idx == 8:
             t8_rows = [["Model (LOL-v1 Trained)", "Real PSNR/SSIM/LPIPS", "Syn PSNR/SSIM/LPIPS"]]
             for tag, lbl in [
                 ("A_20ep", "A (20ep Curve)"),
-                ("B_15ep_s42", "B (15ep MIRNet)"),
-                ("C_15ep_s42", "C (15ep Seq)"),
-                ("D_15ep_s42", "D (15ep Hybrid)"),
-                ("E_15ep_s42", "E (15ep NoCurve)"),
-                ("F_15ep_s42", "F (15ep AvgFuse)"),
-                ("G_15ep_s42", "G (15ep Concat)"),
+                ("B_15ep_s42", "B (15ep s42)"),
+                ("C_15ep_s42", "C (15ep s42)"),
+                ("D_15ep_s42", "D (15ep s42)"),
+                ("E_15ep_s42", "E (15ep s42)"),
+                ("F_15ep_s42", "F (15ep s42)"),
+                ("G_15ep_s42", "G (15ep s42)"),
                 ("B_130ep_clean", "B (130ep Clean)"),
                 ("D_130ep_clean", "D (130ep Clean)"),
                 ("D_130ep_legacy", "D (130ep Legacy)"),
@@ -620,32 +633,39 @@ def build_pdf():
             ]))
         elif idx == 10:
             story.append(_EnqueueFloat(t_f14_15, items_f14_15))
-            b_v = comp["B_130ep_clean"]["splits"]["val35"]["summary"]
-            d_v = comp["D_130ep_clean"]["splits"]["val35"]["summary"]
-            b_e = comp["B_130ep_clean"]["splits"]["eval15"]["summary"]
-            d_e = comp["D_130ep_clean"]["splits"]["eval15"]["summary"]
+            st_d = clean["stages"]
+            d_tta = clean["D_clean_tta_eval15"]
+            b_tta = clean["B_clean_tta_eval15"]
+            def _f3(s_dict):
+                return f"{s_dict['psnr']:.2f} / {s_dict['ssim']:.3f} / {s_dict['lpips']:.3f}"
             story.append(KeepTogether([
                 Paragraph(TC["Tab09"], s_tbl_cap),
                 ieee_table([
-                    ["Run / Split", "PSNR↑", "SSIM↑", "LPIPS↓", "ΔE76↓"],
-                    ["Clean B 130ep (val35)", f"{b_v['psnr']:.2f}", f"{b_v['ssim']:.3f}", f"{b_v['lpips']:.3f}", f"{b_v['de76']:.2f}"],
-                    ["Clean D 130ep (val35)", f"{d_v['psnr']:.2f}", f"{d_v['ssim']:.3f}", f"{d_v['lpips']:.3f}", f"{d_v['de76']:.2f}"],
-                    ["Clean B 130ep (eval15)", f"{b_e['psnr']:.2f}", f"{b_e['ssim']:.3f}", f"{b_e['lpips']:.3f}", f"{b_e['de76']:.2f}"],
-                    ["Clean D 130ep (eval15)", f"{d_e['psnr']:.2f}", f"{d_e['ssim']:.3f}", f"{d_e['lpips']:.3f}", f"{d_e['de76']:.2f}"],
-                    ["Legacy Ph.1/2 (eval15)", "21.34/21.40", "0.834/0.835", "—/0.157", "—/12.88"],
-                    ["Legacy D 130ep (eval15)", "22.02", "0.840", "0.143", "11.68"],
-                ], [1.45 * inch, 0.54 * inch, 0.52 * inch, 0.52 * inch, 0.50 * inch], bold_rows=[2, 4, 6], font_size=5.85, vpad=1.35),
+                    ["Stage / Variant", "val35 (P / S / L)", "eval15 (P / S / L)"],
+                    ["Clean B Ph.1 (100ep)", _f3(st_d["B_stg1"]["val35"]), _f3(st_d["B_stg1"]["eval15"])],
+                    ["Clean B Ph.2 (115ep)", _f3(st_d["B_stg2"]["val35"]), _f3(st_d["B_stg2"]["eval15"])],
+                    ["Clean B Ph.3 (130ep)", _f3(st_d["B_stg3"]["val35"]), _f3(st_d["B_stg3"]["eval15"])],
+                    ["Clean D Ph.1 (100ep)", _f3(st_d["D_stg1"]["val35"]), _f3(st_d["D_stg1"]["eval15"])],
+                    ["Clean D Ph.2 (115ep)", _f3(st_d["D_stg2"]["val35"]), _f3(st_d["D_stg2"]["eval15"])],
+                    ["Clean D Ph.3 (130ep)", _f3(st_d["D_stg3"]["val35"]), _f3(st_d["D_stg3"]["eval15"])],
+                    ["Clean B / D (+4× TTA)", "— / —", f"{b_tta['psnr']:.2f} vs {d_tta['psnr']:.2f} ({d_tta['ssim']:.3f})"],
+                    ["Legacy D (eval15-sel.)", _f3(comp["D_130ep_legacy"]["splits"]["val35"]["summary"]), _f3(comp["D_130ep_legacy"]["splits"]["eval15"]["summary"])],
+                ], [1.33 * inch, 1.10 * inch, 1.10 * inch], bold_rows=[6], font_size=5.85, vpad=1.35),
             ]))
         elif idx == 13:
+            lime_s = clean["unpaired"]["LIME"]["summary"]
+            dicm_s = clean["unpaired"]["DICM"]["summary"]
+            def _u(s, key, m):
+                return f"{s[key][f'{m}_mean']:.2f}±{s[key][f'{m}_std']:.1f}" if m == "brisque" else f"{s[key][f'{m}_mean']:.3f}±{s[key][f'{m}_std']:.2f}"
             story.append(KeepTogether([
                 Paragraph(TC["Tab10"], s_tbl_cap),
                 ieee_table([
-                    ["Dataset / Metric", "Raw Input", "Config A", "Config D"],
-                    ["LIME (10) BRISQUE ↓", "19.63±12.66", "19.62±12.95", "27.48±11.69"],
-                    ["LIME (10) CLIP-IQA ↑", "0.696±0.22", "0.653±0.22", "0.664±0.20"],
-                    ["DICM (21) BRISQUE ↓", "12.82±10.95", "25.19±22.89", "19.40±10.92"],
-                    ["DICM (21) CLIP-IQA ↑", "0.581±0.22", "0.498±0.22", "0.593±0.22"],
-                ], [1.22 * inch, 0.77 * inch, 0.77 * inch, 0.77 * inch], font_size=6.1),
+                    ["Metric", "Raw", "Cfg A", "Clean B", "Clean D"],
+                    ["LIME (10) BRISQUE↓", _u(lime_s,"Raw","brisque"), _u(lime_s,"A","brisque"), _u(lime_s,"B_clean","brisque"), _u(lime_s,"D_clean","brisque")],
+                    ["LIME (10) CLIP-IQA↑", _u(lime_s,"Raw","clipiqa"), _u(lime_s,"A","clipiqa"), _u(lime_s,"B_clean","clipiqa"), _u(lime_s,"D_clean","clipiqa")],
+                    ["DICM (21) BRISQUE↓", _u(dicm_s,"Raw","brisque"), _u(dicm_s,"A","brisque"), _u(dicm_s,"B_clean","brisque"), _u(dicm_s,"D_clean","brisque")],
+                    ["DICM (21) CLIP-IQA↑", _u(dicm_s,"Raw","clipiqa"), _u(dicm_s,"A","clipiqa"), _u(dicm_s,"B_clean","clipiqa"), _u(dicm_s,"D_clean","clipiqa")],
+                ], [1.01 * inch, 0.62 * inch, 0.62 * inch, 0.64 * inch, 0.64 * inch], bold_rows=[2, 4], font_size=5.65, vpad=1.45),
             ]))
             story.append(KeepTogether([
                 Paragraph(TC["Tab11"], s_tbl_cap),
