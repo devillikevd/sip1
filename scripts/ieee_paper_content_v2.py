@@ -153,7 +153,7 @@ SECTIONS: dict[str, list[str]] = {
         "VIF 0.541, GMSD 0.053, LPIPS [30] 0.147, ΔE<sub>76</sub> [31] 12.34).",
         "<i>B. Per-Scene Analysis on LOL eval15</i>",
         "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes for zero-leakage 130-epoch runs. Against repaired Config A "
-        "(20 epochs, peak-PSNR epoch 1: 19.04 dB / 0.568 SSIM after fixing an earlier <i>illumination.</i> prefix mismatch; ep. 20 "
+        "(20 epochs, peak-PSNR epoch 1: 19.04 dB / 0.568 SSIM; ep. 20 "
         "reaches 18.84 dB / 0.640 SSIM), Clean Config D achieves higher PSNR on 10/15 images (one-sided Wilcoxon <i>p</i>=0.042) and "
         "higher SSIM on all 15/15 (<i>p</i>=3.05×10<sup>-5</sup>), while beating Clean B on 11/15 SSIM (<i>p</i>=0.0365) and 13/15 "
         "LPIPS (<i>p</i>=5.13×10<sup>-3</sup>). Clean D scene PSNR spans 15.72 to 28.34 dB (std 4.40 dB, median 20.99 dB; SSIM "
