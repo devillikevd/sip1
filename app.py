@@ -253,26 +253,26 @@ def _apply_hd_clarity_tanh(
         hl_taper = _smoothstep_f32(0.86, 0.44, y)
         tex_gate = (np.maximum(e_mask, lit_tex) * hl_taper).astype(np.float32)
 
-        # Halo-free Guided Filter mid-scale texture structure (enhances bark, foliage, clouds, fabrics naturally)
-        r_mid = max(2, int(round(4.0 * r_sc)))
-        y_base = _guided_filter_f32(y, y, radius=r_mid, eps=0.009)
+        # Gentle Guided Filter mid-scale structure (clamped tightly to prevent plaster/brick halos)
+        r_mid = max(2, int(round(3.5 * r_sc)))
+        y_base = _guided_filter_f32(y, y, radius=r_mid, eps=0.012)
         mid_struct = np.clip(
-            (y - y_base) * np.float32(0.24 * (0.45 + clarity)) * hl_taper,
-            np.float32(-0.040),
-            np.float32(0.040),
+            (y - y_base) * np.float32(0.08 * min(0.35 + clarity, 1.10)) * hl_taper,
+            np.float32(-0.018),
+            np.float32(0.018),
         )
 
         dog = (
             np.float32(0.72) * (y - cv2.GaussianBlur(y, (0, 0), sigmaX=0.65 * r_sc))
             + np.float32(0.28) * (y - cv2.GaussianBlur(y, (0, 0), sigmaX=1.45 * r_sc))
         ).astype(np.float32)
-        lim = np.float32(0.036 if r_sc <= 1.20 else 0.046)
-        detail = lim * np.tanh((np.float32(1.5 + 1.7 * clarity) * dog) / lim) * tex_gate
+        lim = np.float32(0.022 if r_sc <= 1.20 else 0.028)
+        detail = lim * np.tanh((np.float32(0.85 + 0.90 * min(clarity, 1.0)) * dog) / lim) * tex_gate
         k3 = np.ones((3, 3), np.uint8)
         y_hd = np.clip(
             y + detail + mid_struct,
-            np.maximum(cv2.erode(y, k3) - np.float32(0.014), np.float32(0.0)),
-            np.minimum(cv2.dilate(y, k3) + np.float32(0.010), np.float32(1.0)),
+            np.maximum(cv2.erode(y, k3) - np.float32(0.010), np.float32(0.0)),
+            np.minimum(cv2.dilate(y, k3) + np.float32(0.008), np.float32(1.0)),
         ).astype(np.float32)
         return _apply_luma_ratio_safe(img_f, y_hd, y, min_ratio=0.83, max_ratio=1.24)
     except ImportError:
@@ -314,7 +314,8 @@ class ClassicalEnhancer:
             yc[:, :, 1] = yc[:, :, 1] * e_chroma + cr_b * ch_keep
             yc[:, :, 2] = yc[:, :, 2] * e_chroma + cb_b * ch_keep
             if is_backlit_night:
-                cg = _smoothstep_f32(0.020, 0.095, illum)
+                # Retain natural shadow color (min 45%) to prevent desaturating warm-lit dark bricks to grey
+                cg = np.float32(0.45) + np.float32(0.55) * _smoothstep_f32(0.005, 0.035, illum)
                 yc[:, :, 1] = np.float32(0.5) + (yc[:, :, 1] - np.float32(0.5)) * cg
                 yc[:, :, 2] = np.float32(0.5) + (yc[:, :, 2] - np.float32(0.5)) * cg
             return np.clip(cv2.cvtColor(yc, cv2.COLOR_YCrCb2RGB), 0.0, 1.0).astype(np.float32)
@@ -336,46 +337,36 @@ class ClassicalEnhancer:
         lum = np.clip(_luma_f32(img_f), 1e-5, 1.0).astype(np.float32)
         p20_ill = float(np.percentile(illum, 20))
         p50_lum = float(np.percentile(lum, 50))
-        # Coupling shadow gate to max(lum, 0.80 * illum) keeps boundaries strictly monotonic (zero white outlines)
-        lum_eff = np.maximum(lum, np.float32(0.80) * illum).astype(np.float32)
-
+        # Strictly monotonic Reinhard/Filmic lift guarantees df/dy > 0 everywhere (zero lamp-glow rings/halos)
+        g_raw = 1.0 + 1.45 * float(light_boost) + 0.95 * float(exposure_ev) + 0.65 * float(shadow_lift)
+        shadow_deficit = float(np.clip((0.26 - p20_ill) / 0.24, 0.0, 1.0))
+        dark_comp = 0.90 * float(np.clip((0.16 - p50_lum) / 0.14, 0.0, 1.0))
         if is_backlit_night:
-            hl_prot = np.clip((np.float32(0.82) - lum_eff) / np.float32(0.35), 0.0, 1.0).astype(np.float32)
-            sky_floor = _smoothstep_f32(0.005, 0.024, illum)
-            shadow_gate = ((np.float32(1.0) - _smoothstep_f32(0.05, 0.55, lum_eff)) * hl_prot * sky_floor).astype(np.float32)
+            g_cap = min(5.2, 2.2 + 1.65 * float(light_boost))
+        elif has_matte_fade:
+            g_cap = min(3.4, 1.8 + 0.90 * float(light_boost))
         elif has_bright_sky:
-            # High-DR overcast/daylit scene: lift foreground shadows cleanly without washing or haloing clouds
-            shadow_gate = (np.float32(1.0) - _smoothstep_f32(0.18, 0.64, lum_eff)).astype(np.float32)
+            g_cap = min(4.2, 2.0 + 1.20 * float(light_boost))
         else:
-            shadow_gate = (np.float32(1.0) - _smoothstep_f32(0.28, 0.82, lum_eff)).astype(np.float32)
+            g_cap = min(6.4, 2.4 + 2.00 * float(light_boost))
+        g_eff = np.float32(np.clip(g_raw + 0.9 * shadow_deficit + dark_comp, 1.15, g_cap))
+        lum_global = (g_eff * lum) / (np.float32(1.0) + (g_eff - np.float32(1.0)) * lum + np.float32(1e-6))
 
-        k_raw = 0.34 * light_boost + 0.17 * exposure_ev + 0.14 * shadow_lift
-        shadow_deficit = np.clip((np.float32(0.26) - np.float32(p20_ill)) / np.float32(0.24), 0.0, 1.0)
-        dark_comp = np.float32(0.14) * np.clip((np.float32(0.16) - np.float32(p50_lum)) / np.float32(0.14), 0.0, 1.0)
-        if has_matte_fade:
-            k_cap = min(0.84, 0.58 + 0.14 * float(light_boost))
-        elif has_bright_sky:
-            k_cap = min(0.92, 0.72 + 0.11 * float(light_boost))
-        else:
-            k_cap = min(0.95, 0.76 + 0.10 * float(light_boost))
-        k_base = np.clip(np.float32(k_raw) + np.float32(0.12) * shadow_deficit + dark_comp, np.float32(0.14), np.float32(k_cap))
+        # Soft large-scale shadow fill only in deep dark areas (zero local contrast inversion)
+        h_l, w_l = lum.shape
+        r_loc = max(8, min(h_l, w_l) // 8)
+        illum_smooth = _guided_filter_f32(lum, illum, radius=r_loc, eps=0.06)
+        shadow_weight = (np.float32(1.0) - _smoothstep_f32(0.06, 0.42, illum_smooth)).astype(np.float32)
+        sky_floor = _smoothstep_f32(0.004, 0.018, illum_smooth) if is_backlit_night else np.float32(1.0)
+        local_boost = np.float32(1.0) + np.float32(0.18 * min(float(shadow_lift), 2.0)) * shadow_weight * sky_floor
+        lum_local = np.minimum(lum_global * local_boost, np.float32(0.92) * lum_global + np.float32(0.08))
 
-        k_pix = (k_base * shadow_gate).astype(np.float32)
-        lum_lifted = lum / (
-            lum + (np.float32(1.0) - lum) * (np.float32(1.0) - k_pix) + np.float32(1e-6)
-        )
-
-        # Anchor matte-faded flat shadow gaps cleanly while letting textured shadows expand vividly
-        toe_tau = np.float32(0.044 if has_matte_fade else 0.012)
+        toe_tau = np.float32(0.036 if has_matte_fade else 0.008)
         toe = (np.float32(1.0) - np.exp(-lum / toe_tau)).astype(np.float32)
-        lum_anchored = np.maximum(lum_lifted * toe, lum * np.float32(0.95))
-        lum_target = lum * (np.float32(1.0) - shadow_gate) + lum_anchored * shadow_gate
+        lum_target = np.clip(np.maximum(lum_local * toe, lum * np.float32(0.98)), 0.0, 1.0).astype(np.float32)
 
-        max_r = 4.60 if has_matte_fade else (5.40 if has_bright_sky else 7.80)
-        lifted_pure = _apply_luma_ratio_safe(img_f, lum_target, lum, min_ratio=1.0, max_ratio=max_r)
-        if has_bright_sky or is_backlit_night:
-            return _exposure_fusion_pyramid(img_f, lifted_pure, shadow_gate)
-        return lifted_pure
+        max_r = 4.20 if has_matte_fade else (4.80 if has_bright_sky else 6.80)
+        return _apply_luma_ratio_safe(img_f, lum_target, lum, min_ratio=0.98, max_ratio=max_r)
 
     def _white_balance_soft(self, img_f: np.ndarray, strength: float = 0.08, is_backlit_night: bool = False) -> np.ndarray:
         """Soft gray-world white balance for artificial night-lamp color casts.
@@ -465,25 +456,18 @@ class ClassicalEnhancer:
         """Apply structural glare de-veiling + smooth 16-bit CLAHE gated cleanly above night floor."""
         try:
             import cv2
-            if is_backlit_night:
-                lum_v = np.clip(_luma_f32(img_f), 1e-4, 1.0).astype(np.float32)
-                base_l = _guided_filter_f32(lum_v, lum_v, radius=max(10, int(round(14 * res_sc))), eps=0.02)
-                veil_gate = _smoothstep_f32(0.03, 0.14, lum_v) * _smoothstep_f32(0.96, 0.55, lum_v)
-                lum_dv = np.clip(lum_v + np.float32(0.24 + 0.24 * clarity) * (lum_v - base_l) * veil_gate, 0.0, 1.0).astype(np.float32)
-                img_f = _apply_luma_ratio_safe(img_f, lum_dv, lum_v, min_ratio=0.76, max_ratio=1.32)
-
             if clip_limit <= 0.1:
                 return img_f
             lum_f = np.clip(_luma_f32(img_f), 1e-4, 1.0).astype(np.float32)
             y16 = np.clip(lum_f * 65535.0, 0, 65535).round().astype(np.uint16)
-            clahe = cv2.createCLAHE(clipLimit=max(1.0, min(float(clip_limit), 1.65)), tileGridSize=(6, 6))
+            clahe = cv2.createCLAHE(clipLimit=max(1.0, min(float(clip_limit), 1.35)), tileGridSize=(8, 8))
             y16_eq = clahe.apply(y16).astype(np.float32) / np.float32(65535.0)
             sky_gate = _smoothstep_f32(0.04, 0.14, lum_f) if is_backlit_night else np.float32(1.0)
-            # Suppress CLAHE overshoot along extreme dark-to-bright silhouettes (stops horizon halos)
-            halo_calm = np.float32(1.0) - np.float32(0.55) * _smoothstep_f32(0.45, 0.85, edge_c)
-            cw = ((np.float32(0.11) + np.float32(0.12) * edge_c) * sky_gate * halo_calm).astype(np.float32)
+            hl_fade = _smoothstep_f32(0.92, 0.58, lum_f)
+            halo_calm = np.float32(1.0) - np.float32(0.60) * _smoothstep_f32(0.40, 0.85, edge_c)
+            cw = ((np.float32(0.05) + np.float32(0.06) * edge_c) * sky_gate * hl_fade * halo_calm).astype(np.float32)
             y_eq = (lum_f * (np.float32(1.0) - cw) + y16_eq * cw).astype(np.float32)
-            return _apply_luma_ratio_safe(img_f, y_eq, lum_f, min_ratio=0.88, max_ratio=1.24)
+            return _apply_luma_ratio_safe(img_f, y_eq, lum_f, min_ratio=0.90, max_ratio=1.18)
         except ImportError:
             return img_f
 
@@ -618,12 +602,12 @@ class ClassicalEnhancer:
             has_matte_fade=has_matte_fade,
         )
 
-        # Edge-gated restoration of original fine texture (prevents loss of foliage/bark/cloud detail without halos)
+        # Gentle edge-gated restoration of original fine texture (zero harsh crusting)
         y_toned = _luma_f32(toned_f)
-        det_gate = (_smoothstep_f32(0.03, 0.14, y_orig_ref) * np.maximum(edge_c, np.float32(0.20))).astype(np.float32)
-        det_recov = np.clip(orig_detail * np.float32(0.28) + dn_loss * np.float32(0.45), np.float32(-0.055), np.float32(0.055))
+        det_gate = (_smoothstep_f32(0.03, 0.14, y_orig_ref) * np.maximum(edge_c, np.float32(0.15))).astype(np.float32)
+        det_recov = np.clip(orig_detail * np.float32(0.18) + dn_loss * np.float32(0.28), np.float32(-0.030), np.float32(0.030))
         y_det = np.clip(y_toned + det_recov * det_gate, 0.0, 1.0).astype(np.float32)
-        toned_f = _apply_luma_ratio_safe(toned_f, y_det, y_toned, min_ratio=0.86, max_ratio=1.18)
+        toned_f = _apply_luma_ratio_safe(toned_f, y_det, y_toned, min_ratio=0.90, max_ratio=1.12)
         res_noise = _estimate_noise_mad(_luma_f32(toned_f))
 
         if apply_sharpen:
@@ -1794,13 +1778,13 @@ def run_inference_cached(
     p99_max_in = float(np.percentile(max_rgb_probe, 99))
     is_matte_fade_in = (p05_lum_in >= 0.08) and (min_rgb_p02 > 0.055) and (p25_lum_in < 0.30) and (float(np.std(lum_probe)) > 0.012)
     is_truly_dark = (not is_matte_fade_in) and (mean_lum_in < 0.25) and (p95_lum_in < 0.68)
-    is_backlit_hdr = is_truly_dark and (p99_max_in > 0.65) and (p25_lum_in < 0.14)
+    is_backlit_hdr = (p99_max_in > 0.72) and (p95_lum_in > 0.32) and (p25_lum_in < 0.16)
     has_night_sky = is_backlit_hdr and (p10_lum_in < 0.015)
     del arr_probe, lum_probe, max_rgb_probe
 
     effective_mode = mode
     if mode == "auto":
-        effective_mode = "deep" if (is_truly_dark and ckpt_path and Path(ckpt_path).is_file()) else "classical"
+        effective_mode = "deep" if (is_truly_dark and not is_backlit_hdr and ckpt_path and Path(ckpt_path).is_file()) else "classical"
 
     # Keep FULL native resolution up to 4096px in Classical/Auto unless user disables Preserve Full HD
     if effective_mode == "classical":
@@ -1870,20 +1854,16 @@ def run_inference_cached(
         y_floor = np.maximum(y_safe, lum_p * np.float32(0.75 if is_matte_fade_in else 1.0))
         nn_f = _apply_luma_ratio_safe(safe_f, y_floor, _luma_f32(safe_f), min_ratio=0.45 if is_matte_fade_in else 1.0, max_ratio=2.0)
     elif is_backlit_hdr:
-        max_nn = np.max(nn_f, axis=2).astype(np.float32)
-        hl_mask = (
-            _smoothstep_f32(0.44, 0.76, max_in)
-            * _smoothstep_f32(0.74, 0.96, max_nn)
-            * np.float32(0.92)
-        )[:, :, None]
-        hl_ref = np.clip(in_f * np.float32(1.06), 0.0, 0.98).astype(np.float32)
-        nn_f = (nn_f * (np.float32(1.0) - hl_mask) + hl_ref * hl_mask).astype(np.float32)
-        # Preserve fine architectural / stone textures lost by neural denoising on backlit scenes
-        e_in = _edge_confidence(lum_p, sigma=0.75, gain=5.0, threshold=0.030)
-        det_in = (lum_p - _guided_filter_f32(lum_p, lum_p, radius=2, eps=0.0025)).astype(np.float32)
+        # Blend mid-to-bright glow zones smoothly toward monotonic HDR roll-off so LOL-trained nets never solarize lamp walls
+        hl_mask = _smoothstep_f32(0.28, 0.72, max_in)[:, :, None] * np.float32(0.88)
+        hl_ref = np.clip(in_f * (np.float32(1.22) - np.float32(0.22) * max_in[:, :, None]), 0.0, 0.98).astype(np.float32)
+        nn_f = (nn_f * (np.float32(1.0) - hl_mask) + np.maximum(nn_f, hl_ref) * np.float32(0.35) * hl_mask + hl_ref * np.float32(0.65) * hl_mask).astype(np.float32)
+        # Subtle detail preservation on backlit scenes without ringing
+        e_in = _edge_confidence(lum_p, sigma=0.75, gain=4.5, threshold=0.035)
+        det_in = (lum_p - _guided_filter_f32(lum_p, lum_p, radius=2, eps=0.003)).astype(np.float32)
         y_cur_b = _luma_f32(nn_f)
-        y_det_b = np.clip(y_cur_b + det_in * e_in * np.float32(0.28), 0.0, 1.0).astype(np.float32)
-        nn_f = _apply_luma_ratio_safe(nn_f, y_det_b, y_cur_b, min_ratio=0.84, max_ratio=1.18)
+        y_det_b = np.clip(y_cur_b + det_in * e_in * np.float32(0.14), 0.0, 1.0).astype(np.float32)
+        nn_f = _apply_luma_ratio_safe(nn_f, y_det_b, y_cur_b, min_ratio=0.90, max_ratio=1.12)
 
     nn_f = _adjust_deep_tone_and_detail(
         nn_f,
