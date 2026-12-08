@@ -16,6 +16,7 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 import argparse
 import json
 import random
+import subprocess
 import time
 
 import matplotlib
@@ -35,14 +36,79 @@ from models.hybrid_mirnet import CONFIG_DESCRIPTIONS, build_ablation_model
 from utils import batch_psnr, batch_ssim
 
 
-def set_seed(seed: int = 42):
+def set_seed(seed: int = 42, cudnn_benchmark: bool = False):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = not cudnn_benchmark
+        torch.backends.cudnn.benchmark = bool(cudnn_benchmark)
+
+
+def get_git_commit() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL
+        )
+        return out.decode().strip()
+    except Exception:
+        return "unknown"
+
+
+def get_gpu_telemetry() -> tuple[float, float]:
+    """Return (temperature_c, sm_clock_mhz) via nvidia-smi, or (-1.0, -1.0)."""
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=temperature.gpu,clocks.sm",
+                "--format=csv,noheader,nounits",
+            ],
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        ).decode().strip()
+        line = out.splitlines()[0]
+        temp_s, clk_s = [x.strip() for x in line.split(",")[:2]]
+        return float(temp_s), float(clk_s)
+    except Exception:
+        return -1.0, -1.0
+
+
+class ModelEMA:
+    """Exponential Moving Average of model parameters stored on CPU to save VRAM."""
+
+    def __init__(self, model: torch.nn.Module, decay: float = 0.999):
+        self.decay = decay
+        self.shadow = {
+            k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+        }
+        self._backup: dict[str, torch.Tensor] | None = None
+
+    @torch.no_grad()
+    def update(self, model: torch.nn.Module):
+        for k, v in model.state_dict().items():
+            v_cpu = v.detach().cpu()
+            if v_cpu.dtype.is_floating_point:
+                self.shadow[k].mul_(self.decay).add_(v_cpu, alpha=1.0 - self.decay)
+            else:
+                self.shadow[k].copy_(v_cpu)
+
+    def apply_to(self, model: torch.nn.Module):
+        self._backup = {k: v.detach().clone() for k, v in model.state_dict().items()}
+        dev = next(model.parameters()).device
+        model.load_state_dict({k: v.to(dev) for k, v in self.shadow.items()}, strict=True)
+
+    def restore(self, model: torch.nn.Module):
+        if self._backup is not None:
+            model.load_state_dict(self._backup, strict=True)
+            self._backup = None
+
+    def state_dict(self) -> dict[str, torch.Tensor]:
+        return {k: v.cpu() for k, v in self.shadow.items()}
+
+    def load_state_dict(self, state: dict[str, torch.Tensor], device: torch.device):
+        self.shadow = {k: v.cpu().clone() for k, v in state.items()}
 
 
 def resolve_device(device_arg: str = "auto") -> torch.device:
@@ -60,6 +126,8 @@ def train_one_epoch(
     scaler: torch.amp.GradScaler | None = None,
     max_steps: int | None = None,
     grad_accum: int = 1,
+    ema: ModelEMA | None = None,
+    channels_last: bool = False,
 ) -> dict[str, float]:
     model.train()
     running = {
@@ -69,6 +137,8 @@ def train_one_epoch(
         "color": 0.0,
         "smooth": 0.0,
         "perceptual": 0.0,
+        "fft": 0.0,
+        "brightness": 0.0,
         "psnr": 0.0,
         "ssim": 0.0,
     }
@@ -81,8 +151,8 @@ def train_one_epoch(
     for idx, (low, high) in enumerate(tqdm(loader, desc="Train", leave=False)):
         if max_steps is not None and idx >= max_steps:
             break
-        low = low.to(device)
-        high = high.to(device)
+        low = low.to(device, memory_format=torch.channels_last if channels_last else torch.contiguous_format)
+        high = high.to(device, memory_format=torch.channels_last if channels_last else torch.contiguous_format)
 
         with torch.amp.autocast("cuda", enabled=use_amp):
             outputs = model(low, return_dict=True)
@@ -110,6 +180,8 @@ def train_one_epoch(
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
             optimizer.zero_grad(set_to_none=True)
+            if ema is not None:
+                ema.update(model)
 
         pred = outputs["enhanced"].detach().float()
         for k, v in terms.items():
@@ -132,6 +204,7 @@ def validate_epoch(
     device: torch.device,
     max_steps: int | None = None,
     use_amp: bool = False,
+    channels_last: bool = False,
 ) -> dict[str, float]:
     model.eval()
     running = {
@@ -141,8 +214,12 @@ def validate_epoch(
         "color": 0.0,
         "smooth": 0.0,
         "perceptual": 0.0,
+        "fft": 0.0,
+        "brightness": 0.0,
         "psnr": 0.0,
         "ssim": 0.0,
+        "bright_err": 0.0,
+        "abs_bright_err": 0.0,
     }
     count = 0
     amp_enabled = bool(use_amp and device.type == "cuda")
@@ -150,8 +227,8 @@ def validate_epoch(
     for idx, (low, high) in enumerate(tqdm(loader, desc="Valid", leave=False)):
         if max_steps is not None and idx >= max_steps:
             break
-        low = low.to(device)
-        high = high.to(device)
+        low = low.to(device, memory_format=torch.channels_last if channels_last else torch.contiguous_format)
+        high = high.to(device, memory_format=torch.channels_last if channels_last else torch.contiguous_format)
         with torch.amp.autocast("cuda", enabled=amp_enabled):
             outputs = model(low, return_dict=True)
         with torch.amp.autocast("cuda", enabled=False):
@@ -167,6 +244,11 @@ def validate_epoch(
             running[k] += v
         running["psnr"] += batch_psnr(high, pred)
         running["ssim"] += batch_ssim(high, pred)
+        lum_p = (0.299 * pred[:, 0] + 0.587 * pred[:, 1] + 0.114 * pred[:, 2]).mean(dim=(1, 2))
+        lum_h = (0.299 * high[:, 0] + 0.587 * high[:, 1] + 0.114 * high[:, 2]).mean(dim=(1, 2))
+        b_err = (lum_p - lum_h).mean().item()
+        running["bright_err"] += b_err
+        running["abs_bright_err"] += abs(b_err)
         count += 1
         del outputs_fp32, pred, low, high
 
@@ -179,23 +261,24 @@ def save_training_curves(history_df: pd.DataFrame, out_path: str):
     if history_df.empty:
         return
     fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+    val_df = history_df.dropna(subset=["val_psnr"])
 
     axes[0].plot(history_df["epoch"], history_df["train_total"], label="Train Loss")
-    axes[0].plot(history_df["epoch"], history_df["val_total"], label="Val Loss")
+    axes[0].plot(val_df["epoch"], val_df["val_total"], label="Val Loss")
     axes[0].set_title("Total Loss")
     axes[0].set_xlabel("Epoch")
     axes[0].legend()
     axes[0].grid(True, alpha=0.3)
 
     axes[1].plot(history_df["epoch"], history_df["train_psnr"], label="Train PSNR")
-    axes[1].plot(history_df["epoch"], history_df["val_psnr"], label="Val PSNR")
+    axes[1].plot(val_df["epoch"], val_df["val_psnr"], label="Val PSNR")
     axes[1].set_title("PSNR (dB)")
     axes[1].set_xlabel("Epoch")
     axes[1].legend()
     axes[1].grid(True, alpha=0.3)
 
     axes[2].plot(history_df["epoch"], history_df["train_ssim"], label="Train SSIM")
-    axes[2].plot(history_df["epoch"], history_df["val_ssim"], label="Val SSIM")
+    axes[2].plot(val_df["epoch"], val_df["val_ssim"], label="Val SSIM")
     axes[2].set_title("SSIM")
     axes[2].set_xlabel("Epoch")
     axes[2].legend()
@@ -230,12 +313,27 @@ def parse_args():
     parser.add_argument("--color_weight", type=float, default=0.10)
     parser.add_argument("--smooth_weight", type=float, default=0.05)
     parser.add_argument("--perceptual_weight", type=float, default=0.0)
+    parser.add_argument("--use_charbonnier", action="store_true")
+    parser.add_argument("--fft_weight", type=float, default=0.0)
+    parser.add_argument("--brightness_weight", type=float, default=0.0)
+    parser.add_argument("--ema_decay", type=float, default=0.0, help="EMA decay (e.g. 0.999); 0 disables EMA")
+    parser.add_argument("--warmup_epochs", type=int, default=0)
+    parser.add_argument("--early_stop_patience", type=int, default=0, help="0 disables early stopping")
+    parser.add_argument("--grad_checkpoint", action="store_true")
+    parser.add_argument("--channels_last", action="store_true")
+    parser.add_argument("--cudnn_benchmark", action="store_true")
+    parser.add_argument("--rot90", action="store_true")
+    parser.add_argument("--auto_resume", action="store_true")
+    parser.add_argument("--val_every", type=int, default=1, help="Validate every N epochs")
+    parser.add_argument("--val_last_n", type=int, default=10, help="Always validate every epoch for the last N epochs")
     parser.add_argument("--num_workers", type=int, default=0)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--amp", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--resume", type=str, default=None)
     parser.add_argument("--init_weights", type=str, default=None, help="Load model weights only for fresh fine-tuning")
+    parser.add_argument("--init_mirnet", type=str, default=None, help="Load MIRNet backbone weights strictly into model.mirnet")
+    parser.add_argument("--freeze_mirnet", action="store_true", help="Freeze model.mirnet parameters during training")
     parser.add_argument("--max_steps", type=int, default=None)
     parser.add_argument("--grad_accum", type=int, default=1)
     parser.add_argument("--cache_ram", action="store_true", help="Preload dataset images in RAM")
@@ -244,8 +342,10 @@ def parse_args():
 
 def main():
     args = parse_args()
-    set_seed(args.seed)
+    set_seed(args.seed, cudnn_benchmark=args.cudnn_benchmark)
     device = resolve_device(args.device)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
 
     os.makedirs(args.output_dir, exist_ok=True)
     ckpt_dir = os.path.join(args.output_dir, "checkpoints")
@@ -254,10 +354,18 @@ def main():
     os.makedirs(log_dir, exist_ok=True)
 
     train_ds = PairedRandomPatchDataset(
-        args.train_low, args.train_high, patch_size=args.patch_size, augment=True, cache_ram=args.cache_ram
+        args.train_low,
+        args.train_high,
+        patch_size=args.patch_size,
+        augment=True,
+        rot90=args.rot90,
+        cache_ram=args.cache_ram,
     )
-    val_ds = LoLDataset(
-        args.val_low, args.val_high, img_size=args.val_size, mode=args.val_mode, cache_ram=args.cache_ram
+    has_val = args.val_low.lower() != "none" and args.val_high.lower() != "none"
+    val_ds = (
+        LoLDataset(args.val_low, args.val_high, img_size=args.val_size, mode=args.val_mode, cache_ram=args.cache_ram)
+        if has_val
+        else None
     )
 
     train_loader = DataLoader(
@@ -267,18 +375,34 @@ def main():
         num_workers=args.num_workers,
         pin_memory=(device.type == "cuda"),
     )
-    val_loader = DataLoader(
-        val_ds,
-        batch_size=args.val_batch_size,
-        shuffle=False,
-        num_workers=args.num_workers,
-        pin_memory=(device.type == "cuda"),
+    val_loader = (
+        DataLoader(
+            val_ds,
+            batch_size=args.val_batch_size,
+            shuffle=False,
+            num_workers=args.num_workers,
+            pin_memory=(device.type == "cuda"),
+        )
+        if val_ds is not None
+        else None
     )
 
     model = build_ablation_model(args.config).to(device)
+    if args.channels_last:
+        model = model.to(memory_format=torch.channels_last)
+    if args.grad_checkpoint:
+        model.grad_checkpoint = True
     total_params = sum(p.numel() for p in model.parameters())
     print(f"Config {args.config}: {CONFIG_DESCRIPTIONS[args.config]}")
-    print(f"Device: {device} | Parameters: {total_params:,}")
+    print(
+        f"Device: {device} | Parameters: {total_params:,} | "
+        f"grad_ckpt={args.grad_checkpoint} | channels_last={args.channels_last} | ema={args.ema_decay}"
+    )
+    if val_loader is not None:
+        print(
+            f"Validation schedule: every {args.val_every} epochs, plus every epoch for last "
+            f"{args.val_last_n} epochs (best-ckpt & early-stopping on validated epochs only)."
+        )
 
     criterion = HybridEnhancementLoss(
         l1_weight=args.l1_weight,
@@ -286,19 +410,55 @@ def main():
         color_weight=args.color_weight,
         smooth_weight=args.smooth_weight,
         perceptual_weight=args.perceptual_weight,
+        use_charbonnier=args.use_charbonnier,
+        fft_weight=args.fft_weight,
+        brightness_weight=args.brightness_weight,
     ).to(device)
 
+    if args.init_mirnet and os.path.isfile(args.init_mirnet) and hasattr(model, "mirnet"):
+        m_sd = torch.load(args.init_mirnet, map_location=device, weights_only=False)
+        if isinstance(m_sd, dict) and "model_state_dict" in m_sd:
+            m_sd = m_sd["model_state_dict"]
+        model.mirnet.load_state_dict(m_sd, strict=True)
+        print(f"Strictly loaded pretrained MIRNet weights into model.mirnet from {args.init_mirnet}")
+
+    if args.freeze_mirnet and hasattr(model, "mirnet"):
+        for p in model.mirnet.parameters():
+            p.requires_grad = False
+        trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+        print(f"Froze model.mirnet | Trainable wrapper parameters: {trainable:,}")
+
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=args.lr, weight_decay=args.weight_decay
+        [p for p in model.parameters() if p.requires_grad],
+        lr=args.lr,
+        weight_decay=args.weight_decay,
     )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, T_max=max(1, args.epochs), eta_min=args.min_lr
-    )
+    if args.warmup_epochs > 0 and args.epochs > args.warmup_epochs:
+        warmup = torch.optim.lr_scheduler.LinearLR(
+            optimizer, start_factor=0.1, end_factor=1.0, total_iters=args.warmup_epochs
+        )
+        cosine = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max(1, args.epochs - args.warmup_epochs), eta_min=args.min_lr
+        )
+        scheduler = torch.optim.lr_scheduler.SequentialLR(
+            optimizer, schedulers=[warmup, cosine], milestones=[args.warmup_epochs]
+        )
+    else:
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max(1, args.epochs), eta_min=args.min_lr
+        )
     scaler = torch.amp.GradScaler("cuda") if (args.amp and device.type == "cuda") else None
+    ema = ModelEMA(model, decay=args.ema_decay) if args.ema_decay > 0.0 else None
 
     start_epoch = 0
     best_psnr = -1.0
+    best_ema_psnr = -1.0
+    no_improve = 0
     history = []
+
+    latest_auto = os.path.join(ckpt_dir, "latest_checkpoint.pth")
+    if args.auto_resume and not args.resume and os.path.isfile(latest_auto):
+        args.resume = latest_auto
 
     if args.resume and os.path.isfile(args.resume):
         ckpt = torch.load(args.resume, map_location=device, weights_only=False)
@@ -307,15 +467,26 @@ def main():
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])
         if scaler is not None and ckpt.get("scaler_state_dict") is not None:
             scaler.load_state_dict(ckpt["scaler_state_dict"])
+        if ema is not None and ckpt.get("ema_state_dict") is not None:
+            ema.load_state_dict(ckpt["ema_state_dict"], device)
         start_epoch = int(ckpt["epoch"]) + 1
         best_psnr = float(ckpt.get("best_psnr", -1.0))
+        best_ema_psnr = float(ckpt.get("best_ema_psnr", -1.0))
         history = list(ckpt.get("history", []))
-        print(f"Resumed from {args.resume} at epoch {start_epoch} (best_psnr={best_psnr:.4f})")
+        print(
+            f"Resumed from {args.resume} at epoch {start_epoch} "
+            f"(best_psnr={best_psnr:.4f}, best_ema_psnr={best_ema_psnr:.4f})"
+        )
     elif args.init_weights and os.path.isfile(args.init_weights):
         ckpt = torch.load(args.init_weights, map_location=device, weights_only=False)
         state = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
         model.load_state_dict(state)
+        if ema is not None:
+            ema = ModelEMA(model, decay=args.ema_decay)
         print(f"Initialized model weights from {args.init_weights} for fresh fine-tuning")
+
+    if args.init_mirnet and ema is not None and not (args.resume and os.path.isfile(args.resume)):
+        ema = ModelEMA(model, decay=args.ema_decay)
 
     writer = SummaryWriter(log_dir)
 
@@ -330,51 +501,118 @@ def main():
             scaler=scaler,
             max_steps=args.max_steps,
             grad_accum=args.grad_accum,
+            ema=ema,
+            channels_last=args.channels_last,
         )
         if device.type == "cuda":
             torch.cuda.empty_cache()
-        va = validate_epoch(
-            val_loader,
-            model,
-            criterion,
-            device,
-            max_steps=args.max_steps,
-            use_amp=(args.amp and device.type == "cuda"),
+
+        epoch_1based = epoch + 1
+        do_val = val_loader is not None and (
+            (epoch_1based % max(1, args.val_every) == 0)
+            or (epoch_1based > max(0, args.epochs - args.val_last_n))
         )
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
+        if do_val:
+            va = validate_epoch(
+                val_loader,
+                model,
+                criterion,
+                device,
+                max_steps=args.max_steps,
+                use_amp=(args.amp and device.type == "cuda"),
+                channels_last=args.channels_last,
+            )
+            if ema is not None:
+                ema.apply_to(model)
+                va_ema = validate_epoch(
+                    val_loader,
+                    model,
+                    criterion,
+                    device,
+                    max_steps=args.max_steps,
+                    use_amp=(args.amp and device.type == "cuda"),
+                    channels_last=args.channels_last,
+                )
+                ema.restore(model)
+            else:
+                va_ema = None
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+        else:
+            va = None
+            va_ema = None
+
         scheduler.step()
         elapsed = time.perf_counter() - t0
         cur_lr = float(optimizer.param_groups[0]["lr"])
+        gpu_temp_c, gpu_clock_mhz = get_gpu_telemetry() if device.type == "cuda" else (-1.0, -1.0)
 
+        va_fields = (
+            {f"val_{k}": v for k, v in va.items()}
+            if va is not None
+            else {
+                "val_total": float("nan"), "val_l1": float("nan"), "val_ssim_loss": float("nan"),
+                "val_color": float("nan"), "val_smooth": float("nan"), "val_perceptual": float("nan"),
+                "val_fft": float("nan"), "val_brightness": float("nan"), "val_psnr": float("nan"),
+                "val_ssim": float("nan"), "val_bright_err": float("nan"), "val_abs_bright_err": float("nan"),
+            }
+        )
+        ema_fields = (
+            {
+                "ema_val_psnr": va_ema["psnr"] if va_ema is not None else float("nan"),
+                "ema_val_ssim": va_ema["ssim"] if va_ema is not None else float("nan"),
+                "ema_val_bright_err": va_ema["bright_err"] if va_ema is not None else float("nan"),
+                "ema_val_abs_bright_err": va_ema["abs_bright_err"] if va_ema is not None else float("nan"),
+            }
+            if ema is not None
+            else {}
+        )
         row = {
-            "epoch": epoch + 1,
+            "epoch": epoch_1based,
             "lr": cur_lr,
             "epoch_time_s": elapsed,
+            "gpu_temp_c": gpu_temp_c,
+            "gpu_clock_mhz": gpu_clock_mhz,
+            "validated": bool(do_val),
             **{f"train_{k}": v for k, v in tr.items()},
-            **{f"val_{k}": v for k, v in va.items()},
+            **va_fields,
+            **ema_fields,
         }
         history.append(row)
 
-        writer.add_scalar("Loss/train", tr["total"], epoch + 1)
-        writer.add_scalar("Loss/val", va["total"], epoch + 1)
-        writer.add_scalar("Metrics/train_psnr", tr["psnr"], epoch + 1)
-        writer.add_scalar("Metrics/val_psnr", va["psnr"], epoch + 1)
-        writer.add_scalar("Metrics/val_ssim", va["ssim"], epoch + 1)
-        writer.add_scalar("LR", cur_lr, epoch + 1)
+        writer.add_scalar("Loss/train", tr["total"], epoch_1based)
+        writer.add_scalar("Metrics/train_psnr", tr["psnr"], epoch_1based)
+        writer.add_scalar("LR", cur_lr, epoch_1based)
+        if va is not None:
+            writer.add_scalar("Loss/val", va["total"], epoch_1based)
+            writer.add_scalar("Metrics/val_psnr", va["psnr"], epoch_1based)
+            writer.add_scalar("Metrics/val_ssim", va["ssim"], epoch_1based)
+        if va_ema is not None:
+            writer.add_scalar("Metrics/ema_val_psnr", va_ema["psnr"], epoch_1based)
+            writer.add_scalar("Metrics/ema_val_ssim", va_ema["ssim"], epoch_1based)
 
+        peak_mb = torch.cuda.max_memory_allocated(device) / (1024 ** 2) if device.type == "cuda" else 0.0
+        if va is not None:
+            ema_msg = f" | EMA Val PSNR: {va_ema['psnr']:.2f} dB" if va_ema is not None else ""
+            val_msg = f"Val PSNR: {va['psnr']:.2f} dB, SSIM: {va['ssim']:.4f}, bErr: {va['bright_err']:+.4f}{ema_msg}"
+        else:
+            val_msg = "Val: skipped"
         print(
-            f"[Epoch {epoch + 1}/{args.epochs}] "
+            f"[Epoch {epoch_1based}/{args.epochs}] "
             f"Train Loss: {tr['total']:.4f}, PSNR: {tr['psnr']:.2f} dB | "
-            f"Val Loss: {va['total']:.4f}, PSNR: {va['psnr']:.2f} dB, SSIM: {va['ssim']:.4f} "
-            f"({elapsed:.1f}s)"
+            f"{val_msg} ({elapsed:.1f}s, {peak_mb:.0f}MB, {gpu_temp_c:.0f}C/{gpu_clock_mhz:.0f}MHz)",
+            flush=True,
         )
 
+        cur_val_psnr = va["psnr"] if va is not None else best_psnr
+        cur_ema_psnr = va_ema["psnr"] if va_ema is not None else best_ema_psnr
         state = {
             "config": args.config,
             "epoch": epoch,
-            "best_psnr": max(best_psnr, va["psnr"]),
+            "best_psnr": max(best_psnr, cur_val_psnr),
+            "best_ema_psnr": max(best_ema_psnr, cur_ema_psnr) if ema is not None else -1.0,
             "model_state_dict": model.state_dict(),
+            "ema_state_dict": ema.state_dict() if ema is not None else None,
             "optimizer_state_dict": optimizer.state_dict(),
             "scheduler_state_dict": scheduler.state_dict(),
             "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
@@ -383,24 +621,44 @@ def main():
         }
         torch.save(state, os.path.join(ckpt_dir, "latest_checkpoint.pth"))
 
-        if va["psnr"] > best_psnr:
+        if do_val and va["psnr"] > best_psnr:
             best_psnr = va["psnr"]
+            no_improve = 0
             state["best_psnr"] = best_psnr
             torch.save(state, os.path.join(ckpt_dir, "best_model.pth"))
+        elif do_val:
+            no_improve += 1
+
+        if do_val and va_ema is not None and va_ema["psnr"] > best_ema_psnr:
+            best_ema_psnr = va_ema["psnr"]
+            state["best_ema_psnr"] = best_ema_psnr
+            torch.save(state, os.path.join(ckpt_dir, "best_ema_model.pth"))
 
         history_df = pd.DataFrame(history)
         history_df.to_csv(os.path.join(args.output_dir, "training_history.csv"), index=False)
+
+        if args.early_stop_patience > 0 and do_val and no_improve >= args.early_stop_patience:
+            print(f"Early stopping triggered after {no_improve} validated epochs without val PSNR improvement.")
+            break
+
+    if val_loader is None and history:
+        torch.save(state, os.path.join(ckpt_dir, "best_model.pth"))
 
     writer.close()
     history_df = pd.DataFrame(history)
     save_training_curves(history_df, os.path.join(args.output_dir, "loss_psnr_curves.png"))
 
+    peak_mb = torch.cuda.max_memory_allocated(device) / (1024 ** 2) if device.type == "cuda" else 0.0
     summary = {
         "config": args.config,
         "description": CONFIG_DESCRIPTIONS[args.config],
         "total_params": int(total_params),
         "device": str(device),
+        "git_commit": get_git_commit(),
+        "peak_vram_mb": round(peak_mb, 1),
+        "mean_epoch_time_s": round(float(history_df["epoch_time_s"].mean()), 2) if not history_df.empty else 0.0,
         "best_val_psnr": float(best_psnr),
+        "best_ema_val_psnr": float(best_ema_psnr),
         "final_epoch": int(history[-1]["epoch"]) if history else 0,
         "seed": args.seed,
     }

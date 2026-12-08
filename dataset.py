@@ -92,6 +92,7 @@ class PairedRandomPatchDataset(dataset.Dataset):
         target_root,
         patch_size=128,
         augment=True,
+        rot90=False,
         cache_ram=False,
     ):
         super().__init__()
@@ -103,6 +104,7 @@ class PairedRandomPatchDataset(dataset.Dataset):
             )
         self.patch_size = patch_size
         self.augment = augment
+        self.rot90 = rot90
         self.to_tensor = T.ToTensor()
         self._cache = None
         if cache_ram:
@@ -147,5 +149,16 @@ class PairedRandomPatchDataset(dataset.Dataset):
             if random.random() < 0.5:
                 low = low.transpose(Image.FLIP_TOP_BOTTOM)
                 high = high.transpose(Image.FLIP_TOP_BOTTOM)
+            if self.rot90:
+                k = random.randint(0, 3)
+                if k == 1:
+                    low = low.transpose(Image.ROTATE_90)
+                    high = high.transpose(Image.ROTATE_90)
+                elif k == 2:
+                    low = low.transpose(Image.ROTATE_180)
+                    high = high.transpose(Image.ROTATE_180)
+                elif k == 3:
+                    low = low.transpose(Image.ROTATE_270)
+                    high = high.transpose(Image.ROTATE_270)
 
         return self.to_tensor(low), self.to_tensor(high)

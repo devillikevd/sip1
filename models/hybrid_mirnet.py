@@ -16,6 +16,7 @@ import io
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint as grad_ckpt
 
 from model import MIRNet
 from models.adaptive_fusion import (
@@ -47,14 +48,21 @@ def _unpad(x: torch.Tensor, pads: tuple[int, int]) -> torch.Tensor:
 
 
 def _run_mirnet_features(
-    mirnet: MIRNet, x: torch.Tensor, silence_prints: bool = True
+    mirnet: MIRNet,
+    x: torch.Tensor,
+    silence_prints: bool = True,
+    use_checkpoint: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Run unmodified MIRNet, returning both final image and pre-final-conv features."""
     x_pad, pads = _pad_to_multiple(x, multiple=4)
     ctx = contextlib.redirect_stdout(io.StringIO()) if silence_prints else contextlib.nullcontext()
     with ctx:
         feat = mirnet.first_conv(x_pad)
-        feat = mirnet.mir_blocks(feat)
+        if use_checkpoint and mirnet.training and torch.is_grad_enabled():
+            for rrg in mirnet.mir_blocks:
+                feat = grad_ckpt(rrg, feat, use_reentrant=False)
+        else:
+            feat = mirnet.mir_blocks(feat)
         out_pad = mirnet.final_conv(feat) + x_pad
     feat_unpad = _unpad(feat, pads)
     out_unpad = _unpad(out_pad, pads)
@@ -106,7 +114,10 @@ class BaselineMIRNetNet(nn.Module):
     def forward(self, x: torch.Tensor, return_dict: bool = False):
         x_clamped = torch.clamp(x, 0.0, 1.0)
         mir_out, mir_feat = _run_mirnet_features(
-            self.mirnet, x_clamped, silence_prints=self.silence_prints
+            self.mirnet,
+            x_clamped,
+            silence_prints=self.silence_prints,
+            use_checkpoint=getattr(self, "grad_checkpoint", False),
         )
         enhanced = torch.clamp(mir_out, 0.0, 1.0)
         if not return_dict:
@@ -139,7 +150,10 @@ class SequentialMIRNetIllumNet(nn.Module):
         x_clamped = torch.clamp(x, 0.0, 1.0)
         illum_out = self.illumination(x_clamped, return_dict=True)
         mir_out, mir_feat = _run_mirnet_features(
-            self.mirnet, illum_out["enhanced"], silence_prints=self.silence_prints
+            self.mirnet,
+            illum_out["enhanced"],
+            silence_prints=self.silence_prints,
+            use_checkpoint=getattr(self, "grad_checkpoint", False),
         )
         enhanced = torch.clamp(mir_out, 0.0, 1.0)
         if not return_dict:
@@ -220,7 +234,10 @@ class HybridMIRNet(nn.Module):
 
         # 2. MIRNet restoration on illumination-enhanced image
         mir_out, mir_features = _run_mirnet_features(
-            self.mirnet, illum_enhanced, silence_prints=self.silence_prints
+            self.mirnet,
+            illum_enhanced,
+            silence_prints=self.silence_prints,
+            use_checkpoint=getattr(self, "grad_checkpoint", False),
         )
 
         # 3. Adaptive fusion of original input, MIRNet features, and illumination features
@@ -289,7 +306,10 @@ class NoCurveHybridNet(nn.Module):
     def forward(self, x: torch.Tensor, return_dict: bool = False):
         x_clamped = torch.clamp(x, 0.0, 1.0)
         mir_out, mir_features = _run_mirnet_features(
-            self.mirnet, x_clamped, silence_prints=self.silence_prints
+            self.mirnet,
+            x_clamped,
+            silence_prints=self.silence_prints,
+            use_checkpoint=getattr(self, "grad_checkpoint", False),
         )
         fused_features, fusion_weights = self.fusion(
             x_clamped, mir_features, return_weights=True

@@ -101,14 +101,59 @@ class VGGPerceptualLoss(nn.Module):
         return sum(F.l1_loss(pf, tf) for pf, tf in zip(p_feats, t_feats)) / len(p_feats)
 
 
+class CharbonnierLoss(nn.Module):
+    """Differentiable L1-like Charbonnier loss: sqrt((x - y)^2 + eps^2)."""
+
+    def __init__(self, eps: float = 1e-3):
+        super().__init__()
+        self.eps_sq = eps * eps
+
+    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        diff = pred - target
+        return torch.sqrt(diff * diff + self.eps_sq).mean()
+
+
+class FFTL1Loss(nn.Module):
+    """Frequency-domain L1 loss on 2D real FFT spectrum."""
+
+    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        pred_f = torch.fft.rfft2(pred.float(), norm="ortho")
+        targ_f = torch.fft.rfft2(target.float(), norm="ortho")
+        return F.l1_loss(torch.abs(pred_f), torch.abs(targ_f))
+
+
+class BrightnessLowFreqLoss(nn.Module):
+    """Targets global exposure/brightness error via per-image mean-luminance L1
+    plus downsampled low-frequency spatial L1."""
+
+    def __init__(self, pool_size: int = 16):
+        super().__init__()
+        self.pool_size = pool_size
+
+    @staticmethod
+    def _luminance(x: torch.Tensor) -> torch.Tensor:
+        return 0.299 * x[:, 0:1] + 0.587 * x[:, 1:2] + 0.114 * x[:, 2:3]
+
+    def forward(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        lum_p = self._luminance(pred)
+        lum_t = self._luminance(target)
+        mean_err = F.l1_loss(lum_p.mean(dim=(2, 3)), lum_t.mean(dim=(2, 3)))
+        lf_p = F.adaptive_avg_pool2d(pred, (self.pool_size, self.pool_size))
+        lf_t = F.adaptive_avg_pool2d(target, (self.pool_size, self.pool_size))
+        lf_err = F.l1_loss(lf_p, lf_t)
+        return mean_err + lf_err
+
+
 class HybridEnhancementLoss(nn.Module):
     """Weighted multi-term objective for Hybrid MIRNet + Illumination Curve Fusion:
 
-        L_total = w_l1 * L1
+        L_total = w_l1 * (Charbonnier or L1)
                 + w_ssim * (1 - SSIM)
                 + w_color * L_color
                 + w_smooth * L_smooth
                 + w_perc * L_perceptual
+                + w_fft * L_fft
+                + w_bright * L_brightness
     """
 
     def __init__(
@@ -118,6 +163,9 @@ class HybridEnhancementLoss(nn.Module):
         color_weight: float = 0.10,
         smooth_weight: float = 0.05,
         perceptual_weight: float = 0.0,
+        use_charbonnier: bool = False,
+        fft_weight: float = 0.0,
+        brightness_weight: float = 0.0,
     ):
         super().__init__()
         self.l1_weight = l1_weight
@@ -125,9 +173,14 @@ class HybridEnhancementLoss(nn.Module):
         self.color_weight = color_weight
         self.smooth_weight = smooth_weight
         self.perceptual_weight = perceptual_weight
+        self.use_charbonnier = use_charbonnier
+        self.fft_weight = fft_weight
+        self.brightness_weight = brightness_weight
 
-        self.l1 = nn.L1Loss()
+        self.l1 = CharbonnierLoss() if use_charbonnier else nn.L1Loss()
         self.ssim = SSIMLoss()
+        self.fft = FFTL1Loss() if fft_weight > 0.0 else None
+        self.brightness = BrightnessLowFreqLoss() if brightness_weight > 0.0 else None
         self.perceptual = None
         if perceptual_weight > 0.0:
             try:
@@ -172,12 +225,21 @@ class HybridEnhancementLoss(nn.Module):
         else:
             l_perc = pred.new_zeros(())
 
+        l_fft = self.fft(pred, target) if (self.fft is not None and self.fft_weight > 0.0) else pred.new_zeros(())
+        l_bright = (
+            self.brightness(pred, target)
+            if (self.brightness is not None and self.brightness_weight > 0.0)
+            else pred.new_zeros(())
+        )
+
         total = (
             self.l1_weight * l_l1
             + self.ssim_weight * l_ssim
             + self.color_weight * l_color
             + self.smooth_weight * l_smooth
             + self.perceptual_weight * l_perc
+            + self.fft_weight * l_fft
+            + self.brightness_weight * l_bright
         )
 
         breakdown = {
@@ -187,6 +249,8 @@ class HybridEnhancementLoss(nn.Module):
             "color": float(l_color.item()),
             "smooth": float(l_smooth.item()),
             "perceptual": float(l_perc.item()),
+            "fft": float(l_fft.item()),
+            "brightness": float(l_bright.item()),
         }
         return total, breakdown
 
