@@ -128,6 +128,9 @@ def train_one_epoch(
     grad_accum: int = 1,
     ema: ModelEMA | None = None,
     channels_last: bool = False,
+    teacher: torch.nn.Module | None = None,
+    distill_weight: float = 0.0,
+    feat_distill_weight: float = 0.0,
 ) -> dict[str, float]:
     model.train()
     running = {
@@ -139,6 +142,10 @@ def train_one_epoch(
         "perceptual": 0.0,
         "fft": 0.0,
         "brightness": 0.0,
+        "illum_sup": 0.0,
+        "illum_aux": 0.0,
+        "gate_reg": 0.0,
+        "distill": 0.0,
         "psnr": 0.0,
         "ssim": 0.0,
     }
@@ -156,12 +163,31 @@ def train_one_epoch(
 
         with torch.amp.autocast("cuda", enabled=use_amp):
             outputs = model(low, return_dict=True)
+            t_out = None
+            if teacher is not None and (distill_weight > 0.0 or feat_distill_weight > 0.0):
+                with torch.no_grad():
+                    t_out = teacher(low, return_dict=True)
         with torch.amp.autocast("cuda", enabled=False):
             outputs_fp32 = {
                 k: (v.float() if torch.is_tensor(v) else v)
                 for k, v in outputs.items()
             }
             loss, terms = criterion(outputs_fp32, high.float(), low.float())
+            l_distill = loss.new_zeros(())
+            if t_out is not None:
+                if distill_weight > 0.0:
+                    l_distill = l_distill + distill_weight * torch.nn.functional.l1_loss(
+                        outputs_fp32["enhanced"], t_out["enhanced"].detach().float()
+                    )
+                if feat_distill_weight > 0.0 and "fused_features" in outputs_fp32 and "fused_features" in t_out:
+                    fs = outputs_fp32["fused_features"]
+                    ft = t_out["fused_features"].detach().float()
+                    s_stat = torch.cat([fs.mean(dim=1, keepdim=True), fs.std(dim=1, keepdim=True)], dim=1)
+                    t_stat = torch.cat([ft.mean(dim=1, keepdim=True), ft.std(dim=1, keepdim=True)], dim=1)
+                    l_distill = l_distill + feat_distill_weight * torch.nn.functional.l1_loss(s_stat, t_stat)
+                loss = loss + l_distill
+            terms["distill"] = float(l_distill.item())
+            terms["total"] = float(loss.item())
             loss_scaled = loss / grad_accum
 
         if use_amp:
@@ -216,6 +242,9 @@ def validate_epoch(
         "perceptual": 0.0,
         "fft": 0.0,
         "brightness": 0.0,
+        "illum_sup": 0.0,
+        "illum_aux": 0.0,
+        "gate_reg": 0.0,
         "psnr": 0.0,
         "ssim": 0.0,
         "bright_err": 0.0,
@@ -293,7 +322,12 @@ def parse_args():
     parser = argparse.ArgumentParser(
         description="Train Hybrid MIRNet + Illumination Curve Fusion (Configs A-G)"
     )
-    parser.add_argument("--config", type=str, default="D", choices=["A", "B", "C", "D", "E", "F", "G"])
+    parser.add_argument(
+        "--config",
+        type=str,
+        default="D",
+        choices=["A", "B", "C", "D", "E", "F", "G", "L_MIR", "L_RST"],
+    )
     parser.add_argument("--train_low", type=str, default="data/LOL/our485/low")
     parser.add_argument("--train_high", type=str, default="data/LOL/our485/high")
     parser.add_argument("--val_low", type=str, default="data/LOL/eval15/low")
@@ -316,6 +350,12 @@ def parse_args():
     parser.add_argument("--use_charbonnier", action="store_true")
     parser.add_argument("--fft_weight", type=float, default=0.0)
     parser.add_argument("--brightness_weight", type=float, default=0.0)
+    parser.add_argument("--illum_sup_weight", type=float, default=0.0)
+    parser.add_argument("--illum_aux_weight", type=float, default=0.0)
+    parser.add_argument("--gate_reg_weight", type=float, default=0.0)
+    parser.add_argument("--use_illum_attn", action="store_true")
+    parser.add_argument("--use_snr_prior", action="store_true")
+    parser.add_argument("--color_space", type=str, default="srgb", choices=["srgb", "ycbcr", "hvi"])
     parser.add_argument("--ema_decay", type=float, default=0.0, help="EMA decay (e.g. 0.999); 0 disables EMA")
     parser.add_argument("--warmup_epochs", type=int, default=0)
     parser.add_argument("--early_stop_patience", type=int, default=0, help="0 disables early stopping")
@@ -334,6 +374,12 @@ def parse_args():
     parser.add_argument("--init_weights", type=str, default=None, help="Load model weights only for fresh fine-tuning")
     parser.add_argument("--init_mirnet", type=str, default=None, help="Load MIRNet backbone weights strictly into model.mirnet")
     parser.add_argument("--freeze_mirnet", action="store_true", help="Freeze model.mirnet parameters during training")
+    parser.add_argument("--teacher_cfg", type=str, default=None)
+    parser.add_argument("--teacher_ckpt", type=str, default=None)
+    parser.add_argument("--teacher_use_p2", action="store_true")
+    parser.add_argument("--teacher_color_space", type=str, default="srgb")
+    parser.add_argument("--distill_weight", type=float, default=0.0)
+    parser.add_argument("--feat_distill_weight", type=float, default=0.0)
     parser.add_argument("--max_steps", type=int, default=None)
     parser.add_argument("--grad_accum", type=int, default=1)
     parser.add_argument("--cache_ram", action="store_true", help="Preload dataset images in RAM")
@@ -387,7 +433,14 @@ def main():
         else None
     )
 
-    model = build_ablation_model(args.config).to(device)
+    model_kwargs = {}
+    if args.config in ("D", "F", "G", "L_MIR", "L_RST"):
+        model_kwargs = {
+            "use_illum_attn": args.use_illum_attn,
+            "use_snr_prior": args.use_snr_prior,
+            "color_space": args.color_space,
+        }
+    model = build_ablation_model(args.config, **model_kwargs).to(device)
     if args.channels_last:
         model = model.to(memory_format=torch.channels_last)
     if args.grad_checkpoint:
@@ -413,6 +466,9 @@ def main():
         use_charbonnier=args.use_charbonnier,
         fft_weight=args.fft_weight,
         brightness_weight=args.brightness_weight,
+        illum_sup_weight=args.illum_sup_weight,
+        illum_aux_weight=args.illum_aux_weight,
+        gate_reg_weight=args.gate_reg_weight,
     ).to(device)
 
     if args.init_mirnet and os.path.isfile(args.init_mirnet) and hasattr(model, "mirnet"):
@@ -488,6 +544,21 @@ def main():
     if args.init_mirnet and ema is not None and not (args.resume and os.path.isfile(args.resume)):
         ema = ModelEMA(model, decay=args.ema_decay)
 
+    teacher = None
+    if args.teacher_cfg and args.teacher_ckpt and os.path.isfile(args.teacher_ckpt):
+        t_kwargs = {}
+        if args.teacher_use_p2:
+            t_kwargs = {"use_illum_attn": True, "use_snr_prior": True, "color_space": args.teacher_color_space}
+        teacher = build_ablation_model(args.teacher_cfg, **t_kwargs).to(device).eval()
+        t_ck = torch.load(args.teacher_ckpt, map_location=device, weights_only=False)
+        t_sd = t_ck["model_state_dict"] if isinstance(t_ck, dict) and "model_state_dict" in t_ck else t_ck
+        teacher.load_state_dict(t_sd)
+        for p in teacher.parameters():
+            p.requires_grad = False
+        if args.channels_last:
+            teacher = teacher.to(memory_format=torch.channels_last)
+        print(f"Loaded distillation teacher {args.teacher_cfg} from {args.teacher_ckpt}")
+
     writer = SummaryWriter(log_dir)
 
     for epoch in range(start_epoch, args.epochs):
@@ -503,6 +574,9 @@ def main():
             grad_accum=args.grad_accum,
             ema=ema,
             channels_last=args.channels_last,
+            teacher=teacher,
+            distill_weight=args.distill_weight,
+            feat_distill_weight=args.feat_distill_weight,
         )
         if device.type == "cuda":
             torch.cuda.empty_cache()

@@ -23,8 +23,49 @@ from models.adaptive_fusion import (
     AdaptiveFeatureFusion,
     ConcatConvFusion,
     UniformAverageFusion,
+    compute_snr_map,
 )
 from models.illumination_curve import IlluminationCurveEstimator
+
+
+def _rgb_to_ycbcr(rgb: torch.Tensor) -> torch.Tensor:
+    r, g, b = rgb[:, 0:1], rgb[:, 1:2], rgb[:, 2:3]
+    y = 0.299 * r + 0.587 * g + 0.114 * b
+    cb = (b - y) * 0.564 + 0.5
+    cr = (r - y) * 0.713 + 0.5
+    return torch.cat([y, cb, cr], dim=1)
+
+
+def _ycbcr_to_rgb(ycbcr: torch.Tensor) -> torch.Tensor:
+    y, cb, cr = ycbcr[:, 0:1], ycbcr[:, 1:2] - 0.5, ycbcr[:, 2:3] - 0.5
+    r = y + 1.403 * cr
+    g = y - 0.344 * cb - 0.714 * cr
+    b = y + 1.773 * cb
+    return torch.cat([r, g, b], dim=1)
+
+
+def _rgb_to_hvi(rgb: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Simplified differentiable HVI-inspired polar chrominance + intensity space."""
+    max_c, _ = rgb.max(dim=1, keepdim=True)
+    min_c, _ = rgb.min(dim=1, keepdim=True)
+    delta = max_c - min_c
+    # Opponent color coordinates (H, V) scaled by saturation/intensity
+    r, g, b = rgb[:, 0:1], rgb[:, 1:2], rgb[:, 2:3]
+    h_coord = r - 0.5 * (g + b)
+    v_coord = 0.8660254 * (g - b)
+    intensity = max_c.clamp(min=eps)
+    return torch.cat([h_coord, v_coord, intensity], dim=1)
+
+
+def _hvi_to_rgb(hvi: torch.Tensor) -> torch.Tensor:
+    h_c, v_c, intensity = hvi[:, 0:1], hvi[:, 1:2], hvi[:, 2:3]
+    # Invert opponent axes (zero-mean chroma + intensity shift)
+    r_rel = (2.0 / 3.0) * h_c
+    g_rel = -(1.0 / 3.0) * h_c + (1.0 / 1.7320508) * v_c
+    b_rel = -(1.0 / 3.0) * h_c - (1.0 / 1.7320508) * v_c
+    rgb_rel = torch.cat([r_rel, g_rel, b_rel], dim=1)
+    max_rel, _ = rgb_rel.max(dim=1, keepdim=True)
+    return rgb_rel + (intensity - max_rel)
 
 
 def _pad_to_multiple(x: torch.Tensor, multiple: int = 4) -> tuple[torch.Tensor, tuple[int, int]]:
@@ -185,9 +226,15 @@ class HybridMIRNet(nn.Module):
         width: int = 2,
         bias: bool = False,
         silence_prints: bool = True,
+        use_illum_attn: bool = False,
+        use_snr_prior: bool = False,
+        color_space: str = "srgb",
     ):
         super().__init__()
         self.silence_prints = silence_prints
+        self.use_illum_attn = use_illum_attn
+        self.use_snr_prior = use_snr_prior
+        self.color_space = color_space.lower()
 
         # Stage 1: Deep Illumination Curve Estimation
         self.illumination = IlluminationCurveEstimator(
@@ -216,9 +263,11 @@ class HybridMIRNet(nn.Module):
             in_channels=in_channels,
             feature_channels=num_features,
             reduction=4,
+            use_illum_attn=use_illum_attn,
+            use_snr_prior=use_snr_prior,
         )
 
-        # Stage 4: Final RGB Residual Refinement
+        # Stage 4: Final RGB/YCbCr/HVI Residual Refinement
         self.refinement = FinalRefinementBlock(
             feature_channels=num_features,
             out_channels=out_channels,
@@ -231,6 +280,8 @@ class HybridMIRNet(nn.Module):
         illum_out = self.illumination(x_clamped, return_dict=True)
         illum_enhanced = illum_out["enhanced"]
         illum_features = illum_out["features"]
+        illum_map = illum_out["illumination_map"]
+        snr_map = compute_snr_map(x_clamped) if self.use_snr_prior else None
 
         # 2. MIRNet restoration on illumination-enhanced image
         mir_out, mir_features = _run_mirnet_features(
@@ -242,12 +293,24 @@ class HybridMIRNet(nn.Module):
 
         # 3. Adaptive fusion of original input, MIRNet features, and illumination features
         fused_features, fusion_weights = self.fusion(
-            x_clamped, mir_features, illum_features, return_weights=True
+            x_clamped,
+            mir_features,
+            illum_features,
+            return_weights=True,
+            illumination_map=illum_map if self.use_illum_attn else None,
+            snr_map=snr_map,
         )
 
-        # 4. Final refinement over restored output
+        # 4. Final refinement over restored output (sRGB, YCbCr, or HVI)
         refined_residual = self.refinement(fused_features)
-        enhanced = torch.clamp(mir_out + refined_residual, 0.0, 1.0)
+        if self.color_space == "ycbcr":
+            base_cs = _rgb_to_ycbcr(torch.clamp(mir_out, 0.0, 1.0).float())
+            enhanced = torch.clamp(_ycbcr_to_rgb(base_cs + refined_residual.float()), 0.0, 1.0).to(mir_out.dtype)
+        elif self.color_space == "hvi":
+            base_cs = _rgb_to_hvi(torch.clamp(mir_out, 0.0, 1.0).float())
+            enhanced = torch.clamp(_hvi_to_rgb(base_cs + refined_residual.float()), 0.0, 1.0).to(mir_out.dtype)
+        else:
+            enhanced = torch.clamp(mir_out + refined_residual, 0.0, 1.0)
 
         if not return_dict:
             return enhanced
@@ -256,10 +319,11 @@ class HybridMIRNet(nn.Module):
             "enhanced": enhanced,
             "illum_enhanced": illum_enhanced,
             "mirnet_output": torch.clamp(mir_out, 0.0, 1.0),
-            "illumination_map": illum_out["illumination_map"],
+            "illumination_map": illum_map,
             "curve_maps": illum_out["curve_maps"],
             "fusion_weights": fusion_weights,
             "fused_features": fused_features,
+            "snr_map": snr_map,
         }
 
 
@@ -356,12 +420,16 @@ CONFIG_DESCRIPTIONS = {
     "E": "Identity Stage-1 (No Curve) + MIRNet + 2-Branch AFF + Stage-4 Head",
     "F": "Curve + MIRNet + Uniform 1/3 Averaging Fusion + Stage-4 Head",
     "G": "Curve + MIRNet + Concat+1x1 Conv Fusion + Stage-4 Head",
+    "L_MIR": "Lightweight HybridMIRNet (~5.48M params) with Phase 2 Illumination + SNR + AFF",
+    "L_RST": "Lightweight HybridRestormer (~2.89M params, MDTA+GDFN) with Phase 2 Illumination + SNR + AFF",
 }
 
 
 def build_ablation_model(config: str = "D", **kwargs) -> nn.Module:
-    """Instantiate one of the ablation configurations A through G."""
+    """Instantiate one of the ablation/lightweight configurations A-G, L_MIR, L_RST."""
     cfg = config.strip().upper()
+    from models.light_hybrid import HybridRestormer, LightHybridMIRNet
+
     builders = {
         "A": IlluminationOnlyNet,
         "B": BaselineMIRNetNet,
@@ -370,6 +438,8 @@ def build_ablation_model(config: str = "D", **kwargs) -> nn.Module:
         "E": NoCurveHybridNet,
         "F": UniformFusionHybridNet,
         "G": ConcatFusionHybridNet,
+        "L_MIR": LightHybridMIRNet,
+        "L_RST": HybridRestormer,
     }
     if cfg not in builders:
         raise ValueError(

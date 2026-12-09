@@ -144,6 +144,37 @@ class BrightnessLowFreqLoss(nn.Module):
         return mean_err + lf_err
 
 
+def illumination_supervision_loss(
+    illumination_map: torch.Tensor,
+    low_img: torch.Tensor,
+    target_img: torch.Tensor,
+    kernel_size: int = 9,
+) -> torch.Tensor:
+    """Supervise illumination map L with a Retinex-style smoothed ratio target:
+        L_target = clamp(blur(max_c(low)) / (blur(max_c(target)) + 0.05), 0.02, 1.0).
+    """
+    pad = kernel_size // 2
+    low_max = low_img.max(dim=1, keepdim=True)[0]
+    high_max = target_img.max(dim=1, keepdim=True)[0]
+    low_s = F.avg_pool2d(F.pad(low_max, (pad, pad, pad, pad), mode="reflect"), kernel_size, stride=1)
+    high_s = F.avg_pool2d(F.pad(high_max, (pad, pad, pad, pad), mode="reflect"), kernel_size, stride=1)
+    l_target = torch.clamp(low_s / (high_s + 0.05), 0.02, 1.0).detach()
+    return F.l1_loss(illumination_map, l_target)
+
+
+def gate_diversity_loss(spatial_weights: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+    """Negative Mutual Information -I(pixel; branch) = H(branch|pixel) - H(branch).
+
+    Encourages each pixel to specialize (low per-pixel entropy) while keeping
+    all K branches active on average across the image/batch (high mean entropy).
+    """
+    w = torch.clamp(spatial_weights, min=eps, max=1.0)
+    per_pixel_ent = -(w * torch.log(w)).sum(dim=1).mean()
+    mean_w = w.mean(dim=(0, 2, 3))
+    mean_ent = -(mean_w * torch.log(mean_w)).sum()
+    return per_pixel_ent - mean_ent
+
+
 class HybridEnhancementLoss(nn.Module):
     """Weighted multi-term objective for Hybrid MIRNet + Illumination Curve Fusion:
 
@@ -154,6 +185,9 @@ class HybridEnhancementLoss(nn.Module):
                 + w_perc * L_perceptual
                 + w_fft * L_fft
                 + w_bright * L_brightness
+                + w_isup * L_illum_sup
+                + w_iaux * L_illum_aux
+                + w_greg * L_gate_div
     """
 
     def __init__(
@@ -166,6 +200,9 @@ class HybridEnhancementLoss(nn.Module):
         use_charbonnier: bool = False,
         fft_weight: float = 0.0,
         brightness_weight: float = 0.0,
+        illum_sup_weight: float = 0.0,
+        illum_aux_weight: float = 0.0,
+        gate_reg_weight: float = 0.0,
     ):
         super().__init__()
         self.l1_weight = l1_weight
@@ -176,6 +213,9 @@ class HybridEnhancementLoss(nn.Module):
         self.use_charbonnier = use_charbonnier
         self.fft_weight = fft_weight
         self.brightness_weight = brightness_weight
+        self.illum_sup_weight = illum_sup_weight
+        self.illum_aux_weight = illum_aux_weight
+        self.gate_reg_weight = gate_reg_weight
 
         self.l1 = CharbonnierLoss() if use_charbonnier else nn.L1Loss()
         self.ssim = SSIMLoss()
@@ -202,10 +242,15 @@ class HybridEnhancementLoss(nn.Module):
             pred = outputs["enhanced"]
             illum_map = outputs.get("illumination_map")
             curve_maps = outputs.get("curve_maps")
+            illum_enhanced = outputs.get("illum_enhanced")
+            fusion_weights = outputs.get("fusion_weights") or {}
+            spatial_weights = fusion_weights.get("spatial_weights") if isinstance(fusion_weights, dict) else None
         else:
             pred = outputs
             illum_map = None
             curve_maps = None
+            illum_enhanced = None
+            spatial_weights = None
 
         l_l1 = self.l1(pred, target)
         l_ssim = self.ssim(pred, target)
@@ -232,6 +277,22 @@ class HybridEnhancementLoss(nn.Module):
             else pred.new_zeros(())
         )
 
+        l_isup = (
+            illumination_supervision_loss(illum_map, input_image, target)
+            if (illum_map is not None and self.illum_sup_weight > 0.0)
+            else pred.new_zeros(())
+        )
+        l_iaux = (
+            self.l1(illum_enhanced, target)
+            if (illum_enhanced is not None and self.illum_aux_weight > 0.0)
+            else pred.new_zeros(())
+        )
+        l_greg = (
+            gate_diversity_loss(spatial_weights)
+            if (spatial_weights is not None and self.gate_reg_weight > 0.0)
+            else pred.new_zeros(())
+        )
+
         total = (
             self.l1_weight * l_l1
             + self.ssim_weight * l_ssim
@@ -240,6 +301,9 @@ class HybridEnhancementLoss(nn.Module):
             + self.perceptual_weight * l_perc
             + self.fft_weight * l_fft
             + self.brightness_weight * l_bright
+            + self.illum_sup_weight * l_isup
+            + self.illum_aux_weight * l_iaux
+            + self.gate_reg_weight * l_greg
         )
 
         breakdown = {
@@ -251,6 +315,9 @@ class HybridEnhancementLoss(nn.Module):
             "perceptual": float(l_perc.item()),
             "fft": float(l_fft.item()),
             "brightness": float(l_bright.item()),
+            "illum_sup": float(l_isup.item()),
+            "illum_aux": float(l_iaux.item()),
+            "gate_reg": float(l_greg.item()),
         }
         return total, breakdown
 

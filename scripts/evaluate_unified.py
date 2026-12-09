@@ -127,9 +127,19 @@ def tta_forward(model: torch.nn.Module, x: torch.Tensor) -> torch.Tensor:
 def load_model_from_spec(
     cfg: str, ckpt_path: str, device: torch.device, use_ema: bool = False
 ) -> torch.nn.Module:
-    model = build_ablation_model(cfg).to(device).eval()
     full_path = ckpt_path if os.path.isabs(ckpt_path) else os.path.join(ROOT, ckpt_path)
     ckpt = torch.load(full_path, map_location=device, weights_only=False)
+    model_kwargs = {}
+    if isinstance(ckpt, dict) and isinstance(ckpt.get("args"), dict):
+        cargs = ckpt["args"]
+        if cfg.upper() in ("D", "F", "G", "L_MIR", "L_RST"):
+            if "use_illum_attn" in cargs:
+                model_kwargs["use_illum_attn"] = bool(cargs["use_illum_attn"])
+            if "use_snr_prior" in cargs:
+                model_kwargs["use_snr_prior"] = bool(cargs["use_snr_prior"])
+            if "color_space" in cargs:
+                model_kwargs["color_space"] = str(cargs["color_space"])
+    model = build_ablation_model(cfg, **model_kwargs).to(device).eval()
     if use_ema and isinstance(ckpt, dict) and ckpt.get("ema_state_dict") is not None:
         state = ckpt["ema_state_dict"]
     elif isinstance(ckpt, dict) and "model_state_dict" in ckpt:
