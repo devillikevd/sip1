@@ -72,36 +72,36 @@ s_aff = ParagraphStyle(
     alignment=TA_CENTER, textColor=MUTED_INK, spaceAfter=3,
 )
 s_abs = ParagraphStyle(
-    "Abs", fontName="Times-Roman", fontSize=8.7, leading=10.6,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=5.0,
+    "Abs", fontName="Times-Roman", fontSize=8.5, leading=10.1,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=4.0,
 )
 s_h1 = ParagraphStyle(
-    "H1", fontName="Times-Bold", fontSize=10.1, leading=12.1,
-    alignment=TA_CENTER, textColor=NAVY, spaceBefore=8.0, spaceAfter=4.0,
+    "H1", fontName="Times-Bold", fontSize=9.8, leading=11.4,
+    alignment=TA_CENTER, textColor=NAVY, spaceBefore=6.0, spaceAfter=3.0,
 )
 s_h2 = ParagraphStyle(
-    "H2", fontName="Times-BoldItalic", fontSize=9.35, leading=11.2,
-    alignment=TA_LEFT, textColor=DARK_INK, spaceBefore=6.0, spaceAfter=3.0,
+    "H2", fontName="Times-BoldItalic", fontSize=9.1, leading=10.6,
+    alignment=TA_LEFT, textColor=DARK_INK, spaceBefore=4.5, spaceAfter=2.2,
 )
 s_body = ParagraphStyle(
-    "Body", fontName="Times-Roman", fontSize=9.85, leading=12.0,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=3.8,
+    "Body", fontName="Times-Roman", fontSize=9.65, leading=11.6,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=3.4,
 )
 s_cap = ParagraphStyle(
-    "Cap", fontName="Times-Roman", fontSize=8.0, leading=9.8,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceBefore=2.5, spaceAfter=3.5,
+    "Cap", fontName="Times-Roman", fontSize=7.8, leading=9.3,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceBefore=2.0, spaceAfter=2.5,
 )
 s_cap_wide = ParagraphStyle(
-    "CapWide", fontName="Times-Roman", fontSize=8.1, leading=10.0,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceBefore=2.8, spaceAfter=2.5,
+    "CapWide", fontName="Times-Roman", fontSize=7.9, leading=9.5,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceBefore=2.2, spaceAfter=2.0,
 )
 s_tbl_cap = ParagraphStyle(
-    "TblCap", fontName="Times-Bold", fontSize=8.05, leading=9.8,
-    alignment=TA_CENTER, textColor=NAVY, spaceBefore=4.5, spaceAfter=2.2, keepWithNext=True,
+    "TblCap", fontName="Times-Bold", fontSize=7.85, leading=9.3,
+    alignment=TA_CENTER, textColor=NAVY, spaceBefore=3.5, spaceAfter=1.8, keepWithNext=True,
 )
 s_tbl_note = ParagraphStyle(
-    "TblNote", fontName="Times-Italic", fontSize=7.2, leading=8.8,
-    alignment=TA_LEFT, textColor=MUTED_INK, spaceBefore=2.2, spaceAfter=4.5,
+    "TblNote", fontName="Times-Italic", fontSize=7.0, leading=8.4,
+    alignment=TA_LEFT, textColor=MUTED_INK, spaceBefore=1.8, spaceAfter=3.2,
 )
 s_eqnum = ParagraphStyle(
     "EqNum", fontName="Times-Roman", fontSize=9.1, leading=10.5,
@@ -116,8 +116,8 @@ s_alg_line = ParagraphStyle(
     alignment=TA_LEFT, textColor=DARK_INK, leftIndent=4, firstLineIndent=-4,
 )
 s_ref = ParagraphStyle(
-    "Ref", fontName="Times-Roman", fontSize=8.3, leading=10.4,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, leftIndent=13, firstLineIndent=-13, spaceAfter=2.6,
+    "Ref", fontName="Times-Roman", fontSize=8.1, leading=9.8,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, leftIndent=13, firstLineIndent=-13, spaceAfter=2.1,
 )
 
 
