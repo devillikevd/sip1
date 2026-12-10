@@ -203,12 +203,13 @@ SECTIONS: dict[str, list[str]] = {
         "(0.0098→0.0468, p95–p5 range 0.030→0.138) and <i>W<sub>s</sub></i> spatial std rises ~35× (0.0088–0.0141→0.4069–0.4755), "
         "cutting 40-epoch <i>val35</i> LPIPS from 0.1761 to 0.1589.",
         "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
-        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), BRISQUE [32] rises over dark inputs (27.38 vs. 19.63 on LIME; "
-        "19.94 vs. 12.82 on DICM), while Clean D CLIP-IQA records 0.664 vs. 0.696 raw on LIME and 0.551 vs. 0.581 raw on DICM "
-        "(vs. Clean B's 0.634 and 0.490). Thus blind generalization remains unverified. Table XI profiles 600×400 inference on an "
-        "RTX 3050: FP16 AMP trims latency by 28.7% (1,199.3→855.5 ms) and peak VRAM by 22.5% (1,236.0→957.4 MB), though 1,834.3 GMACs "
-        "prevents real-time video. Fig. 15 illustrates the companion Streamlit app pairing single-pass Clean D inference with 2-step "
-        "Richardson-Lucy deconvolution, progressive 2× Iterative Back-Projection, and noise-gated DoG sharpening for 4K export.",
+        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), LOL-v1-trained models increase BRISQUE [32] over dark inputs "
+        "(Clean D: 26.46 vs. 18.97 on LIME; 19.92 vs. 12.82 on DICM; <i>L_MIR</i>: 22.25 / 20.16), while CLIP-IQA drops below raw "
+        "inputs (0.662 vs. 0.700 on LIME; 0.551 vs. 0.581 on DICM), whereas official Retinexformer improves BRISQUE (15.76 / 10.59). "
+        "Similarly, on ExDark Val (695 images, Table XII), zero-shot COCO-pretrained YOLOv8n mAP@0.5 drops for all LOL-v1 enhancers "
+        "(38.88%–42.23% vs. 47.36% raw; Retinexformer 40.16%). Table XI and Fig. 16 profile 600×400 efficiency on an RTX 3050: "
+        "<i>L_MIR</i> cuts parameters 5.9× (32.56→5.48M), GMACs 5.7× (1,861.6→326.8), and latency 3.0× (2,657→873 ms, 617.7 MB VRAM), "
+        "while Fig. 15 illustrates the companion 4K Streamlit post-pipeline.",
     ],
     "VI_Discussion_Limitations_Conclusion": [
         "<i>VI. Discussion</i>",
