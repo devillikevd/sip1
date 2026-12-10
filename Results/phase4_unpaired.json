@@ -1,0 +1,62 @@
+{
+  "Raw_Input": {
+    "LIME": {
+      "n_images": 10,
+      "brisque_mean": 18.97293701171875,
+      "clipiqa_mean": 0.6996628195047379
+    },
+    "DICM": {
+      "n_images": 21,
+      "brisque_mean": 12.821373349144345,
+      "clipiqa_mean": 0.5811242106414977
+    }
+  },
+  "Clean_B_130ep": {
+    "LIME": {
+      "n_images": 10,
+      "brisque_mean": 27.2110595703125,
+      "clipiqa_mean": 0.6329848036170006
+    },
+    "DICM": {
+      "n_images": 21,
+      "brisque_mean": 18.73414539155506,
+      "clipiqa_mean": 0.4905118708099638
+    }
+  },
+  "Clean_D_130ep": {
+    "LIME": {
+      "n_images": 10,
+      "brisque_mean": 26.461138916015624,
+      "clipiqa_mean": 0.6615912675857544
+    },
+    "DICM": {
+      "n_images": 21,
+      "brisque_mean": 19.923243931361608,
+      "clipiqa_mean": 0.5507497688134512
+    }
+  },
+  "L_MIR_120ep_EMA": {
+    "LIME": {
+      "n_images": 10,
+      "brisque_mean": 22.2457275390625,
+      "clipiqa_mean": 0.5653053492307663
+    },
+    "DICM": {
+      "n_images": 21,
+      "brisque_mean": 20.155468168712797,
+      "clipiqa_mean": 0.4498633270462354
+    }
+  },
+  "Retinexformer_LOLv1": {
+    "LIME": {
+      "n_images": 10,
+      "brisque_mean": 15.7572265625,
+      "clipiqa_mean": 0.6496515959501267
+    },
+    "DICM": {
+      "n_images": 21,
+      "brisque_mean": 10.58738781156994,
+      "clipiqa_mean": 0.5480156845989681
+    }
+  }
+}

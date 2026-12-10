@@ -1,0 +1,27 @@
+[
+  {
+    "model": "Raw_Input",
+    "mAP50": 47.36,
+    "mAP50_95": 25.8
+  },
+  {
+    "model": "Clean_B_130ep",
+    "mAP50": 42.23,
+    "mAP50_95": 22.61
+  },
+  {
+    "model": "Clean_D_130ep",
+    "mAP50": 42.02,
+    "mAP50_95": 22.69
+  },
+  {
+    "model": "L_MIR_120ep_EMA",
+    "mAP50": 38.88,
+    "mAP50_95": 20.96
+  },
+  {
+    "model": "Retinexformer_LOLv1",
+    "mAP50": 40.16,
+    "mAP50_95": 21.55
+  }
+]

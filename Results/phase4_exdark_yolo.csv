@@ -1,0 +1,6 @@
+model,mAP50,mAP50_95
+Raw_Input,47.36,25.8
+Clean_B_130ep,42.23,22.61
+Clean_D_130ep,42.02,22.69
+L_MIR_120ep_EMA,38.88,20.96
+Retinexformer_LOLv1,40.16,21.55

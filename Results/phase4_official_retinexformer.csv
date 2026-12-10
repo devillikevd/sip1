@@ -1,0 +1,13 @@
+model,split,n_images,protocol,psnr,ssim,lpips,de76,bright_err
+Retinexformer_LOLv1_Official,eval15,15,standard,25.1515,0.8441,0.1314,8.8066,-0.01964
+Retinexformer_LOLv1_Official,eval15,15,gt_mean,27.1729,0.8485,0.1286,7.5102,-0.00092
+Retinexformer_LOLv1_Official,lolv2_real_gt_dedup,94,standard,28.8357,0.8802,0.1173,5.5421,-0.00178
+Retinexformer_LOLv1_Official,lolv2_real_gt_dedup,94,gt_mean,30.6028,0.8845,0.1164,4.6913,-0.00016
+Retinexformer_LOLv1_Official,lolv2_real_strict_dedup,14,standard,24.5868,0.846,0.1668,9.7623,-0.00789
+Retinexformer_LOLv1_Official,lolv2_real_strict_dedup,14,gt_mean,29.7119,0.8644,0.1653,6.8478,-0.00073
+Retinexformer_LOLv2Real_Official,lolv2_real_gt_dedup,94,standard,22.9449,0.8397,0.1709,9.2628,-0.00023
+Retinexformer_LOLv2Real_Official,lolv2_real_gt_dedup,94,gt_mean,27.5279,0.8547,0.1661,6.3075,-0.0005
+Retinexformer_LOLv2Real_Official,lolv2_real_strict_dedup,14,standard,22.0645,0.8209,0.2045,11.668,0.02409
+Retinexformer_LOLv2Real_Official,lolv2_real_strict_dedup,14,gt_mean,28.2257,0.8519,0.1982,7.3034,-0.00015
+Retinexformer_LOLv2Syn_Official,lolv2_syn,100,standard,25.6716,0.9287,0.0592,7.2301,0.00072
+Retinexformer_LOLv2Syn_Official,lolv2_syn,100,gt_mean,29.028,0.9377,0.0553,5.07,-0.00173
