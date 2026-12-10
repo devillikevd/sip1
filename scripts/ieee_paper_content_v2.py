@@ -38,16 +38,19 @@ SECTIONS: dict[str, list[str]] = {
         "yet analytical priors often fail on heavily quantized eight-bit noisy captures. Among neural approaches, compact pixel-wise "
         "curve predictors [5], [6] run swiftly but lack multi-scale spatial denoising, whereas heavy multi-resolution networks and "
         "Transformers [7], [8] restore structure at substantially higher cost while handling tonal expansion and denoising jointly.",
-        "Rather than engineering a novel attention operator, HybridMIRNet tests what lightweight auxiliary wrappers placed before and "
-        "after an unmodified MIRNet backbone [7] contribute under a tight 6 GB GPU memory budget (Fig. 1). Stage 1 preconditions exposure "
-        "via dilated quadratic curves and BT.601 chromaticity anchoring; Stage 2 executes intact MIRNet restoration; Stage 3 merges "
-        "raw-input, backbone, and illumination streams through spatio-channel gating; and Stage 4 adds a shallow RGB residual correction.",
-        "Our technical contributions are fourfold: (1) Retinex illumination supervision, illumination-guided attention, SNR priors, "
-        "and gate-diversity regularization that eliminate illumination/gate collapse (4.8× higher <i>L</i> std, ~35× higher <i>W<sub>s</sub></i> "
-        "std) and reduce LPIPS; (2) lightweight distilled architectures (<i>L_MIR</i> at 5.48M params and <i>L_RST</i> at 2.89M) "
-        "cutting compute by 5.7×–11.7× inside 6 GB VRAM; (3) rigorous zero-leakage <i>val35</i> evaluation, MD5-deduplicated "
-        "<i>LOL-v2</i> reporting under both standard and GT-mean protocols, and matched-budget same-split comparisons against "
-        "Retinexformer and SNR-Net; and (4) honest failure-mode reporting on unpaired LIME/DICM and ExDark object detection.",
+        "Prior wrapper-based enhancers [7] often leave auxiliary illumination maps nearly flat and fusion gates uniform, while "
+        "published benchmarks compare models trained under mismatched multi-GPU 150k-iteration schedules. HybridMIRNet addresses "
+        "both gaps under a strict 6 GB GPU budget (Fig. 1): Stage 1 preconditions exposure via dilated quadratic curves and BT.601 "
+        "chromaticity anchoring; Stage 2 restores multi-scale features via MIRNet [7]; Stage 3 merges raw-input, backbone, and "
+        "illumination streams through SNR- and illumination-guided spatio-channel gating; and Stage 4 adds RGB residual refinement.",
+        "Unlike prior studies, our contributions span five verified advances: (1) <b>mechanistic collapse fix</b> via Retinex "
+        "<i>L</i> supervision, illumination-guided attention, spatial SNR priors, and gate-diversity regularization, raising <i>L</i> "
+        "spatial std 4.8× and <i>W<sub>s</sub></i> spatial std ~35× while cutting LPIPS; (2) <b>5.9×–11.7× compression</b> via "
+        "distilled <i>L_MIR</i> (5.48M) and <i>L_RST</i> (2.89M) models that surpass 32.55M HybridMIRNet on <i>val35</i>; "
+        "(3) <b>matched-budget fair SOTA comparison</b> proving 3-seed <i>L_MIR</i> outperforms Retinexformer [23] and SNR-Net [21] "
+        "under identical 40-epoch 450-pair training; (4) <b>zero-leakage &amp; MD5-deduplicated rigor</b> isolating legacy "
+        "<i>eval15</i> optimism (+0.61 dB) and reporting Standard + GT-mean protocols; and (5) <b>3-seed statistics and honest "
+        "downstream evaluation</b> on unpaired LIME/DICM and ExDark (695 images, YOLOv8n).",
     ],
     "II_Related_Work": [
         "<i>A. Model-Based Enhancement</i>",
