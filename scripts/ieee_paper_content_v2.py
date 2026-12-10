@@ -198,10 +198,10 @@ SECTIONS: dict[str, list[str]] = {
         "Across <i>eval15</i>, baseline Clean D exhibits flat scalar <i>L</i> (mean 0.5246, range 0.5129–0.5297; Fig. 12) and modest "
         "<i>I<sub>il</sub></i> brightening (4.65→5.57 dB on scene 23), confirming MIRNet performs the main tonal lift. Clean D AFF "
         "weights emphasize feature branches (spatial 0.271/0.347/0.382; channel 0.334/0.339/0.327), whereas legacy D sat closer to "
-        "1/3 uniform averaging (0.3125/0.3540/0.3335). Adding Phase-2 Retinex <i>L</i> supervision, illumination-guided attention, "
-        "SNR priors, and gate-diversity regularization resolves this collapse on <i>val35</i>: <i>L</i> spatial std rises 4.8× "
-        "(0.0098→0.0468, p95–p5 range 0.030→0.138) and <i>W<sub>s</sub></i> spatial std rises ~35× (0.0088–0.0141→0.4069–0.4755), "
-        "cutting 40-epoch <i>val35</i> LPIPS from 0.1761 to 0.1589.",
+        "1/3 uniform averaging (0.3125/0.3540/0.3335). Enabling our Phase-2 objective and gating upgrades (target-guided lighting "
+        "regularization, Retinex attention conditioning, spatial SNR priors, and entropy-based gate diversity) resolves this collapse on "
+        "<i>val35</i>: <i>L</i> spatial std rises 4.8× (0.0098→0.0468, p95–p5 range 0.030→0.138) and <i>W<sub>s</sub></i> spatial std "
+        "rises ~35× (0.0088–0.0141→0.4069–0.4755), cutting 40-epoch <i>val35</i> LPIPS from 0.1761 to 0.1589.",
         "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
         "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), LOL-v1-trained models increase BRISQUE [32] over dark inputs "
         "(Clean D: 26.46 vs. 18.97 on LIME; 19.92 vs. 12.82 on DICM; <i>L_MIR</i>: 22.25 / 20.16), while CLIP-IQA drops below raw "
@@ -229,12 +229,12 @@ SECTIONS: dict[str, list[str]] = {
         "vs. 47.4% raw, also observed for official Retinexformer at 40.2%) due to exposure/tone domain shift; and (4) 35-epoch "
         "<i>L_MIR</i> on <i>LOL-v2 Real</i> shows residual +0.088 mean-brightness bias (19.82 dB standard vs. 26.56 dB GT-mean).",
         "<i>VIII. Conclusion</i>",
-        "We diagnosed and resolved the illumination-map and fusion-gate collapse in HybridMIRNet via Retinex illumination supervision, "
-        "illumination-guided attention, SNR priors, and gate-diversity regularization, increasing <i>L</i> spatial std 4.8× and "
-        "<i>W<sub>s</sub></i> spatial std ~35×. Distilling into a 5.48M-parameter <i>L_MIR</i> architecture cuts compute by 5.7× "
-        "and parameters by 5.9× while surpassing 32.55M HybridMIRNet on <i>val35</i> (22.91 vs. 22.72 dB), achieving 0.1346 LPIPS "
-        "on MD5-deduplicated <i>LOL-v2 Real</i>, and outperforming matched-budget Retinexformer and SNR-Net on the same 40-epoch "
-        "6 GB training split.",
+        "We identified and eliminated illumination-map and fusion-gate collapse in HybridMIRNet through supervised lighting targets, "
+        "illumination-conditioned attention, SNR-weighted fusion, and gate-diversity penalties, expanding <i>L</i> spatial std 4.8× and "
+        "<i>W<sub>s</sub></i> spatial std ~35×. Knowledge distillation into the 5.48M-parameter <i>L_MIR</i> model lowers arithmetic "
+        "by 5.7× and parameters by 5.9× while outperforming 32.55M HybridMIRNet on <i>val35</i> (22.91 vs. 22.72 dB), reaching "
+        "0.1346 LPIPS on MD5-deduplicated <i>LOL-v2 Real</i>, and surpassing Retinexformer and SNR-Net under identical 40-epoch "
+        "6 GB training budgets.",
         "<b>ACKNOWLEDGMENT</b><br/>Computing facilities were provided by the CSE Department, IIIT Sonepat, Haryana. Automated editing "
         "and formatting tools assisted manuscript drafting and PDF typesetting; all PyTorch code, training runs, control experiments, "
         "and benchmark evaluations were authored and verified by the authors.",

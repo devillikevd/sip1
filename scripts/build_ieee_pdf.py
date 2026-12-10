@@ -404,9 +404,8 @@ def build_pdf():
     add_heading(story, "I. INTRODUCTION", s_h1)
     for idx, p in enumerate(ipc.SECTIONS["I_Introduction"]):
         story.append(Paragraph(p, s_body))
-        if idx == 1:
-            story.append(fig_block("paper_figures/ieee_v2/fig01_motivation_fixed.png", FC["Fig01"], width=COL_W, max_h=2.25 * inch))
-        elif idx == 2:
+        if idx == 2:
+            story.append(fig_block("paper_figures/ieee_v2/fig01_motivation_fixed.png", FC["Fig01"], width=COL_W, max_h=2.05 * inch))
             story.append(_EnqueueFloat(t_f02, items_f02))
 
     add_heading(story, "II. RELATED WORK", s_h1, min_space=75.0)
