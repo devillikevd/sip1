@@ -33,7 +33,7 @@ SECTIONS: dict[str, list[str]] = {
     ],
     "I_Introduction": [
         "Photographs captured under minimal ambient light exhibit photon scarcity, amplified analog read noise, and compressed dynamic "
-        "range. Classical histogram stretching [1], [2] and monotonic gamma mapping elevate dark pixels indiscriminately, blowing out "
+        "range. Classical histogram stretching and monotonic gamma mapping elevate dark pixels indiscriminately, blowing out "
         "bright highlights while magnifying chroma speckle. Physical Retinex solvers [3], [4] separate reflectance from illumination, "
         "yet analytical priors often fail on heavily quantized eight-bit noisy captures. Among neural approaches, compact pixel-wise "
         "curve predictors [5], [6] run swiftly but lack multi-scale spatial denoising, whereas heavy multi-resolution networks and "
@@ -54,19 +54,16 @@ SECTIONS: dict[str, list[str]] = {
     ],
     "II_Related_Work": [
         "<i>A. Model-Based Enhancement</i>",
-        "Dynamic histogram equalization [1] splits bins around local minima to curb overshoot, while adaptive equalization [2] operates "
-        "over local tiles. Layered difference modeling [9] preserves two-dimensional intensity ordering. Lacking learned sensor noise "
-        "models, these operators amplify shadow grain alongside edges. Retinex theory [3] decomposes scenes into lighting and "
-        "reflectance: Multiscale Retinex [10] relies on Gaussian surrounds, LIME [4] optimizes an initial maximum-channel lighting map "
-        "with structure priors, and variational formulations [11], [12] regularize naturalness or estimate both maps jointly, though "
-        "handcrafted smoothness degrades under severe ISO noise.",
-        "<i>B. Learned Low-Light Enhancement</i>",
-        "LLNet [13] applied stacked autoencoders to joint brightening and denoising. RetinexNet [14] introduced the paired LOL benchmark "
-        "and learned decomposition followed by adjustment; KinD [15] separated reflectance denoising from lighting mapping, and "
-        "URetinex-Net [16] unrolled Retinex optimization into trainable unfolding blocks. Zero-DCE [5] and Zero-DCE++ [6] regress "
-        "pixel-wise quadratic curves without paired references, EnlightenGAN [17] learns from unpaired photos via adversarial losses, "
-        "and SCI [18] cascades weight-sharing illumination blocks. Lean curve predictors run rapidly yet struggle to denoise textured "
-        "chrominance grain.",
+        "Classical histogram equalization and Retinex theory [3] decompose scenes into lighting and reflectance: "
+        "LIME [4] optimizes an initial maximum-channel lighting map with structure priors, yet handcrafted smoothness "
+        "degrades under severe ISO noise.",
+        "<i>B. Learned, Unsupervised, and Diffusion-Based Enhancement</i>",
+        "RetinexNet [14] introduced the paired LOL benchmark and learned decomposition, while KinD [15] separated reflectance "
+        "denoising from lighting mapping, and URetinex-Net [16] unrolled Retinex optimization into trainable unfolding blocks. "
+        "Zero-DCE [5] and Zero-DCE++ [6] regress pixel-wise quadratic curves without paired references; EnlightenGAN [17] and "
+        "SCI [18] learn without paired supervision; PairLIE [2] learns from paired low-light instances; and recent prompt-guided "
+        "or physical-prior methods—CLIP-LIT [1], NeRCo [13], QuadPrior [9], and diffusion-based GSAD [10]—advance zero-reference and generative "
+        "restoration, while HVI-CIDNet [11] decouples color and intensity in a dedicated HVI space.",
         "<i>C. Restoration Backbones and Transformers</i>",
         "MIRNet [7] maintains parallel multi-resolution streams exchanging context through selective kernel fusion and dual attention, "
         "later refined in MIRNet-v2 [19]. Windowed and transposed Transformers—Uformer [20] and Restormer [8]—capture non-local "
@@ -88,7 +85,7 @@ SECTIONS: dict[str, list[str]] = {
         "modules add 335,827 parameters (+1.04%) and 78.56 GMACs (+4.28%), while MIRNet consumes 95.72% of total arithmetic.",
         "<i>B. Stage 1: Dilated Curve Conditioning and Chromaticity Lock</i>",
         "A 3×3 convolutional stem extracts 32 channels processed sequentially by four depthwise-separable residual blocks with dilation "
-        "rates {1, 2, 4, 1}, PReLU [25], and Squeeze-and-Excitation gating [26] at reduction ratio 4 (Fig. 4(a)). Concatenating all "
+        "rates {1, 2, 4, 1}, PReLU, and Squeeze-and-Excitation gating at reduction ratio 4 (Fig. 4(a)). Concatenating all "
         "four block outputs and projecting via 1×1 convolution yields shared representation <i>F<sub>s</sub></i>:",
         "Two heads predict positive scalar illumination map <i>L</i> and eight three-channel curve tensors <i>A<sub>k</sub></i>:",
         "Starting from <i>X</i><sub>0</sub> = <i>I</i>, curves apply recursively as in [5]:",
@@ -120,10 +117,10 @@ SECTIONS: dict[str, list[str]] = {
         "<i>E. Stage 4, Composite Loss, and Inference Algorithm</i>",
         "Two 3×3 residual PReLU blocks and a final 3×3 convolution (Table II) predict Δ<i>I</i> from <i>F<sub>f</sub></i>, giving "
         "<i>Î</i> = clamp(<i>I<sub>m</sub></i> + Δ<i>I</i>, 0, 1). Optimization minimizes a five-term loss (Fig. 4(b)):",
-        "Here SSIM [27] uses an 11×11 Gaussian window (<i>σ</i>=1.5), <i>L<sub>color</sub></i> combines Gray-World channel balance with "
+        "Here SSIM [25] uses an 11×11 Gaussian window (<i>σ</i>=1.5), <i>L<sub>color</sub></i> combines Gray-World channel balance with "
         "cosine chromaticity alignment, and <i>L<sub>smooth</sub></i> applies edge-aware TV on <i>L</i> plus squared gradients on "
         "<i>A<sub>k</sub></i>:",
-        "During Phase 2, frozen VGG16 [28] features at layers {3, 8, 15} (<i>relu1_2</i>, <i>relu2_2</i>, <i>relu3_3</i>) supply "
+        "During Phase 2, frozen VGG16 features at layers {3, 8, 15} (<i>relu1_2</i>, <i>relu2_2</i>, <i>relu3_3</i>) supply "
         "perceptual penalty <i>L<sub>VGG</sub></i>; optional four-way flip TTA averages inverse predictions:",
     ],
     "IV_Experiments": [
@@ -136,7 +133,7 @@ SECTIONS: dict[str, list[str]] = {
         "files between <i>LOL-v2 Real</i> test and <i>our485</i> (0 in <i>LOL-v2 Synthetic</i>). Unpaired blind testing uses 10 LIME [4] "
         "and 21 DICM [9] frames.",
         "<i>Training Protocol and Controls.</i> Models train on an RTX 3050 (6 GB) using PyTorch 2.11 FP16 AMP forward passes with "
-        "FP32 losses, AdamW [29] (weight decay 10<sup>-4</sup>), grad-norm clip 1.0, cosine LR decay to 10<sup>-6</sup>, and random "
+        "FP32 losses, AdamW (weight decay 10<sup>-4</sup>), grad-norm clip 1.0, cosine LR decay to 10<sup>-6</sup>, and random "
         "flips following the three-phase schedule of Table III. Phase 1 learns basic restoration at 128×128; Phase 2 enlarges patches "
         "2.25× in area to 192×192, activates VGG16 perceptual loss, raises smoothness weight tenfold, and uses 4-step accumulation; "
         "Phase 3 drops Gray-World color loss (which can desaturate vivid colors) and raises L1/SSIM weights. Configurations span: "
@@ -157,7 +154,7 @@ SECTIONS: dict[str, list[str]] = {
         "(0.995), <i>L_MIR</i> reaches <b>22.91 dB</b> on <i>val35</i> (beating 32.55M Clean D at 22.72 dB and 32.21M Clean B at "
         "22.85 dB) and <b>22.89 dB / 0.8624 SSIM / 0.1346 LPIPS</b> on MD5-deduplicated <i>LOL-v2 Real</i> (94 pairs). Enabling "
         "4× TTA on Clean D adds +0.022 dB / +0.0015 SSIM; extended perceptual scores on <i>eval15</i> reach MS-SSIM 0.939, "
-        "FSIM 0.955, VIF 0.541, GMSD 0.053, LPIPS [30] 0.147, and ΔE<sub>76</sub> [31] 12.34.",
+        "FSIM 0.955, VIF 0.541, GMSD 0.053, LPIPS [26] 0.147, and ΔE<sub>76</sub> 12.34.",
         "<i>B. Per-Scene Analysis on LOL eval15</i>",
         "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes for zero-leakage 130-epoch runs. Against repaired Config A "
         "(20 epochs, peak-PSNR epoch 1: 19.04 dB / 0.568 SSIM; ep. 20 "
@@ -206,8 +203,8 @@ SECTIONS: dict[str, list[str]] = {
         "<i>val35</i>: <i>L</i> spatial std rises 4.8× (0.0098→0.0468, p95–p5 range 0.030→0.138) and <i>W<sub>s</sub></i> spatial std "
         "rises ~35× (0.0088–0.0141→0.4069–0.4755), cutting 40-epoch <i>val35</i> LPIPS from 0.1761 to 0.1589.",
         "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
-        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), LOL-v1-trained models increase BRISQUE [32] over dark inputs "
-        "(Clean D: 26.46 vs. 18.97 on LIME; 19.92 vs. 12.82 on DICM; <i>L_MIR</i>: 22.25 / 20.16), while CLIP-IQA drops below raw "
+        "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), LOL-v1-trained models increase BRISQUE [27] over dark inputs "
+        "(Clean D: 26.46 vs. 18.97 on LIME; 19.92 vs. 12.82 on DICM; <i>L_MIR</i>: 22.25 / 20.16), while CLIP-IQA [12] drops below raw "
         "inputs (0.662 vs. 0.700 on LIME; 0.551 vs. 0.581 on DICM), whereas official Retinexformer improves BRISQUE (15.76 / 10.59). "
         "Similarly, on ExDark Val (695 images, Table XII), zero-shot COCO-pretrained YOLOv8n mAP@0.5 drops for all LOL-v1 enhancers "
         "(38.88%–42.23% vs. 47.36% raw; Retinexformer 40.16%). Table XI and Fig. 16 profile 600×400 efficiency on an RTX 3050: "
