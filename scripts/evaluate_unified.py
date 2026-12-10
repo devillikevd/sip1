@@ -21,7 +21,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-os.environ.setdefault("TORCH_HOME", r"D:\torch_cache")
+if os.name == "nt":
+    os.environ.setdefault("TORCH_HOME", r"D:\torch_cache")
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -154,30 +155,39 @@ def build_datasets(exclude_our485_md5: bool = True) -> dict[str, list[tuple[str,
     our485_gt_md5 = md5_set(os.path.join(ROOT, "data/LOL/our485/high")) if exclude_our485_md5 else set()
     our485_low_md5 = md5_set(os.path.join(ROOT, "data/LOL/our485/low")) if exclude_our485_md5 else set()
 
-    def pair_list(low_rel: str, high_rel: str) -> list[tuple[str, str]]:
-        lows = _list_image_files(os.path.join(ROOT, low_rel))
-        highs = _list_image_files(os.path.join(ROOT, high_rel))
+    def pair_list(low_rel: str, high_rel: str) -> list[tuple[str, str]] | None:
+        low_dir = os.path.join(ROOT, low_rel)
+        high_dir = os.path.join(ROOT, high_rel)
+        if not (os.path.isdir(low_dir) and os.path.isdir(high_dir)):
+            return None
+        lows = _list_image_files(low_dir)
+        highs = _list_image_files(high_dir)
         assert len(lows) == len(highs), f"Count mismatch in {low_rel} vs {high_rel}"
         return list(zip(lows, highs))
 
-    datasets = {
-        "val35": pair_list("data/LOL_split/val/low", "data/LOL_split/val/high"),
-        "eval15": pair_list("data/LOL/eval15/low", "data/LOL/eval15/high"),
-        "lolv2_syn": pair_list("data/LOLv2/Synthetic/Test/Input", "data/LOLv2/Synthetic/Test/GT"),
-    }
+    datasets = {}
+    for k, (lr, hr) in [
+        ("val35", ("data/LOL_split/val/low", "data/LOL_split/val/high")),
+        ("eval15", ("data/LOL/eval15/low", "data/LOL/eval15/high")),
+        ("lolv2_syn", ("data/LOLv2/Synthetic/Test/Input", "data/LOLv2/Synthetic/Test/GT")),
+    ]:
+        p = pair_list(lr, hr)
+        if p is not None:
+            datasets[k] = p
 
     v2_real_pairs = pair_list("data/LOLv2/Real_captured/Test/Input", "data/LOLv2/Real_captured/Test/GT")
-    if exclude_our485_md5:
-        v2_gt_dedup = [(lp, hp) for lp, hp in v2_real_pairs if md5_file(hp) not in our485_gt_md5]
-        v2_strict_dedup = [
-            (lp, hp)
-            for lp, hp in v2_real_pairs
-            if md5_file(hp) not in our485_gt_md5 and md5_file(lp) not in our485_low_md5
-        ]
-        datasets["lolv2_real_gt_dedup"] = v2_gt_dedup
-        datasets["lolv2_real_strict_dedup"] = v2_strict_dedup
-    else:
-        datasets["lolv2_real_100"] = v2_real_pairs
+    if v2_real_pairs is not None:
+        if exclude_our485_md5:
+            v2_gt_dedup = [(lp, hp) for lp, hp in v2_real_pairs if md5_file(hp) not in our485_gt_md5]
+            v2_strict_dedup = [
+                (lp, hp)
+                for lp, hp in v2_real_pairs
+                if md5_file(hp) not in our485_gt_md5 and md5_file(lp) not in our485_low_md5
+            ]
+            datasets["lolv2_real_gt_dedup"] = v2_gt_dedup
+            datasets["lolv2_real_strict_dedup"] = v2_strict_dedup
+        else:
+            datasets["lolv2_real_100"] = v2_real_pairs
 
     return datasets
 
