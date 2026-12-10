@@ -376,8 +376,8 @@ def build_pdf():
         ("paper_figures/ieee_v2/fig10_ablation_hist_clean.png", FC["Fig11"], 3.45 * inch),
     ], gap_between=5.0)
     t_f12_13, items_f12_13 = make_top_template(doc, "Top_F12_13", [
-        ("paper_figures/ieee_v2/fig09_heatmaps_contrast.png", FC["Fig12"], 3.35 * inch),
-        ("paper_figures/ieee_v2/fig11_ablation_dual_split.png", FC["Fig13"], 2.55 * inch),
+        ("Results/phase2_diag_srgb.png", FC["Fig12"], 2.75 * inch),
+        ("paper_figures/ieee_v2/fig11_ablation_dual_split.png", FC["Fig13"], 2.45 * inch),
     ], gap_between=5.0)
     t_f14_15, items_f14_15 = make_top_template(doc, "Top_F14_15", [
         ("paper_figures/ieee_v2/fig12_realworld_clean.png", FC["Fig14"], 3.35 * inch),
@@ -666,13 +666,14 @@ def build_pdf():
             story.append(KeepTogether([
                 Paragraph(TC["Tab10"], s_tbl_cap),
                 ieee_table([
-                    ["Metric", "Raw", "Cfg A", "Clean B", "Clean D"],
-                    ["LIME (10) BRISQUE↓", _u(lime_s,"Raw","brisque"), _u(lime_s,"A","brisque"), _u(lime_s,"B_clean","brisque"), _u(lime_s,"D_clean","brisque")],
-                    ["LIME (10) CLIP-IQA↑", _u(lime_s,"Raw","clipiqa"), _u(lime_s,"A","clipiqa"), _u(lime_s,"B_clean","clipiqa"), _u(lime_s,"D_clean","clipiqa")],
-                    ["DICM (21) BRISQUE↓", _u(dicm_s,"Raw","brisque"), _u(dicm_s,"A","brisque"), _u(dicm_s,"B_clean","brisque"), _u(dicm_s,"D_clean","brisque")],
-                    ["DICM (21) CLIP-IQA↑", _u(dicm_s,"Raw","clipiqa"), _u(dicm_s,"A","clipiqa"), _u(dicm_s,"B_clean","clipiqa"), _u(dicm_s,"D_clean","clipiqa")],
-                ], [1.01 * inch, 0.62 * inch, 0.62 * inch, 0.64 * inch, 0.64 * inch], bold_rows=[2, 4], font_size=5.65, vpad=1.45),
+                    ["Metric", "Raw", "Cln B", "Cln D", "L_MIR", "RF-LOL1"],
+                    ["LIME (10) BRISQUE↓", "18.97", "27.21", "26.46", "22.25", "15.76"],
+                    ["LIME (10) CLIP-IQA↑", "0.700", "0.633", "0.662", "0.565", "0.650"],
+                    ["DICM (21) BRISQUE↓", "12.82", "18.73", "19.92", "20.16", "10.59"],
+                    ["DICM (21) CLIP-IQA↑", "0.581", "0.491", "0.551", "0.450", "0.548"],
+                ], [0.95 * inch, 0.48 * inch, 0.48 * inch, 0.48 * inch, 0.52 * inch, 0.62 * inch], bold_rows=[2, 4], font_size=5.6, vpad=1.4),
             ]))
+            story.append(fig_block("Results/phase3_pareto.png", "Fig. 16. Accuracy–efficiency Pareto frontier (PSNR vs. GMACs and Params) across HybridMIRNet variants and literature baselines.", width=COL_W, max_h=1.95 * inch))
             story.append(KeepTogether([
                 Paragraph(TC["Tab11"], s_tbl_cap),
                 ieee_table([

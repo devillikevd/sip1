@@ -284,8 +284,9 @@ FIG_CAPTIONS: dict[str, str] = {
         "Clean B (106) sits closer than Clean D (122) to GT (98) on 748."
     ),
     "Fig12": (
-        "Fig. 12. Clean D contrast-stretched illumination <i>L</i>(<i>x</i>) and backbone spatial weight <i>W<sub>s</sub></i>(MIRNet), "
-        "error, and histograms. Note the narrow numeric range of <i>L</i> (0.513–0.530)."
+        "Fig. 12. Phase 2 illumination <i>L</i>(<i>x</i>) and fusion gate <i>W<sub>s</sub></i> diagnostics before vs. after Retinex "
+        "supervision, SNR prior, and gate-diversity regularization: <i>L</i> spatial std rises 4.8× (0.0098→0.0468) and "
+        "<i>W<sub>s</sub></i> spatial std rises ~35× (0.0088–0.0141→0.4069–0.4755)."
     ),
     "Fig13": (
         "Fig. 13. Controlled ablations &amp; <i>LOL-v2</i> generalization: (a) PSNR and (b) LPIPS across 15-epoch 3-seed B–G (mean ± std); "

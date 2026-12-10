@@ -4,6 +4,11 @@
 **Team Members:** Vijendra, Vyom, Gautam  
 **Academic Year:** 2026  
 
+> **Latest Phase 0–5 Improvements (See [REPORT.md](REPORT.md) for full reproducible logs & tables):**
+> - **Phase 2 (`L` & Gate Collapse Fix):** Added Retinex `L` supervision, illumination-guided attention, SNR priors, and gate diversity regularization (`L` spatial std **4.8×**, `W_s` spatial std **~35×**, `val35` LPIPS `0.1761 → 0.1589`).
+> - **Phase 3 (Efficiency & Distillation):** Introduced **`L_MIR`** (`5.48M` params, `326.8 GMACs`, `5.9×` smaller / `5.7×` fewer GMACs than 32.55M HybridMIRNet) reaching **`22.91 dB`** on `val35` (surpassing 32.55M `Clean_D_130ep` at `22.72 dB`) and `22.89 dB / 0.8624 SSIM / 0.1346 LPIPS` on MD5-deduplicated `LOL-v2 Real`, plus **`L_RST`** (`2.89M` params, `156.6 GMACs`).
+> - **Phase 4–5 (Matched-Budget SOTA & Rigor):** Under identical 40-epoch `LOL_split/train` training, 3-seed `L_MIR` (`22.63±0.13 dB` `val35`, `21.00±0.17 dB` `eval15`) outperforms both `Retinexformer` (`21.68 / 20.34 dB`) and `SNR-Net` (`21.07 / 19.60 dB`). Includes 3-seed stats, 95% bootstrap CIs, paired Wilcoxon tests, `LOL-v2` in-domain training, unpaired `LIME/DICM`, and `ExDark` YOLOv8n detection evaluation.
+
 ---
 
 ## 1. Problem & Project Objective
