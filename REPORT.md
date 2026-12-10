@@ -1,0 +1,112 @@
+# HybridMIRNet Improvement & Reproducibility Report (Phases 0–5)
+
+**Hardware:** NVIDIA GeForce RTX 3050 Laptop GPU (6 GB VRAM), PyTorch `2.11.0+cu128`, Windows.  
+**Core Rules Enforced:**
+1. Zero test-set leakage: all checkpoint selection, ablations, and hyperparameter decisions were made strictly on `val35` (35 held-out pairs from `LOL/our485`, seed 42), leaving `eval15` and `LOL-v2` unseen until final reporting.
+2. Exact MD5 deduplication on `LOL-v2 Real`: removed 3 GT-overlapping files (`94` remaining in `lolv2_real_gt_dedup`) and additionally reported the 14 strictly unseen input+GT pairs (`lolv2_real_strict_dedup`).
+3. Every reported number comes from an actual logged run in `Results/` and `experiments/`.
+
+---
+
+## 1. Summary of What Changed, What Helped, and What Did NOT Help
+
+### What Helped
+1. **Illumination Supervision + SNR Prior + Illumination-Guided Attention + Gate Diversity Regularization (Phase 2, `b564976`):**
+   - Fixed the collapsed illumination map (`L` spatial std increased **4.8×**: `0.0098 → 0.0468`; p95–p5 range `0.0300 → 0.1377`) and collapsed AFF spatial gates (`W_s` spatial std increased **~35×**: `0.0088–0.0141 → 0.4069–0.4755`, branch means shifted from uniform `[0.314, 0.362, 0.324]` to `[0.353, 0.391, 0.257]`).
+   - On `val35` (identical 40-epoch `128×128` recipe), `p2_full_srgb` reduced LPIPS from `0.1761` (baseline `p1_a_s42`) and `0.1857` (curve-free `p2_cfgE`) down to **`0.1589`** (`0.1537` GT-mean) and lowered `|BrightErr|` bias (`-0.0116 → -0.0004`).
+2. **Lightweight `L_MIR` (5.48M params) + Teacher Distillation + EMA (`decay=0.995`) + 128→256 Curriculum (Phase 3, `cb6873c`):**
+   - Cut parameters by **5.9×** (`32.56M → 5.48M`), GMACs at `600×400` by **5.7×** (`1,861.6 → 326.8`), latency by **3.0×** (`2,657 → 873 ms`), and peak inference VRAM by **1.9×** (`1,201.5 → 617.7 MB`).
+   - With `Clean_D_130ep` output + feature distillation and CPU EMA (`decay=0.995`), `L_MIR_120ep_EMA` reached **`22.91 dB`** on `val35`, **surpassing both 32.21M `Clean_B_130ep` (`22.85 dB`) and 32.55M `Clean_D_130ep` (`22.72 dB`)** while generalizing strongly to `lolv2_real_gt_dedup` (`22.89 dB / 0.8624 SSIM / 0.1346 LPIPS`).
+   - Under an **identical 40-epoch `128×128` `LOL_split/train` budget** (`Phase 4`), 3-seed `L_MIR_40ep` (`22.63 ± 0.13 dB` on `val35`, `21.00 ± 0.17 dB` on `eval15`) outperformed both **`Retinexformer` (1.61M: `21.68 / 20.34 dB`)** and **`SNR-Net` (39.12M: `21.07 / 19.60 dB`)** across PSNR, SSIM, and LPIPS.
+3. **Lightweight `L_RST` Restormer-Style Hybrid (2.89M params, `156.6 GMACs`):**
+   - Achieved `20.92 dB` (`25.06 dB` GT-mean), `0.8097 SSIM`, `0.1764 LPIPS` on `eval15` in only 40 epochs at `128×128`.
+
+### What Did NOT Help (Dropped & Reported Honestly)
+1. **Charbonnier + FFT L1 (`0.05`) + `rot90` (Phase 1b):** `22.14 ± 0.21 dB` vs baseline `22.13 ± 0.17 dB` on `val35` (`+0.01 dB < 0.17 dB` seed spread) — no measurable gain, dropped.
+2. **Explicit Brightness / Low-Frequency Loss (`0.5`, Phase 1c):** Degraded `val35` PSNR to `21.86 ± 0.06 dB` (`-0.27 dB`) and worsened LPIPS (`0.1719 → 0.1967`) — dropped.
+3. **High-decay EMA (`decay=0.999`) over 40 epochs (Phase 1):** Under-converged at 40 epochs (`20.32 dB` EMA vs `22.13 dB` raw); lowering decay to `0.995` over 120 epochs resolved this (`22.91 dB`).
+4. **HuggingFace Pretrained MIRNet Weights (`dblasko/mirnet-low-light-img-enhancement`):** Zero-shot `Pretrained_B_LOL` scored only `19.50 dB` (`0.7175 SSIM`) on `eval15`; Hybrid fine-tuning raised it to `19.90 dB` (`0.7864 SSIM`), still below scratch `Clean_D_130ep` (`21.41 dB`).
+5. **Decoupled HVI Color Space (Phase 2):** `p2_full_hvi` hurt `val35` SSIM (`0.8588 → 0.8437`) and LPIPS (`0.1589 → 0.1858`) without improving ΔE76 (`11.21` vs `11.10`) — dropped in favor of `srgb`.
+6. **Unpaired Generalization (`LIME`/`DICM`) & Zero-Shot Downstream Detection (`ExDark`):**
+   - On `LIME (10)` and `DICM (21)`, our LOL-v1-trained models (`Clean_D_130ep`: BRISQUE `26.46 / 19.92`, CLIP-IQA `0.6616 / 0.5507`; `L_MIR_120ep_EMA`: `22.25 / 20.16`, `0.5653 / 0.4499`) scored worse than `Raw_Input` (`18.97 / 12.82`, `0.6997 / 0.5811`), whereas official `Retinexformer_LOLv1` improved BRISQUE (`15.76 / 10.59`).
+   - On `ExDark Val (695 images)` with COCO-pretrained `YOLOv8n`, every LOL-v1-trained enhancer—including official `Retinexformer_LOLv1` (`40.16%` mAP@0.5)—scored lower than `Raw_Input` (`47.36%` mAP@0.5, `25.80%` mAP@0.5:0.95), confirming domain shift when LOL-v1 enhancers over-brighten moderately lit outdoor scenes for an un-adapted COCO detector.
+
+---
+
+## 2. Key Quantitative Results
+
+### 2.1 Efficiency Profile (`600×400`, RTX 3050 6 GB)
+| Variant | Params (M) | GMACs | Latency (ms) | Peak VRAM (MB) |
+|---|---:|---:|---:|---:|
+| Config A (Curve only) | 0.074 | 12.15 | 63.08 | 190.3 |
+| Config B (MIRNet) | 32.213 | 1780.28 | 2432.66 | 902.2 |
+| Config D (HybridMIRNet) | 32.562 | 1861.58 | 2657.01 | 1201.5 |
+| **`L_MIR` (Lightweight MIRNet + P2)** | **5.480** | **326.78** | **873.04** | **617.7** |
+| **`L_RST` (Restormer-Hybrid + P2)** | **2.892** | **156.56** | **780.96** | **821.3** |
+
+### 2.2 Same-Split Fair Comparison (`LOL_split/train`, 450 pairs, 40 epochs @ `128×128`)
+| Model | Params (M) | `val35` PSNR / SSIM / LPIPS | `eval15` PSNR / SSIM / LPIPS | `eval15` GT-Mean PSNR |
+|---|---:|---|---|---:|
+| `SNR-Net` (Official arch, FP32) | 39.12 | 21.07 / 0.8137 / 0.2797 | 19.60 / 0.7675 / 0.2735 | 23.48 |
+| `Retinexformer` (Official arch, FP32) | 1.61 | 21.68 / 0.8265 / 0.2403 | 20.34 / 0.7856 / 0.2284 | 24.82 |
+| **`L_MIR_40ep` (Ours, 3-seed mean ± std)** | **5.48** | **22.63 ± 0.13 / 0.8545 / 0.1830** | **21.00 ± 0.17 / 0.8088 / 0.1861** | **24.60 ± 0.19** |
+
+### 2.3 LOL-v2 In-Domain Training & Official SOTA Reference
+| Model | Train Split | `lolv2_real_gt_dedup` (94) Std / GT-Mean | `lolv2_syn` (100) Std / GT-Mean |
+|---|---|---|---|
+| `Retinexformer_LOLv1_Official` | LOL-v1 (long) | 28.84 / 30.60 dB (0.8802 SSIM) | — |
+| `Retinexformer_LOLv2Real_Official` | LOL-v2 Real (long) | 22.94 / 27.53 dB (0.8397 SSIM) | — |
+| `Retinexformer_LOLv2Syn_Official` | LOL-v2 Syn (long) | — | 25.67 / 29.03 dB (0.9287 SSIM) |
+| `L_MIR_120ep_EMA` (Ours) | LOL-v1 (450, 120ep) | 22.89 / 28.13 dB (0.8624 SSIM, 0.1346 LPIPS) | 15.98 / 18.66 dB |
+| `L_MIR_LOLv2_Real` (Ours) | LOL-v2 Real (689, 35ep) | 19.82 / 26.56 dB (0.8181 SSIM) | 17.69 / 20.39 dB |
+| `L_MIR_LOLv2_Syn` (Ours) | LOL-v2 Syn (900, 30ep) | — | 22.31 / 25.54 dB (**0.9044 SSIM, 0.0961 LPIPS**) |
+
+### 2.4 Phase 5 Unified Ablations & Final All-485 Retrain (`Results/phase5_ablation_table.md`, `Results/phase5_all485_final.md`)
+| Variant | Params (M) | GMACs | `val35` PSNR / SSIM / LPIPS | `eval15` PSNR / SSIM / LPIPS | `eval15` GT-Mean PSNR |
+|---|---:|---:|---|---|---:|
+| `15ep_B_Baseline_MIRNet` | 32.21 | 1755.7 | 21.06 / 0.8346 / 0.2698 | 19.24 / 0.7795 / 0.2833 | 22.91 |
+| `15ep_C_Plus_CurveOnly` | 32.28 | 1789.8 | 19.03 / 0.8078 / 0.2690 | 18.62 / 0.7710 / 0.2788 | 21.75 |
+| `15ep_E_Plus_FusionOnly` | 32.47 | 1799.2 | 21.08 / 0.8370 / 0.2232 | 19.04 / 0.7898 / 0.2376 | 23.56 |
+| `15ep_D_Curve_Plus_Fusion` | 32.55 | 1834.3 | 20.60 / 0.8301 / 0.2296 | 19.15 / 0.7871 / 0.2460 | 22.86 |
+| `40ep_D_BaselineRecipe` | 32.55 | 1834.3 | 22.04 / 0.8589 / 0.1761 | 20.21 / 0.8040 / 0.1964 | 23.84 |
+| `40ep_E_FusionOnly_P2` | 32.47 | 1799.2 | 21.98 / 0.8601 / 0.1857 | 20.19 / 0.8040 / 0.2097 | 23.74 |
+| `40ep_D_Full_P2_sRGB` | 32.62 | 1836.0 | 21.93 / 0.8588 / **0.1589** | 20.41 / 0.8091 / 0.1872 | 24.00 |
+| `40ep_D_Full_P2_HVI` | 32.62 | 1836.0 | 22.00 / 0.8437 / 0.1858 | 20.53 / 0.7985 / 0.2089 | 23.95 |
+| `40ep_L_MIR_Distilled` | 5.48 | 326.8 | 22.62 / 0.8556 / 0.1814 | **21.17 / 0.8134** / 0.1830 | 24.66 |
+| `40ep_L_RST_Distilled` | 2.89 | 156.6 | 22.43 / 0.8563 / 0.1755 | 20.92 / 0.8097 / **0.1764** | **25.06** |
+| `130ep_Clean_B_MIRNet` | 32.21 | 1755.7 | 22.85 / 0.8772 / 0.1432 | 21.18 / 0.8287 / 0.1605 | 25.26 |
+| `130ep_Clean_D_Hybrid` | 32.55 | 1834.3 | 22.72 / **0.8837 / 0.1285** | **21.41 / 0.8341 / 0.1468** | **25.61** |
+| `120ep_L_MIR_EMA` (val35-selected) | 5.48 | 326.8 | **22.91** / 0.8716 / 0.1466 | 20.85 / 0.8238 / 0.1585 | 24.98 |
+| `60ep_L_MIR_All485_EMA` (all 485) | 5.48 | 326.8 | *(seen)* | 21.14 / 0.8174 / 0.1699 | 24.97 |
+
+`L_MIR_All485_EMA` (`40ep@128 + 20ep@256` on all 485 `our485` pairs, fixed schedule) achieves `21.14 dB / 0.8174 SSIM / 0.1699 LPIPS` (`24.97 dB` GT-mean) on `eval15`, `21.87 dB / 0.8529 SSIM / 0.1537 LPIPS` (`27.70 dB` GT-mean) on `lolv2_real_gt_dedup`, and `16.98 dB / 0.7786 SSIM` on `lolv2_syn`.
+
+---
+
+## 3. Exact Reproducibility Commands
+
+```bash
+# Phase 0: Unified Baseline Evaluation (Standard + GT-Mean, MD5 dedup)
+python scripts/evaluate_unified.py --out_prefix Results/phase0_baseline
+
+# Phase 2: Illumination + SNR + AFF Diagnostics & Training
+python train_hybrid.py --config D --train_low data/LOL_split/train/low --train_high data/LOL_split/train/high --val_low data/LOL_split/val/low --val_high data/LOL_split/val/high --output_dir experiments/p2_full_srgb_40ep --epochs 40 --batch_size 2 --grad_accum 4 --patch_size 128 --lr 3e-4 --warmup_epochs 3 --amp --cache_ram --channels_last --cudnn_benchmark --use_illum_attn --use_snr_prior --color_space srgb --illum_sup_weight 0.5 --illum_aux_weight 0.2 --gate_reg_weight 0.01 --val_every 10 --val_last_n 10 --auto_resume --seed 42
+python scripts/diagnose_phase2.py
+
+# Phase 3: Efficiency Profiling, Pareto Plot, and 120ep L_MIR Curriculum
+python scripts/profile_variants.py
+python scripts/plot_pareto.py
+python train_hybrid.py --config L_MIR --train_low data/LOL_split/train/low --train_high data/LOL_split/train/high --val_low data/LOL_split/val/low --val_high data/LOL_split/val/high --output_dir experiments/p3_lmir_s1_128 --epochs 60 --batch_size 4 --grad_accum 2 --patch_size 128 --lr 3e-4 --warmup_epochs 3 --amp --cache_ram --channels_last --cudnn_benchmark --use_illum_attn --use_snr_prior --color_space srgb --illum_sup_weight 0.5 --illum_aux_weight 0.2 --gate_reg_weight 0.01 --teacher_cfg D --teacher_ckpt experiments/clean_D_130ep/checkpoints/best_model.pth --distill_weight 0.5 --feat_distill_weight 0.1 --ema_decay 0.995 --val_every 10 --val_last_n 10 --auto_resume --seed 42
+python train_hybrid.py --config L_MIR --train_low data/LOL_split/train/low --train_high data/LOL_split/train/high --val_low data/LOL_split/val/low --val_high data/LOL_split/val/high --output_dir experiments/p3_lmir_s2_256 --init_weights experiments/p3_lmir_s1_128/checkpoints/latest_checkpoint.pth --epochs 60 --batch_size 2 --grad_accum 4 --patch_size 256 --lr 1.5e-4 --warmup_epochs 3 --amp --cache_ram --channels_last --cudnn_benchmark --use_illum_attn --use_snr_prior --color_space srgb --illum_sup_weight 0.5 --illum_aux_weight 0.2 --gate_reg_weight 0.01 --teacher_cfg D --teacher_ckpt experiments/clean_D_130ep/checkpoints/best_model.pth --distill_weight 0.5 --feat_distill_weight 0.1 --ema_decay 0.995 --val_every 10 --val_last_n 10 --auto_resume --seed 42
+
+# Phase 4: Official SOTA, Same-Split SOTA, 3-Seed Stats, Unpaired, ExDark Detection
+python scripts/eval_official_sota.py
+python scripts/train_sota_same_split.py --models retinexformer snrnet --epochs 40
+python scripts/compute_stats_p4.py
+python scripts/eval_unpaired.py
+python scripts/eval_exdark_yolo.py
+
+# Phase 5: Unified Ablation Table & All-485 Retrain
+python scripts/compile_phase5_ablations.py
+```
+

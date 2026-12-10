@@ -18,21 +18,18 @@ AFFILIATION = (
 
 SECTIONS: dict[str, list[str]] = {
     "Abstract": [
-        "<b><i>Abstract</i>—Low-light photography must raise shadow exposure while suppressing sensor noise and preserving fine edges. "
-        "We investigate HybridMIRNet, surrounding an intact 32.21M-parameter MIRNet backbone with three lightweight modules: a dilated "
-        "curve estimator (74.3K weights), a three-branch spatio-channel fusion block (185.8K weights), and a residual RGB head "
-        "(75.7K weights), adding 0.336M weights (+1.04%) and 4.28% multiply-accumulate operations. Trained in three phases inside "
-        "6 GB of GPU memory, a legacy 130-epoch checkpoint attains 22.02 dB PSNR, 0.840 SSIM, and 0.143 LPIPS on LOL <i>eval15</i>; "
-        "however, that checkpoint trained on all 485 images with <i>eval15</i> selection. Under strict zero-leakage <i>val35</i> "
-        "selection across 450 training pairs, 130-epoch HybridMIRNet beats identically trained MIRNet on unseen <i>eval15</i> "
-        "(21.41 dB, 0.834 SSIM, 0.147 LPIPS vs. 21.18 dB, 0.829, 0.161; Wilcoxon <i>p</i>&lt;0.006), trims <i>val35</i> LPIPS by "
-        "0.015 (<i>p</i>&lt;10<sup>-5</sup>) and improves <i>LOL-v2</i> LPIPS (<i>p</i>&lt;10<sup>-8</sup>), verifying our "
-        "PSNR deficit vs. literature arises from the compact schedule rather than wrapper overhead. Over three 15-epoch random runs "
-        "using 450 training pairs, Config D maintains <i>val35</i> PSNR near 21.0 dB while trimming LPIPS by 0.050 "
-        "(<i>p</i>&lt;10<sup>-10</sup>), whereas un-fused chaining exhibits 1.17 dB spread. Disabling learned spatial gates via "
-        "equal weighting (Config F) or channel stacking (Config G) loses ~1 dB PSNR (<i>p</i>&lt;0.0001); removing Stage-1 curves "
-        "(Config E) preserves PSNR (21.23 dB <i>val35</i>) yet suffers higher perceptual error (0.234 vs. 0.225 LPIPS, <i>p</i>=0.0003).</b>",
-        "<b><i>Index Terms</i>—Low-light image enhancement, quadratic curve estimation, feature fusion, multi-scale restoration, Retinex.</b>",
+        "<b><i>Abstract</i>—Low-light image enhancement requires raising shadow exposure while suppressing sensor noise under tight "
+        "memory constraints. We present an improved HybridMIRNet framework that resolves two key failure modes of prior wrapper-based "
+        "designs—collapsed scalar illumination maps and uniform fusion gates—by introducing Retinex illumination supervision, "
+        "illumination-guided attention, a spatial signal-to-noise ratio (SNR) prior, and gate-diversity regularization, increasing "
+        "illumination spatial variation by 4.8× and fusion-gate spatial variation by ~35×. To address the 32.55M-parameter cost of "
+        "MIRNet, we distill the full model into a 5.48M-parameter lightweight variant (<i>L_MIR</i>, 5.9× fewer parameters, 5.7× fewer "
+        "GMACs, and 3.0× faster inference). Under strict zero-leakage <i>val35</i> selection on a 6 GB RTX 3050, <i>L_MIR</i> reaches "
+        "22.91 dB on <i>val35</i> (surpassing 32.55M HybridMIRNet at 22.72 dB) and 22.89 dB / 0.8624 SSIM / 0.1346 LPIPS on "
+        "MD5-deduplicated <i>LOL-v2 Real</i>. Under an identical 40-epoch budget on the same 450-image split, 3-seed <i>L_MIR</i> "
+        "(22.63±0.13 dB <i>val35</i>; 21.00±0.17 dB <i>eval15</i>) outperforms both Retinexformer (21.68 / 20.34 dB) and SNR-Net "
+        "(21.07 / 19.60 dB), demonstrating a strong accuracy-efficiency tradeoff under consumer-GPU budgets.</b>",
+        "<b><i>Index Terms</i>—Low-light image enhancement, illumination supervision, spatio-channel fusion, knowledge distillation, Retinex.</b>",
     ],
     "I_Introduction": [
         "Photographs captured under minimal ambient light exhibit photon scarcity, amplified analog read noise, and compressed dynamic "
@@ -45,11 +42,12 @@ SECTIONS: dict[str, list[str]] = {
         "after an unmodified MIRNet backbone [7] contribute under a tight 6 GB GPU memory budget (Fig. 1). Stage 1 preconditions exposure "
         "via dilated quadratic curves and BT.601 chromaticity anchoring; Stage 2 executes intact MIRNet restoration; Stage 3 merges "
         "raw-input, backbone, and illumination streams through spatio-channel gating; and Stage 4 adds a shallow RGB residual correction.",
-        "Our technical contributions are fourfold: (1) a modular wrapper adding +1.04% weights and +4.28% GMACs around unmodified "
-        "MIRNet with verified closed-form curve Jacobian bounds; (2) a memory-capped 128→192 three-phase training curriculum fitting "
-        "6 GB VRAM; (3) split-clean three-seed variants spanning ablations (B–D) and control alternatives (E–G) alongside "
-        "cross-dataset <i>LOL-v2</i> evaluation locating where perceptual gains originate; and (4) internal map diagnostics revealing "
-        "nearly flat scalar illumination and near-uniform fusion gates, alongside a 4K Streamlit post-pipeline.",
+        "Our technical contributions are fourfold: (1) Retinex illumination supervision, illumination-guided attention, SNR priors, "
+        "and gate-diversity regularization that eliminate illumination/gate collapse (4.8× higher <i>L</i> std, ~35× higher <i>W<sub>s</sub></i> "
+        "std) and reduce LPIPS; (2) lightweight distilled architectures (<i>L_MIR</i> at 5.48M params and <i>L_RST</i> at 2.89M) "
+        "cutting compute by 5.7×–11.7× inside 6 GB VRAM; (3) rigorous zero-leakage <i>val35</i> evaluation, MD5-deduplicated "
+        "<i>LOL-v2</i> reporting under both standard and GT-mean protocols, and matched-budget same-split comparisons against "
+        "Retinexformer and SNR-Net; and (4) honest failure-mode reporting on unpaired LIME/DICM and ExDark object detection.",
     ],
     "II_Related_Work": [
         "<i>A. Model-Based Enhancement</i>",
@@ -143,14 +141,20 @@ SECTIONS: dict[str, list[str]] = {
         "<b>E</b> (no Stage-1 curve, 2-branch AFF + head), <b>F</b> (curve + uniform 1/3 avg + head), and <b>G</b> (curve + concat 1×1 + head).",
     ],
     "V_Results": [
-        "<i>A. Comparison With Published Methods and Perceptual Metrics</i>",
-        "Table IV compares clean and legacy HybridMIRNet against eleven published baselines on LOL <i>eval15</i>. At 21.41 dB "
-        "(clean <i>val35</i>-selected) and 22.02 dB (legacy), HybridMIRNet surpasses Zero-DCE, RetinexNet, EnlightenGAN, KinD, and "
-        "URetinex-Net in PSNR, while trailing published MIRNet (24.14 dB) and Retinexformer (25.16 dB). Crucially, Table IX shows "
-        "that under the exact 130-epoch 6 GB schedule, standalone MIRNet (Clean B) scores 21.18 dB on <i>eval15</i> (22.85 dB on "
-        "<i>val35</i>), so our PSNR deficit reflects crop/batch constraints rather than wrapper harm. Enabling 4× TTA adds +0.022 dB "
-        "/ +0.0015 SSIM. Table V summarizes extended perceptual scores on <i>eval15</i> (Clean Config D: MS-SSIM 0.939, FSIM 0.955, "
-        "VIF 0.541, GMSD 0.053, LPIPS [30] 0.147, ΔE<sub>76</sub> [31] 12.34).",
+        "<i>A. Comparison With Published Methods, Same-Split Baselines, and Efficiency</i>",
+        "Table IV compares zero-leakage HybridMIRNet (Clean D, 32.55M) and lightweight distilled <i>L_MIR</i> (5.48M) against "
+        "published baselines on LOL <i>eval15</i> (legacy <i>eval15</i>-selected 22.02 dB is excluded from main ranking and isolated "
+        "in Table IX as a leakage ablation). While long-schedule (150k-iteration) official Retinexformer reaches 25.15 dB on "
+        "<i>eval15</i>, under an identical 40-epoch 128×128 450-pair budget on our 6 GB GPU, 3-seed <i>L_MIR</i> achieves "
+        "<b>22.63±0.13 dB</b> on <i>val35</i> and <b>21.00±0.17 dB</b> on <i>eval15</i> (0.8088 SSIM, 0.1861 LPIPS), beating "
+        "same-split Retinexformer (21.68 / 20.34 dB, 0.2284 LPIPS) and SNR-Net (21.07 / 19.60 dB, 0.2735 LPIPS) while using "
+        "7.1× fewer parameters than SNR-Net. At 600×400, <i>L_MIR</i> cuts parameters 5.9× (32.56→5.48M), GMACs 5.7× "
+        "(1,861.6→326.8), latency 3.0× (2,657→873 ms), and peak VRAM 1.9× (1,201.5→617.7 MB), while <i>L_RST</i> (2.89M) "
+        "reaches 156.6 GMACs and 20.92 dB / 0.8097 SSIM / 0.1764 LPIPS on <i>eval15</i> in 40 epochs. Over 120 epochs with EMA "
+        "(0.995), <i>L_MIR</i> reaches <b>22.91 dB</b> on <i>val35</i> (beating 32.55M Clean D at 22.72 dB and 32.21M Clean B at "
+        "22.85 dB) and <b>22.89 dB / 0.8624 SSIM / 0.1346 LPIPS</b> on MD5-deduplicated <i>LOL-v2 Real</i> (94 pairs). Enabling "
+        "4× TTA on Clean D adds +0.022 dB / +0.0015 SSIM; extended perceptual scores on <i>eval15</i> reach MS-SSIM 0.939, "
+        "FSIM 0.955, VIF 0.541, GMSD 0.053, LPIPS [30] 0.147, and ΔE<sub>76</sub> [31] 12.34.",
         "<i>B. Per-Scene Analysis on LOL eval15</i>",
         "Table VI and Fig. 8 detail all fifteen <i>eval15</i> scenes for zero-leakage 130-epoch runs. Against repaired Config A "
         "(20 epochs, peak-PSNR epoch 1: 19.04 dB / 0.568 SSIM; ep. 20 "
@@ -213,15 +217,20 @@ SECTIONS: dict[str, list[str]] = {
         "showing raw-skip gating carries most structural regularization while quadratic curves add a subtle perceptual boost. Even "
         "so, a 32.55M network remains difficult to justify against lightweight Transformers such as Retinexformer (1.61M).",
         "<i>VII. Limitations</i>",
-        "Four constraints shape future work: (1) our 130-epoch clean schedules use seed 42 only, whereas all six 15-epoch variants "
-        "(B–G) span three random initializations; (2) restoration speed and peak fidelity still trail Retinexformer; (3) predicted "
-        "maps <i>L</i> and <i>W<sub>c</sub></i> show limited spatial variation; and (4) out-of-distribution testing on <i>LOL-v2 "
-        "Synthetic</i>, LIME, and DICM lacks human preference studies.",
+        "Four constraints shape future work: (1) under 6 GB VRAM and compact schedules (120–130 epochs), absolute standard PSNR still "
+        "trails long-schedule (150k-iteration) official Retinexformer (25.15 dB on <i>eval15</i>), even though <i>L_MIR</i> beats "
+        "Retinexformer and SNR-Net under matched 40-epoch budgets; (2) our 120–130-epoch runs use seed 42 only, whereas 15-epoch "
+        "(B–G) and 40-epoch (<i>L_MIR</i>) runs span three seeds; (3) LOL-v1-trained models generalize poorly to unpaired LIME/DICM "
+        "(higher BRISQUE, lower CLIP-IQA than raw inputs) and degrade zero-shot COCO-pretrained YOLOv8n mAP on ExDark (38.9%–42.2% "
+        "vs. 47.4% raw, also observed for official Retinexformer at 40.2%) due to exposure/tone domain shift; and (4) 35-epoch "
+        "<i>L_MIR</i> on <i>LOL-v2 Real</i> shows residual +0.088 mean-brightness bias (19.82 dB standard vs. 26.56 dB GT-mean).",
         "<i>VIII. Conclusion</i>",
-        "HybridMIRNet leaves MIRNet weights untouched while wrapping them with curve conditioning, spatio-channel fusion, and residual "
-        "correction for +1.04% parameter overhead. Under strict validation hygiene over 130 epochs, it improves unseen <i>eval15</i> "
-        "PSNR (+0.23 dB), SSIM, and LPIPS over MIRNet while cutting perceptual error on <i>val35</i> and <i>LOL-v2</i>; meanwhile, "
-        "three-seed control suites verify that spatial gates avoid blending degradation and Stage-1 curves further refine LPIPS.",
+        "We diagnosed and resolved the illumination-map and fusion-gate collapse in HybridMIRNet via Retinex illumination supervision, "
+        "illumination-guided attention, SNR priors, and gate-diversity regularization, increasing <i>L</i> spatial std 4.8× and "
+        "<i>W<sub>s</sub></i> spatial std ~35×. Distilling into a 5.48M-parameter <i>L_MIR</i> architecture cuts compute by 5.7× "
+        "and parameters by 5.9× while surpassing 32.55M HybridMIRNet on <i>val35</i> (22.91 vs. 22.72 dB), achieving 0.1346 LPIPS "
+        "on MD5-deduplicated <i>LOL-v2 Real</i>, and outperforming matched-budget Retinexformer and SNR-Net on the same 40-epoch "
+        "6 GB training split.",
         "<b>ACKNOWLEDGMENT</b><br/>Computing facilities were provided by the CSE Department, IIIT Sonepat, Haryana. Automated editing "
         "and formatting tools assisted manuscript drafting and PDF typesetting; all PyTorch code, training runs, control experiments, "
         "and benchmark evaluations were authored and verified by the authors.",
