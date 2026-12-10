@@ -90,7 +90,7 @@ SECTIONS: dict[str, list[str]] = {
         "Two heads predict positive scalar illumination map <i>L</i> and eight three-channel curve tensors <i>A<sub>k</sub></i>:",
         "Starting from <i>X</i><sub>0</sub> = <i>I</i>, curves apply recursively as in [5]:",
         "Because <i>A<sub>k</sub></i> ∈ [-1, 1] and <i>X<sub>k-1</sub></i> ∈ [0, 1], step sensitivity ∂<i>X<sub>k</sub></i>/∂<i>X<sub>k-1</sub></i> "
-        "remains within [0, 2], preserving unit bounds and endpoints while capping the eight-step derivative at 2<sup>8</sup> (Fig. 6(a)-(b)). "
+        "remains within [0, 2], preserving unit bounds and endpoints per step (Fig. 6(a)-(b)). "
         "Parameter sensitivity ∂<i>X<sub>k</sub></i>/∂<i>A<sub>k</sub></i> = <i>X<sub>k-1</sub></i>(1 - <i>X<sub>k-1</sub></i>) ≤ 1/4 peaks "
         "at midtones and tapers near black, meaning single steps with fixed <i>A<sub>k</sub></i> are monotone though the full network is "
         "not strictly monotone in <i>I</i> because <i>A<sub>k</sub></i> depends on <i>I</i>.",
@@ -195,10 +195,13 @@ SECTIONS: dict[str, list[str]] = {
         "PSNR (+0.23 dB), SSIM (<i>p</i>=0.0365), and LPIPS (<i>p</i>=5.13×10<sup>-3</sup>), and reaches 0.1285 LPIPS on <i>val35</i> "
         "vs. Clean B's 0.1432 (<i>p</i>=5.36×10<sup>-6</sup>). Clean Phase 3 lifts Phase 2 from 22.29 to 22.72 dB on <i>val35</i> "
         "(10.44→9.63 ΔE<sub>76</sub>) and from 20.75 to 21.41 dB on <i>eval15</i>.",
-        "Across <i>eval15</i>, Clean D exhibits flat scalar <i>L</i> (mean 0.5246, range 0.5129–0.5297; Fig. 12) and modest "
+        "Across <i>eval15</i>, baseline Clean D exhibits flat scalar <i>L</i> (mean 0.5246, range 0.5129–0.5297; Fig. 12) and modest "
         "<i>I<sub>il</sub></i> brightening (4.65→5.57 dB on scene 23), confirming MIRNet performs the main tonal lift. Clean D AFF "
         "weights emphasize feature branches (spatial 0.271/0.347/0.382; channel 0.334/0.339/0.327), whereas legacy D sat closer to "
-        "1/3 uniform averaging (0.3125/0.3540/0.3335).",
+        "1/3 uniform averaging (0.3125/0.3540/0.3335). Adding Phase-2 Retinex <i>L</i> supervision, illumination-guided attention, "
+        "SNR priors, and gate-diversity regularization resolves this collapse on <i>val35</i>: <i>L</i> spatial std rises 4.8× "
+        "(0.0098→0.0468, p95–p5 range 0.030→0.138) and <i>W<sub>s</sub></i> spatial std rises ~35× (0.0088–0.0141→0.4069–0.4755), "
+        "cutting 40-epoch <i>val35</i> LPIPS from 0.1761 to 0.1589.",
         "<i>F. Unpaired Benchmarks, Complexity, and Deployment</i>",
         "On 10 LIME and 21 DICM unpaired images (Table X, Fig. 14), BRISQUE [32] rises over dark inputs (27.38 vs. 19.63 on LIME; "
         "19.94 vs. 12.82 on DICM), while Clean D CLIP-IQA records 0.664 vs. 0.696 raw on LIME and 0.551 vs. 0.581 raw on DICM "
