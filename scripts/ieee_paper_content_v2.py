@@ -151,8 +151,10 @@ SECTIONS: dict[str, list[str]] = {
         "7.1× fewer parameters than SNR-Net. At 600×400, <i>L_MIR</i> cuts parameters 5.9× (32.56→5.48M), GMACs 5.7× "
         "(1,861.6→326.8), latency 3.0× (2,657→873 ms), and peak VRAM 1.9× (1,201.5→617.7 MB), while <i>L_RST</i> (2.89M) "
         "reaches 156.6 GMACs and 20.92 dB / 0.8097 SSIM / 0.1764 LPIPS on <i>eval15</i> in 40 epochs. Over 120 epochs with EMA "
-        "(0.995), <i>L_MIR</i> reaches <b>22.91 dB</b> on <i>val35</i> (beating 32.55M Clean D at 22.72 dB and 32.21M Clean B at "
-        "22.85 dB) and <b>22.89 dB / 0.8624 SSIM / 0.1346 LPIPS</b> on MD5-deduplicated <i>LOL-v2 Real</i> (94 pairs). Enabling "
+        "<i>L_MIR</i> reaches <b>22.91 dB</b> on <i>val35</i> (<b>23.04 dB / 0.8821 SSIM</b> with 384×384 Kaggle refinement, "
+        "beating 32.55M Clean D at 22.72 dB and 32.21M Clean B at 22.85 dB) and <b>23.31 dB / 0.8750 SSIM / 0.1357 LPIPS</b> "
+        "(27.99 dB GT-mean) on MD5-deduplicated <i>LOL-v2 Real</i> (94 pairs), surpassing official Retinexformer_LOLv2Real "
+        "(22.94 dB / 0.8397 SSIM / 0.1709 LPIPS / 27.53 dB GT-mean). Enabling "
         "4× TTA on Clean D adds +0.022 dB / +0.0015 SSIM; extended perceptual scores on <i>eval15</i> reach MS-SSIM 0.939, "
         "FSIM 0.955, VIF 0.541, GMSD 0.053, LPIPS [26] 0.147, and ΔE<sub>76</sub> 12.34.",
         "<i>B. Per-Scene Analysis on LOL eval15</i>",

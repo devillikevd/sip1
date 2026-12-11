@@ -76,10 +76,13 @@
 | `40ep_L_RST_Distilled` | 2.89 | 156.6 | 22.43 / 0.8563 / 0.1755 | 20.92 / 0.8097 / **0.1764** | **25.06** |
 | `130ep_Clean_B_MIRNet` | 32.21 | 1755.7 | 22.85 / 0.8772 / 0.1432 | 21.18 / 0.8287 / 0.1605 | 25.26 |
 | `130ep_Clean_D_Hybrid` | 32.55 | 1834.3 | 22.72 / **0.8837 / 0.1285** | **21.41 / 0.8341 / 0.1468** | **25.61** |
-| `120ep_L_MIR_EMA` (val35-selected) | 5.48 | 326.8 | **22.91** / 0.8716 / 0.1466 | 20.85 / 0.8238 / 0.1585 | 24.98 |
+| `120ep_L_MIR_EMA` (val35-selected) | 5.48 | 326.8 | 22.91 / 0.8716 / 0.1466 | 20.85 / 0.8238 / 0.1585 | 24.98 |
 | `60ep_L_MIR_All485_EMA` (all 485) | 5.48 | 326.8 | *(seen)* | 21.14 / 0.8174 / 0.1699 | 24.97 |
+| `Kaggle_L_MIR_v2` (426ep, 128→256) | 5.48 | 326.8 | 22.73 / 0.8816 / 0.1367 | 21.05 / 0.8325 / 0.1611 | 24.63 |
+| **`Kaggle_L_MIR_Day2` (384×384 ref.)** | **5.48** | **326.8** | **23.04 / 0.8821 / 0.1353** | 20.66 / 0.8305 / 0.1598 | 24.42 |
 
 `L_MIR_All485_EMA` (`40ep@128 + 20ep@256` on all 485 `our485` pairs, fixed schedule) achieves `21.14 dB / 0.8174 SSIM / 0.1699 LPIPS` (`24.97 dB` GT-mean) on `eval15`, `21.87 dB / 0.8529 SSIM / 0.1537 LPIPS` (`27.70 dB` GT-mean) on `lolv2_real_gt_dedup`, and `16.98 dB / 0.7786 SSIM` on `lolv2_syn`.
+Meanwhile, `Kaggle_L_MIR_Day2` (`384×384` refinement on Kaggle T4) reaches **`23.04 dB / 0.8821 SSIM / 0.1353 LPIPS`** on `val35` and **`23.31 dB / 0.8750 SSIM / 0.1357 LPIPS`** (`27.99 dB` GT-mean) on `lolv2_real_gt_dedup` (beating official `Retinexformer_LOLv2Real` at `22.94 dB / 0.8397 SSIM / 0.1709 LPIPS`).
 
 ---
 

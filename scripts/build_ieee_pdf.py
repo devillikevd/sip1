@@ -628,7 +628,8 @@ def build_pdf():
                     f"{sr['psnr']:.2f} / {sr['ssim']:.3f} / {sr['lpips']:.3f}",
                     f"{ss['psnr']:.2f} / {ss['ssim']:.3f} / {ss['lpips']:.3f}",
                 ])
-            t8_rows.append(["L_MIR (120ep EMA, MD5-dedup 94)", "22.89 / 0.862 / 0.135", "15.98 / 0.755 / 0.259"])
+            t8_rows.append(["L_MIR (Kaggle 384, MD5-dedup 94)", "23.31 / 0.875 / 0.136", "15.18 / 0.709 / 0.289"])
+            t8_rows.append(["Retinexformer (LOLv2Real Official)", "22.94 / 0.840 / 0.171", "—"])
             t8_rows.append(["L_MIR (In-Domain LOL-v2 Train)", "19.82 / 0.818 / 0.229", "22.31 / 0.904 / 0.096"])
             t8_rows.append(["Retinexformer (SameSplit 40ep)", "20.93 / 0.824 / 0.215", "16.48 / 0.772 / 0.251"])
             t8_rows.append(["SNR-Net (SameSplit 40ep)", "19.94 / 0.803 / 0.267", "16.82 / 0.755 / 0.282"])
