@@ -162,16 +162,21 @@ def illumination_supervision_loss(
     return F.l1_loss(illumination_map, l_target)
 
 
-def gate_diversity_loss(spatial_weights: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
-    """Negative Mutual Information -I(pixel; branch) = H(branch|pixel) - H(branch).
-
-    Encourages each pixel to specialize (low per-pixel entropy) while keeping
-    all K branches active on average across the image/batch (high mean entropy).
+def gate_diversity_loss(
+    spatial_weights: torch.Tensor,
+    target_entropy: float = 0.0,
+    eps: float = 1e-6,
+) -> torch.Tensor:
+    """Negative Mutual Information -I(pixel; branch) = H(branch|pixel) - H(branch),
+    or bounded target-entropy variant (H(branch|pixel) - target_entropy)^2 - H(branch)
+    when target_entropy > 0 to prevent near-binary one-hot gate saturation.
     """
     w = torch.clamp(spatial_weights, min=eps, max=1.0)
     per_pixel_ent = -(w * torch.log(w)).sum(dim=1).mean()
     mean_w = w.mean(dim=(0, 2, 3))
     mean_ent = -(mean_w * torch.log(mean_w)).sum()
+    if target_entropy > 0.0:
+        return (per_pixel_ent - target_entropy).pow(2) - mean_ent
     return per_pixel_ent - mean_ent
 
 
@@ -203,6 +208,7 @@ class HybridEnhancementLoss(nn.Module):
         illum_sup_weight: float = 0.0,
         illum_aux_weight: float = 0.0,
         gate_reg_weight: float = 0.0,
+        gate_target_entropy: float = 0.0,
     ):
         super().__init__()
         self.l1_weight = l1_weight
@@ -216,6 +222,7 @@ class HybridEnhancementLoss(nn.Module):
         self.illum_sup_weight = illum_sup_weight
         self.illum_aux_weight = illum_aux_weight
         self.gate_reg_weight = gate_reg_weight
+        self.gate_target_entropy = gate_target_entropy
 
         self.l1 = CharbonnierLoss() if use_charbonnier else nn.L1Loss()
         self.ssim = SSIMLoss()
@@ -288,7 +295,7 @@ class HybridEnhancementLoss(nn.Module):
             else pred.new_zeros(())
         )
         l_greg = (
-            gate_diversity_loss(spatial_weights)
+            gate_diversity_loss(spatial_weights, target_entropy=self.gate_target_entropy)
             if (spatial_weights is not None and self.gate_reg_weight > 0.0)
             else pred.new_zeros(())
         )

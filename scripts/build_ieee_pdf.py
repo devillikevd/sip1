@@ -84,8 +84,8 @@ s_h2 = ParagraphStyle(
     alignment=TA_LEFT, textColor=DARK_INK, spaceBefore=4.5, spaceAfter=2.2,
 )
 s_body = ParagraphStyle(
-    "Body", fontName="Times-Roman", fontSize=8.72, leading=10.05,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=1.9,
+    "Body", fontName="Times-Roman", fontSize=8.65, leading=9.96,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=1.82,
 )
 s_cap = ParagraphStyle(
     "Cap", fontName="Times-Roman", fontSize=7.8, leading=9.3,
@@ -663,16 +663,19 @@ def build_pdf():
                     ["Clean B / D (+4× TTA)", "— / —", f"{b_tta['psnr']:.2f} vs {d_tta['psnr']:.2f} ({d_tta['ssim']:.3f})"],
                     ["Legacy D (eval15-sel.)", _f3(comp["D_130ep_legacy"]["splits"]["val35"]["summary"]), _f3(comp["D_130ep_legacy"]["splits"]["eval15"]["summary"])],
                 ], [1.33 * inch, 1.10 * inch, 1.10 * inch], bold_rows=[6], font_size=5.8, vpad=1.18),
-                Paragraph("TABLE IX-B: Single-Term CF Ablation (L_RST, 20ep@128, val35, s42)", s_tbl_cap),
+                Paragraph("TABLE IX-B: Single-Term CF &amp; Bounded-Entropy L_btgd (L_RST, val35, s42)", s_tbl_cap),
                 ieee_table([
-                    ["Arm", "PSNR/SSIM/LPIPS", "L_std", "H (/1.10)", "max>0.95"],
-                    ["CF_0 Base", "21.80 / .839 / .247", "0.0004", "0.998", "0.0%"],
-                    ["CF_1 Isup+Iaux", "22.06 / .838 / .234", "0.0681", "1.097", "0.0%"],
-                    ["CF_2 SNR+Attn", "21.79 / .840 / .243", "0.0006", "1.061", "0.0%"],
-                    ["CF_3 GDivOnly", "22.02 / .843 / .247", "0.0005", "0.850", "0.0%"],
-                    ["CF_4 Full", "21.95 / .835 / .236", "0.0643", "1.095", "0.0%"],
-                ], [0.88 * inch, 1.13 * inch, 0.50 * inch, 0.52 * inch, 0.50 * inch], bold_rows=[2], font_size=5.45, vpad=0.98),
-                Paragraph("Note: 40ep CF_Full (D) saturates to H=0.025 (95.5% max>0.95); Full600 L_RST to H=0.014 (97.6%).", s_tbl_note),
+                    ["Arm (ep)", "PSNR/SSIM/LPIPS", "L_std", "H (/1.10)", "max>0.95"],
+                    ["CF_0 Base (20)", "21.80 / .839 / .247", "0.0004", "0.998", "0.0%"],
+                    ["CF_1 Isup+Iaux (20)", "22.06 / .838 / .234", "0.0681", "1.097", "0.0%"],
+                    ["CF_2 SNR+Attn (20)", "21.79 / .840 / .243", "0.0006", "1.061", "0.0%"],
+                    ["CF_3 GDivOnly (20)", "22.02 / .843 / .247", "0.0005", "0.850", "0.0%"],
+                    ["CF_4 Full (20)", "21.95 / .835 / .236", "0.0643", "1.095", "0.0%"],
+                    ["IsupOnly (30)", "21.85 / .849 / .204", "0.0652", "1.094", "0.0%"],
+                    ["Unbounded (30)", "21.81 / .842 / .214", "0.0651", "0.030", "94.7%"],
+                    ["Bounded 0.55 (30)", "21.90 / .846 / .210", "0.0651", "0.549", "24.7%"],
+                ], [0.95 * inch, 1.09 * inch, 0.49 * inch, 0.50 * inch, 0.50 * inch], bold_rows=[2, 8], font_size=5.2, vpad=0.88),
+                Paragraph("30ep eval15 P/S/L: IsupOnly 20.37/.803/.207 | Unbounded 20.31/.795/.214 | Bounded 20.46/.798/.212. Older 40ep CF_Full: H=0.025 (95.5%); Full600: H=0.014 (97.6%).", s_tbl_note),
             ]))
         elif idx == 13:
             story.append(KeepTogether([
