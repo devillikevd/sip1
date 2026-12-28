@@ -84,8 +84,8 @@ s_h2 = ParagraphStyle(
     alignment=TA_LEFT, textColor=DARK_INK, spaceBefore=4.5, spaceAfter=2.2,
 )
 s_body = ParagraphStyle(
-    "Body", fontName="Times-Roman", fontSize=8.65, leading=9.96,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=1.82,
+    "Body", fontName="Times-Roman", fontSize=8.38, leading=9.60,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, spaceAfter=1.45,
 )
 s_cap = ParagraphStyle(
     "Cap", fontName="Times-Roman", fontSize=7.8, leading=9.3,
@@ -116,8 +116,8 @@ s_alg_line = ParagraphStyle(
     alignment=TA_LEFT, textColor=DARK_INK, leftIndent=4, firstLineIndent=-4,
 )
 s_ref = ParagraphStyle(
-    "Ref", fontName="Times-Roman", fontSize=7.22, leading=8.35,
-    alignment=TA_JUSTIFY, textColor=DARK_INK, leftIndent=12, firstLineIndent=-12, spaceAfter=0.68,
+    "Ref", fontName="Times-Roman", fontSize=6.95, leading=7.88,
+    alignment=TA_JUSTIFY, textColor=DARK_INK, leftIndent=12, firstLineIndent=-12, spaceAfter=0.38,
 )
 
 

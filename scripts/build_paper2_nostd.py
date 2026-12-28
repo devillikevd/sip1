@@ -23,13 +23,24 @@ def main():
     import ieee_paper_content_v2 as ipc
     import build_ieee_pdf as bip
 
+    # Wrap U+2208 ('∈', missing from times.ttf) using embedded Segoe UI Symbol font.
+    _sym_ttf = os.path.join(r"C:\Windows\Fonts", "seguisym.ttf")
+    _has_sym = os.path.isfile(_sym_ttf)
+    if _has_sym:
+        from reportlab.pdfbase import pdfmetrics as _pm
+        from reportlab.pdfbase.ttfonts import TTFont as _TTF
+        _pm.registerFont(_TTF("MathSym", _sym_ttf))
+
+    def _fix_sym(text: str) -> str:
+        return text.replace("∈", '<font name="MathSym">∈</font>') if _has_sym else text
+
     # Clean std from prose, captions, and table captions in memory
     for k, lst in ipc.SECTIONS.items():
-        ipc.SECTIONS[k] = [strip_std(p) for p in lst]
+        ipc.SECTIONS[k] = [_fix_sym(strip_std(p)) for p in lst]
     for k, v in ipc.FIG_CAPTIONS.items():
-        ipc.FIG_CAPTIONS[k] = strip_std(v)
+        ipc.FIG_CAPTIONS[k] = _fix_sym(strip_std(v))
     for k, v in ipc.TABLE_CAPTIONS.items():
-        ipc.TABLE_CAPTIONS[k] = strip_std(v)
+        ipc.TABLE_CAPTIONS[k] = _fix_sym(strip_std(v))
 
     # Patch build_ieee_pdf source in memory so Table VII / X / notes also omit ± std,
     # and redirect output to Paper_2.pdf without touching HybridMIRNet_IEEE_Paper.pdf.
@@ -75,6 +86,33 @@ def _p2_opt_img(path):
     src = src.replace('shutil.copy2(OUT_PDF, OUT_PDF_10)', 'pass')
     src = src.replace('shutil.copyfile(OUT_PDF, OUT_PDF_10)', 'pass')
     src = src.replace(' and {OUT_PDF_10}', '')
+
+    # Register embedded TrueType Times New Roman fonts so IEEE PDF eXpress passes font-embedding checks.
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    _fonts_dir = r"C:\Windows\Fonts"
+    _tt_map = {
+        "Times-Roman": "times.ttf",
+        "Times-Bold": "timesbd.ttf",
+        "Times-Italic": "timesi.ttf",
+        "Times-BoldItalic": "timesbi.ttf",
+        "Helvetica": "arial.ttf",
+        "Helvetica-Bold": "arialbd.ttf",
+    }
+    if all(os.path.isfile(os.path.join(_fonts_dir, fn)) for fn in _tt_map.values()):
+        for alias, fn in _tt_map.items():
+            pdfmetrics.registerFont(TTFont(alias, os.path.join(_fonts_dir, fn)))
+        pdfmetrics.registerFontFamily(
+            "Times-Roman",
+            normal="Times-Roman",
+            bold="Times-Bold",
+            italic="Times-Italic",
+            boldItalic="Times-BoldItalic",
+        )
+        # Ensure ReportLab canvas default font is also embedded (no unembedded Base-14 Helvetica)
+        from reportlab.rl_config import defaultGraphicsFontName  # noqa: F401
+        import reportlab.rl_config as _rlc
+        _rlc.canvas_basefontname = "Times-Roman"
 
     ns = {"__file__": bip_path, "__name__": "__main__"}
     exec(compile(src, bip_path, "exec"), ns)
