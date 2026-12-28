@@ -376,7 +376,7 @@ def build_pdf():
         ("paper_figures/ieee_v2/fig10_ablation_hist_clean.png", FC["Fig11"], 3.45 * inch),
     ], gap_between=5.0)
     t_f12_13, items_f12_13 = make_top_template(doc, "Top_F12_13", [
-        ("Results/phase2_diag_srgb.png", FC["Fig12"], 2.75 * inch),
+        ("Results/phase2_diag_btgd.png", FC["Fig12"], 2.75 * inch),
         ("paper_figures/ieee_v2/fig11_ablation_dual_split.png", FC["Fig13"], 2.45 * inch),
     ], gap_between=5.0)
     t_f14_15, items_f14_15 = make_top_template(doc, "Top_F14_15", [
