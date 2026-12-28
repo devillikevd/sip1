@@ -24,12 +24,12 @@ def _luma(rgb: torch.Tensor) -> torch.Tensor:
 
 
 def _sobel_mag(y: torch.Tensor) -> torch.Tensor:
-    kx = torch.tensor([[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]], device=y.device, dtype=y.dtype).view(1, 1, 3, 3) / 4.0
-    ky = torch.tensor([[-1.0, -2.0, -1.0], [0.0, 0.0, 0.0], [1.0, 2.0, 1.0]], device=y.device, dtype=y.dtype).view(1, 1, 3, 3) / 4.0
-    yp = F.pad(y, (1, 1, 1, 1), mode="reflect")
+    kx = torch.tensor([[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]], device=y.device, dtype=torch.float32).view(1, 1, 3, 3) / 4.0
+    ky = torch.tensor([[-1.0, -2.0, -1.0], [0.0, 0.0, 0.0], [1.0, 2.0, 1.0]], device=y.device, dtype=torch.float32).view(1, 1, 3, 3) / 4.0
+    yp = F.pad(y.float(), (1, 1, 1, 1), mode="reflect")
     gx = F.conv2d(yp, kx)
     gy = F.conv2d(yp, ky)
-    return torch.sqrt(gx * gx + gy * gy + 1e-8)
+    return torch.sqrt(gx * gx + gy * gy + 1e-6)
 
 
 class DifferentiableMEFHead(nn.Module):
@@ -102,32 +102,35 @@ class DifferentiableMEFHead(nn.Module):
         pred_rgb: torch.Tensor,
         return_meta: bool = False,
     ):
-        x = in_rgb.float().clamp(0.0, 1.0)
-        p = pred_rgb.float().clamp(0.0, 1.0)
-        y_in = _luma(x)
-        y_p = _luma(p)
+        # Always run tiny 3.3K-param physics fusion head in FP32 to prevent FP16 underflow
+        # (e.g., sqrt(0 + 1e-8) -> NaN backward on pure-black / flat regions under AMP).
+        with torch.amp.autocast("cuda", enabled=False):
+            x = in_rgb.float().clamp(0.0, 1.0)
+            p = pred_rgb.float().clamp(0.0, 1.0)
+            y_in = _luma(x)
+            y_p = _luma(p)
 
-        g_lo, g_mid, g_hi = self.get_gammas()
-        e_lo = self._ratio_gamma(p, y_p, g_lo)
-        e_mid = self._ratio_gamma(p, y_p, g_mid)
-        e_hi = self._ratio_gamma(p, y_p, g_hi)
-        brackets = [e_lo, e_mid, e_hi]
+            g_lo, g_mid, g_hi = self.get_gammas()
+            e_lo = self._ratio_gamma(p, y_p, g_lo)
+            e_mid = self._ratio_gamma(p, y_p, g_mid)
+            e_hi = self._ratio_gamma(p, y_p, g_hi)
+            brackets = [e_lo, e_mid, e_hi]
 
-        mu = self.mu.clamp(0.25, 0.70)
-        sigma = self.raw_sigma.abs().clamp(0.10, 0.55)
-        cues = []
-        for bk in brackets:
-            yk = _luma(bk)
-            ck = _sobel_mag(yk)
-            sk = bk.std(dim=1, keepdim=True)
-            ek = torch.exp(-0.5 * ((yk - mu) / sigma) ** 2)
-            cues.extend([ck, sk, ek])
+            mu = self.mu.clamp(0.25, 0.70)
+            sigma = self.raw_sigma.abs().clamp(0.10, 0.55)
+            cues = []
+            for bk in brackets:
+                yk = _luma(bk)
+                ck = _sobel_mag(yk)
+                sk = bk.std(dim=1, keepdim=True)
+                ek = torch.exp(-0.5 * ((yk - mu) / sigma) ** 2)
+                cues.extend([ck, sk, ek])
 
-        feat = torch.cat(cues + [y_in, y_p], dim=1)
-        weights = F.softmax(self.gate_net(feat), dim=1)
-        fused = self._laplacian_blend(brackets, weights)
-        blend = torch.sigmoid(self.raw_blend)
-        out = ((1.0 - blend) * p + blend * fused).clamp(0.0, 1.0)
+            feat = torch.cat(cues + [y_in, y_p], dim=1)
+            weights = F.softmax(self.gate_net(feat), dim=1)
+            fused = self._laplacian_blend(brackets, weights)
+            blend = torch.sigmoid(self.raw_blend)
+            out = ((1.0 - blend) * p + blend * fused).clamp(0.0, 1.0)
         if not return_meta:
             return out
         return out, {
