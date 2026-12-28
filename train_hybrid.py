@@ -364,6 +364,7 @@ def parse_args():
     parser.add_argument("--illum_aux_weight", type=float, default=0.0)
     parser.add_argument("--gate_reg_weight", type=float, default=0.0)
     parser.add_argument("--gate_target_entropy", type=float, default=0.0, help=">0 enables bounded (H - target)^2 - H(mean) gate diversity")
+    parser.add_argument("--gate_per_pixel", action="store_true", help="Apply bounded target-entropy penalty per-pixel E[(H(p)-H_t)^2] to eliminate bimodal mixing")
     parser.add_argument("--use_illum_attn", action="store_true")
     parser.add_argument("--use_snr_prior", action="store_true")
     parser.add_argument("--color_space", type=str, default="srgb", choices=["srgb", "ycbcr", "hvi"])
@@ -510,6 +511,7 @@ def main():
         illum_aux_weight=args.illum_aux_weight,
         gate_reg_weight=args.gate_reg_weight,
         gate_target_entropy=args.gate_target_entropy,
+        gate_per_pixel=args.gate_per_pixel,
     ).to(device)
 
     if args.init_mirnet and os.path.isfile(args.init_mirnet) and hasattr(model, "mirnet"):
