@@ -691,7 +691,9 @@ def build_pdf():
                     ["CrossDom+Crisp", "17.6/.736", "17.1/.709", "19.0/.709", "15.5/.683", "10.9/.497", "16.0/.667"],
                     ["DCDM+Deblk+Crisp", "18.9/.733", "17.4/.712", "19.7/.704", "14.6/.682", "11.3/.496", "16.4/.666"],
                     ["F600+Deblk+Crisp", "19.4/.742", "17.8/.718", "20.4/.712", "14.9/.678", "11.9/.504", "16.9/.671"],
-                ], [0.76 * inch, 0.46 * inch, 0.47 * inch, 0.46 * inch, 0.46 * inch, 0.46 * inch, 0.46 * inch], bold_rows=[6, 7, 8], font_size=5.0, vpad=0.92),
+                    ["LSRW_s2 Raw (no ISP)", "22.9/.684", "25.7/.677", "29.6/.602", "23.0/.588", "29.2/.354", "26.1/.581"],
+                    ["LSRW_s2+ISP v2", "17.6/.742", "16.7/.720", "19.1/.690", "14.1/.686", "10.9/.508", "15.7/.669"],
+                ], [0.79 * inch, 0.455 * inch, 0.465 * inch, 0.455 * inch, 0.455 * inch, 0.455 * inch, 0.455 * inch], bold_rows=[6, 7, 10], font_size=4.9, vpad=0.76),
             ]))
             story.append(fig_block("Results/phase3_pareto.png", "Fig. 16. Accuracy–efficiency Pareto frontier (PSNR vs. GMACs and Params) across HybridMIRNet variants and literature baselines.", width=COL_W, max_h=1.56 * inch))
             story.append(KeepTogether([
