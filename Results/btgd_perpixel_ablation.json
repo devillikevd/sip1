@@ -50,5 +50,109 @@
       "ent_max": 1.0986,
       "L_std": 0.064
     }
+  },
+  "BTGD_PerPixel055_s123": {
+    "val35": {
+      "psnr": 22.0011,
+      "ssim": 0.836,
+      "lpips": 0.2223,
+      "de76": 10.9275,
+      "bright_err": 0.001,
+      "abs_bright_err": 0.0653,
+      "ws_mean": [
+        0.319,
+        0.354,
+        0.327
+      ],
+      "ws_std": [
+        0.3861,
+        0.3012,
+        0.1951
+      ],
+      "mean_branch_ent": 1.0976,
+      "pct_lt_002": 20.14,
+      "pct_gt_098": 0.0,
+      "pct_max_gt_095": 0.02,
+      "pixel_ent": 0.6152,
+      "ent_max": 1.0986,
+      "L_std": 0.0637
+    },
+    "eval15": {
+      "psnr": 20.6056,
+      "ssim": 0.7926,
+      "lpips": 0.2225,
+      "de76": 14.0582,
+      "bright_err": 0.0278,
+      "abs_bright_err": 0.0762,
+      "ws_mean": [
+        0.302,
+        0.385,
+        0.313
+      ],
+      "ws_std": [
+        0.3868,
+        0.3093,
+        0.1866
+      ],
+      "mean_branch_ent": 1.0927,
+      "pct_lt_002": 21.42,
+      "pct_gt_098": 0.0,
+      "pct_max_gt_095": 0.02,
+      "pixel_ent": 0.6036,
+      "ent_max": 1.0986,
+      "L_std": 0.0628
+    }
+  },
+  "BTGD_PerPixel055_s456": {
+    "val35": {
+      "psnr": 21.6832,
+      "ssim": 0.8369,
+      "lpips": 0.2294,
+      "de76": 11.2219,
+      "bright_err": -0.0041,
+      "abs_bright_err": 0.0691,
+      "ws_mean": [
+        0.342,
+        0.334,
+        0.324
+      ],
+      "ws_std": [
+        0.3579,
+        0.1769,
+        0.3489
+      ],
+      "mean_branch_ent": 1.0984,
+      "pct_lt_002": 30.07,
+      "pct_gt_098": 0.0,
+      "pct_max_gt_095": 0.05,
+      "pixel_ent": 0.5855,
+      "ent_max": 1.0986,
+      "L_std": 0.0614
+    },
+    "eval15": {
+      "psnr": 20.255,
+      "ssim": 0.7895,
+      "lpips": 0.2308,
+      "de76": 14.4066,
+      "bright_err": 0.0284,
+      "abs_bright_err": 0.0802,
+      "ws_mean": [
+        0.338,
+        0.317,
+        0.345
+      ],
+      "ws_std": [
+        0.3615,
+        0.1688,
+        0.3589
+      ],
+      "mean_branch_ent": 1.0979,
+      "pct_lt_002": 30.72,
+      "pct_gt_098": 0.0,
+      "pct_max_gt_095": 0.0,
+      "pixel_ent": 0.5752,
+      "ent_max": 1.0986,
+      "L_std": 0.0602
+    }
   }
 }
