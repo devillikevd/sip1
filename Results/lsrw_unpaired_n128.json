@@ -1,0 +1,50 @@
+{
+  "LSRW_s1_ema_ISP": {
+    "pooled": {
+      "brisque": 20.671,
+      "clip_iqa": 0.6436,
+      "clip99": 0.0007
+    },
+    "macro5": {
+      "brisque": 21.0558,
+      "clip_iqa": 0.6261,
+      "clip99": 0.0005
+    }
+  },
+  "LSRW_s2_raw_ISP": {
+    "pooled": {
+      "brisque": 15.8309,
+      "clip_iqa": 0.6758,
+      "clip99": 0.0006
+    },
+    "macro5": {
+      "brisque": 15.6693,
+      "clip_iqa": 0.6692,
+      "clip99": 0.0003
+    }
+  },
+  "Soup_75_25_ISP": {
+    "pooled": {
+      "brisque": 16.9634,
+      "clip_iqa": 0.678,
+      "clip99": 0.0007
+    },
+    "macro5": {
+      "brisque": 16.8831,
+      "clip_iqa": 0.6741,
+      "clip99": 0.0005
+    }
+  },
+  "Soup3W_70_22_08_ISP": {
+    "pooled": {
+      "brisque": 16.4869,
+      "clip_iqa": 0.6692,
+      "clip99": 0.0008
+    },
+    "macro5": {
+      "brisque": 16.381,
+      "clip_iqa": 0.6666,
+      "clip99": 0.0006
+    }
+  }
+}
