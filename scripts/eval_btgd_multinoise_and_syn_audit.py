@@ -160,10 +160,49 @@ def main():
             print(f"Syn audit {tag}: {syn_aud[tag]}", flush=True)
 
     out_p = "Results/btgd_multinoise_n50_wilcoxon.json"
+    # 3. Causal branch-knockout ablation on val35 (s42: IsupOnly vs Unbounded vs Bounded080)
+    knockout = {}
+    val35 = list(ds["val35"])
+    for tag, ck in [
+        ("IsupOnly_s42", os.path.join(base, "BTGD_0_IsupOnly", "checkpoints", "best_model.pth")),
+        ("Unbounded_s42", os.path.join(base, "BTGD_1_Unbounded", "checkpoints", "best_model.pth")),
+        ("Bounded080_s42", os.path.join(base, "BTGD_3_Bounded080_s42", "checkpoints", "best_model.pth")),
+    ]:
+        m = load_model_from_spec("L_RST", ck, dev, use_ema=False)
+        base_psnr = float(np.mean([r["psnr"] for r in eval_per_image(m, val35, lp, dev, sigma=0.0)]))
+        drops = {}
+        orig_fwd = m.fusion.forward
+        for bi, bname in enumerate(("raw", "backbone", "illum")):
+            def _make_hook(drop_idx, f0):
+                def _hook(inp, f_m, f_i, return_weights=False, illumination_map=None, snr_map=None):
+                    if drop_idx == 0:
+                        inp = torch.zeros_like(inp)
+                    elif drop_idx == 1:
+                        f_m = torch.zeros_like(f_m)
+                    else:
+                        f_i = torch.zeros_like(f_i)
+                    return f0(inp, f_m, f_i, return_weights=return_weights, illumination_map=illumination_map, snr_map=snr_map)
+                return _hook
+            m.fusion.forward = _make_hook(bi, orig_fwd)
+            p_drop = float(np.mean([r["psnr"] for r in eval_per_image(m, val35, lp, dev, sigma=0.0)]))
+            drops[bname] = round(p_drop - base_psnr, 4)
+        m.fusion.forward = orig_fwd
+        del m; torch.cuda.empty_cache()
+        knockout[tag] = {"base_psnr": round(base_psnr, 4), "delta_psnr": drops}
+        print(f"Knockout {tag}: {knockout[tag]}", flush=True)
+
     with open(out_p, "w", encoding="utf-8") as f:
-        json.dump({"n_images": 50, "sigmas": sigmas, "summary": summary, "wilcoxon_holm": tests, "lolv2_syn_gate_audit": syn_aud}, f, indent=2)
+        json.dump({
+            "n_images": 50,
+            "sigmas": sigmas,
+            "summary": summary,
+            "wilcoxon_holm": tests,
+            "lolv2_syn_gate_audit": syn_aud,
+            "branch_knockout_val35_s42": knockout,
+        }, f, indent=2)
     print(f"Saved {out_p}", flush=True)
 
 
 if __name__ == "__main__":
     main()
+
