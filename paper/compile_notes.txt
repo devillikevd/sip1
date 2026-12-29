@@ -1,36 +1,15 @@
-Overleaf / IEEEtran Compilation Notes for paper/main.tex (8-Page Diagnostic Study)
-================================================================================
-
-1. Upload to Overleaf (recommended, since local TeX Live is not installed):
-   - Create a blank Overleaf project using compiler: pdfLaTeX
-   - Upload to the Overleaf project root:
-       * paper/main.tex
-       * paper/references.bib
-       * paper_figures/focused/fig01_arch_simple.png
-       * Results/phase2_diag_btgd.png
-       * paper_figures/focused/btgd_ht_curve_clean.png
-       * paper_figures/focused/fig_multinoise_n50.png
-       * paper_figures/focused/fig_cross_arch_comparison.png
-       * paper_figures/focused/fig11_ablation_clean.png
-       * paper_figures/focused/fig05_qualitative_clean.png
-
-2. Double-blind vs Camera-ready toggle:
-   - Line 4 of paper/main.tex:
-       \blindtrue   -> strips author names, email, IIIT Sonepat, GitHub URL, acknowledgment
-       \blindfalse  -> camera-ready version
-
-3. Completed & Verified Contents (Synced with Paper_Focused_IEEE.pdf):
-   - Table I   (tab:sota)     : Unified 256x256 GMACs & LOL-v2 Syn context (w_gdiv=0.005 disclosed)
-   - Table II  (tab:btgd)     : 15-run 3-seed gate-entropy control summary on L_RST (2.89M)
-   - Table III (tab:seeds)    : Complete 15-run per-seed breakdown
-   - Table IV  (tab:noise50)  : n=50 multi-sigma Holm-Bonferroni Wilcoxon tests on L_RST (20 tests)
-   - Table V   (tab:hmir)     : 32.56M HybridMIRNet CNN replication + n=50 Wilcoxon (heavy-noise reversal)
-   - Table VI  (tab:synab)    : LOL-v2 Syn 98.9% saturation audit + post-hoc L_btgd 10ep A/B
-   - Table VII (tab:ablation) : 15-ep 3-seed architectural controls (B-G) + Holm-Bonferroni
-   - Table VIII (tab:specs)   : Exact reproducible architecture & training specs
-   - Figures 1-7              : All 7 figures match Paper_Focused_IEEE.pdf exactly.
-
-4. Optional final upgrade before submission:
-   - Update Table I (tab:sota) 2-seed -> 3-seed once Kaggle s456 completes and
-     scripts/eval_syn_multiseed_wilcoxon.py is re-run.
-   - Run venue similarity check (iThenticate / CrossCheck) and faculty advisor review.
+Overleaf / IEEEtran Compilation Notes (6-Page Main Study + 3-Page Supp.)
+========================================================================
+1. Upload to Overleaf (pdfLaTeX):
+   - paper/main.tex
+   - paper/references.bib
+   - paper_figures/focused/fig01_arch_simple.png
+   - Results/phase2_diag_btgd.png
+   - paper_figures/focused/btgd_ht_curve_clean.png
+   - paper_figures/focused/fig_cross_arch_comparison.png
+   - paper_figures/focused/fig_multinoise_n50.png
+2. Toggle line 5: \blindtrue (double-blind) / \blindfalse (camera-ready).
+3. Companion Supplementary PDFs:
+   - Paper_Focused_IEEE_supp.pdf / Paper_Focused_IEEE_supp_blind.pdf
+   (Tables S1-S7, Figs. S1-S2, branch knockout, full Ep30 & eval15 stats).
+4. Submit checklist: compile main.tex on Overleaf, run iThenticate, advisor review.
