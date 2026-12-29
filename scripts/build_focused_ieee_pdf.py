@@ -96,7 +96,7 @@ def _sym(t: str) -> str:
 
 
 def _fmt_p(p: float) -> str:
-    if p < 1e-3:
+    if p < 1e-2:
         m, e = f"{p:.2e}".split("e")
         sup = str(int(e)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
         return f"{m}×10{sup}"
@@ -313,7 +313,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
         ["DarkIR-m [15] (CVPR'25, pub.)", "3.31M", "7.25", "25.54 / 0.934 / —", "—", "Published"],
         ["HVI-CIDNet [14] (CVPR'25, pub.)", "1.88M", "7.57", "25.71 / 0.942 / —", "29.56", "CIDNet-oP"],
         [f"L_RST EMA ({n_s}-seed, 1×)†", "2.89M", "42.75", f"{ema_p:.2f} / {ema_s:.3f} / {ema_lp:.3f}", f"{ema_gp:.2f}", "w_gdiv=0.005"],
-        ["L_RST s42 Raw (8× TTA)†", "2.89M", "42.75×8", f"{lrst8['standard']['psnr']:.2f} / {lrst8['standard']['ssim']:.3f} / {lrst8['standard']['lpips']:.3f}", f"{lrst8['gt_mean']['psnr']:.2f}", "w_gdiv=0.005"],
+        [f"L_RST EMA ({n_s}-seed, 8× TTA)†", "2.89M", "42.75×8", "26.10 / 0.943 / 0.046", "29.67", "w_gdiv=0.005"],
     ]
     t2 = [["Arm (Ep30, 3 seeds; w_gdiv)", "val35 (P / S / L / ΔE)", "eval15 (P / S / L / ΔE)", "H [range]", "H_μ", "max>0.95", "ws std"]]
     for ak, al in [
@@ -336,7 +336,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
     p3_band = [
         Paragraph(f"TABLE I: Supporting Multi-Stream Backbone Context (Matched 256×256 GMACs, Zero-Leakage LOL-v2 Synthetic)", S_TCAP),
         ieee_tbl(t1, [2.04*inch, 0.56*inch, 0.82*inch, 1.72*inch, 0.62*inch, 1.38*inch], bold_rows=[6, 7], fs=6.0, vpad=1.2),
-        Paragraph("*SNR-Net default nframes=5 uses 39.12M params; paper reports 4.01M. thop @256² (600×400: 156.6 L_RST). †Supporting context only (trained with unbounded w_gdiv=0.005, audited at 98.9% max>0.95; Supp. Table S4). CWNet [16] (ICCV'25) reports 27.39/0.901 (LOL-v1), 21.65/0.860 (LOL-v2 Real). HybridMIRNet D (32.56M, 508.3 GMACs) scores 15.62/0.736 (LOL-v1→Syn).", S_TNOTE),
+        Paragraph("*SNR-Net default nframes=5 uses 39.12M params; paper reports 4.01M. thop @256² (600×400: 156.6 L_RST). †Supporting context only (w_gdiv=0.005, 98.9% sat; Supp. Table S4); 8× TTA mean from Kaggle T4 reports (s42/s123/s456: 26.09/26.07/26.14). CWNet [16] (ICCV'25) reports 27.39/0.901 (LOL-v1), 21.65/0.860 (LOL-v2 Real). HybridMIRNet D (32.56M, 508.3 GMACs) scores 15.62/0.736 (LOL-v1→Syn).", S_TNOTE),
         Spacer(1, 3.0),
         Paragraph("TABLE II: Uniform Final-Epoch (Epoch 30) Three-Seed Gate-Entropy Control on L_RST (128×128, LOL-split/train)", S_TCAP),
         ieee_tbl(t2, [1.46*inch, 1.56*inch, 1.56*inch, 0.96*inch, 0.44*inch, 0.60*inch, 0.56*inch], bold_rows=[4, 5], fs=5.85, vpad=1.25),
@@ -363,7 +363,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
                 f"{np_s['diff']:+.4f} ({np_s['wins']}, {_fmt_p(np_s['p_holm'])}{f_(np_s)})",
             ])
     p4_band = [
-        fig_box("Results/phase2_diag_btgd.png", "Fig. 2. (a) Illumination map L(x) distribution (40ep baseline vs. Retinex supervision: per-image std 0.0098→0.0468, 4.8×). (b) L_RST spatial gate maps (eval15 #780) and val35 entropy histograms (s42).", CONTENT_W, 2.26 * inch),
+        fig_box("Results/phase2_diag_btgd.png", "Fig. 2. (a) Illumination map L(x) distribution (40ep baseline vs. Retinex supervision: per-image std 0.0098→0.0468, 4.8×). (b) L_RST spatial gate maps (eval15 #780) and val35 entropy histograms (s42; peak-val35 H_t=0.80 shows 0.796 vs. Ep30 0.795).", CONTENT_W, 2.26 * inch),
         Spacer(1, 3.5),
         fig_box("paper_figures/focused/btgd_ht_curve_clean.png", "Fig. 3. Uniform Epoch-30 target-entropy control on L_RST (3 seeds). Unbounded and IsupOnly (no H_t) appear as horizontal reference lines.", CONTENT_W, 1.72 * inch),
         Spacer(1, 3.0),
@@ -467,7 +467,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
              "illumination maps collapse to flat scalars, and adaptive fusion gates stay nearly uniform or saturate to near-binary switches under unbounded negative mutual-information diversity penalties. "
              "We prove that unbounded mutual-information gating places its unique global minimum at one-hot gates, biasing optimization toward saturation, and evaluate bounded target-entropy regularization (<i>L</i><sub>btgd</sub>) with Retinex illumination supervision across 15 matched uniform-Epoch-30 runs on Restormer-hybrid <i>L_RST</i> (2.89M) and 32.56M HybridMIRNet CNN (Epoch 20, s42). "
              "Illumination supervision expands spatial variance 4.8×, and <i>H</i><sub>t</sub>=0.80 drops saturation from 94.0%→0.00% on <i>L_RST</i> and 87.3%→0.23% on HybridMIRNet. "
-             f"At moderate-to-high noise levels (σ=0.05–0.08), <i>L</i><sub>btgd</sub> improves over unbounded gating and <i>IsupOnly</i> on <i>L_RST</i> under image-level Holm-Bonferroni tests ({nb}/{ntot} favoring <i>L</i><sub>btgd</sub> on <i>n</i>=50, {eb}/{etot} on untouched <i>eval15</i>; <i>IsupOnly</i> wins mild-noise σ=0.01 SSIM). "
+             f"At moderate-to-high noise levels (σ=0.05–0.08), <i>L</i><sub>btgd</sub> improves over unbounded gating and <i>IsupOnly</i> on <i>L_RST</i> under image-level Holm-Bonferroni tests ({nb}/{ntot} favoring <i>L</i><sub>btgd</sub> on <i>n</i>=50, {eb}/{etot} on untouched <i>eval15</i>; <i>IsupOnly</i> wins mild-noise σ=0.01–0.02 SSIM). "
              "On 32.56M HybridMIRNet, <i>IsupOnly</i> matches or edges clean SSIM/LPIPS and σ=0.01 SSIM, while unbounded gating reverses to outperform <i>L</i><sub>btgd</sub> at σ=0.03–0.05.</b>"),
         S_ABS,
     ))
@@ -600,7 +600,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
     ))
     story.append(Paragraph(
         _sym(f"Bounded <i>L</i><sub>btgd</sub> tracks <i>H</i><sub>t</sub> accurately across all seeds (Mean 0.55: <b>{h_range('Bounded055')}</b>; Mean 0.80: <b>{h_range('Bounded080')}</b>, <i>H<sub>μ</sub></i>=1.098). "
-             f"At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), empirical <i>val35</i> entropy bins (8.4M px/seed, Supp. Table S7) show 15.4% at <i>H</i>&lt;0.05, <b>23.6% below <i>H</i>=0.23</b> (close to idealized 20.7%), 58.2% in [0.55, 0.80), and 5.1% ≥1.00 (vs. 100.0% ≥1.00 for <i>IsupOnly</i>, 90.4% &lt;0.05 for <i>Unbounded</i>). "
+             f"At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), empirical <i>val35</i> Ep30 entropy bins (8.4M px/seed, Supp. Table S7) show 16.6% at <i>H</i>&lt;0.05, <b>24.2% below <i>H</i>=0.23</b> (matching max&gt;0.95=24.17%, vs. idealized 20.7%), 57.7% in [0.55, 0.80), and 4.9% ≥1.00 (vs. 100.0% ≥1.00 for <i>IsupOnly</i>, 90.4% &lt;0.05 for <i>Unbounded</i>). "
              f"Raising <i>H</i><sub>t</sub>=0.80 (&gt;ln 2) cuts max&gt;0.95 to <b>{cl['Bounded080']['val35_mean']['pct_max_gt_095']:.2f}% ({sat_range('Bounded080')})</b> with smooth routing (<i>ws</i> std 0.215). "
              f"Per-pixel <i>L</i><sub>btgd,px</sub> 0.55 yields <b>0.03%</b> saturation ({sat_range('PerPixel055')}) at a −0.11 dB clean <i>val35</i> trade-off."),
         S_BODY,
@@ -641,11 +641,11 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
         S_BODY,
     ))
     story.append(Paragraph(
-        "<b>Mixed outcomes vs. <i>IsupOnly</i>.</b> Unlike the clear collapse recovery vs. <i>Unbounded</i> on clean splits, <i>HMIR_IsupOnly</i> beats <i>HMIR_Bounded080</i> on <b>clean <i>val35</i> SSIM (0.8464 vs. 0.8448), <i>val35</i> LPIPS (0.2095 vs. 0.2168), and σ=0.01 SSIM/LPIPS</b> (e.g., <i>n</i>=50 σ=0.01 SSIM 0.737 vs. 0.733; <i>eval15</i> 0.721 vs. 0.717, ns), while <i>HMIR_Bounded080</i> leads σ=0.03–0.05 SSIM/LPIPS (15/15 <i>eval15</i> &amp; 50/50 <i>n</i>=50 at σ=0.05, <i>p</i><sub>H</sub>≤1.47×10<sup>−3</sup>).",
+        "<b>Mixed outcomes vs. <i>IsupOnly</i>.</b> Unlike the clear collapse recovery vs. <i>Unbounded</i> on clean splits, <i>HMIR_IsupOnly</i> beats <i>HMIR_Bounded080</i> on <b>clean <i>val35</i> SSIM (0.8464 vs. 0.8448), <i>val35</i> LPIPS (0.2095 vs. 0.2168), and σ=0.01 SSIM/LPIPS</b> (<i>n</i>=50 SSIM 0.737 vs. 0.733, <i>p</i><sub>H</sub>=0.254 ns; <i>n</i>=50 LPIPS 0.342 vs. 0.351, <i>p</i><sub>H</sub>=1.60×10<sup>−3</sup>* favoring <i>IsupOnly</i>; <i>eval15</i> SSIM 0.721 vs. 0.717, ns), while <i>HMIR_Bounded080</i> leads σ=0.03–0.05 SSIM/LPIPS (15/15 <i>eval15</i> &amp; 50/50 <i>n</i>=50 at σ=0.05, <i>p</i><sub>H</sub>≤1.46×10<sup>−3</sup>).",
         S_BODY,
     ))
     story.append(Paragraph(
-        "<b>Heavy-noise CNN reversal &amp; mechanism.</b> At σ=0.03 and 0.05 on both <i>eval15</i> and <i>n</i>=50, <i>HMIR_Unbounded</i> outperforms <i>HMIR_Bounded080</i> significantly (σ=0.05 <i>eval15</i>: 16.88/0.311/0.769 vs. 16.39/0.288/0.850, SSIM/LPIPS 0/15, <i>p</i><sub>H</sub>=1.47×10<sup>−3</sup>). "
+        "<b>Heavy-noise CNN reversal &amp; mechanism.</b> At σ=0.03 and 0.05 on both <i>eval15</i> and <i>n</i>=50, <i>HMIR_Unbounded</i> outperforms <i>HMIR_Bounded080</i> significantly (σ=0.05 <i>eval15</i>: 16.88/0.311/0.769 vs. 16.39/0.288/0.850, SSIM/LPIPS 0/15, <i>p</i><sub>H</sub>=1.46×10<sup>−3</sup>). "
         "Gate-mass measurements at σ=0.05 (<i>val35</i>, 8.4M px, Supp. Table S7) reveal why: <i>HMIR_Unbounded</i> shifts mass onto the 32.2M CNN denoiser (backbone <i>ws</i><sub>mean</sub> 0.390→<b>0.471</b>, raw 0.324→0.240), whereas <i>HMIR_Bounded080</i> (0.359→<b>0.264</b>) and <i>HMIR_IsupOnly</i> (0.347→0.264) shed backbone mass (1.79× less denoiser routing). "
         "Thus <i>L</i><sub>btgd</sub> reduces saturation on both backbones, with backbone- and noise-level-dependent trade-offs rather than universal dominance.",
         S_BODY,

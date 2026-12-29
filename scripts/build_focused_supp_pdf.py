@@ -86,7 +86,7 @@ def _sym(t: str) -> str:
 
 
 def _fmt_p(p: float) -> str:
-    if p < 1e-3:
+    if p < 1e-2:
         m, e = f"{p:.2e}".split("e")
         sup = str(int(e)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
         return f"{m}×10{sup}"
@@ -269,6 +269,7 @@ def build(out_name="Paper_Focused_IEEE_supp.pdf", double_blind=False):
         ["G: 1×1 Concat fusion", "19.95 / 0.826 / 0.237", "18.70 / 0.783 / 0.255", "±0.64 dB std", "1.15×10⁻⁸ * (34/35)"],
     ]
     story.append(tbl(s5, [1.96*inch, 1.24*inch, 1.24*inch, 0.96*inch, 1.74*inch], bold_rows=[3], fs=5.9, vpad=1.3))
+    story.append(Paragraph("Two-sided Holm-Bonferroni p_H on 3-seed image-averaged n=35 val35 pairs: D vs. B PSNR +0.04 dB (p_H=0.942, ns); D beats F/G PSNR by +0.83/+1.04 dB (F: 27/35, p_H=1.04×10⁻⁴*; G: 31/35, p_H=1.92×10⁻⁶*).", S_NOTE))
     story.append(Spacer(1, 3))
     story.append(fig_box("paper_figures/focused/fig11_ablation_clean.png", "Fig. S1. Controlled 15-epoch three-seed ablations (B–G): (a) PSNR and (b) LPIPS on val35 and eval15. Overlap-affected LOL-v2 Real bars are excluded.", CONTENT_W, 2.15*inch))
 
@@ -288,13 +289,13 @@ def build(out_name="Paper_Focused_IEEE_supp.pdf", double_blind=False):
     story.append(Paragraph("TABLE S7: Empirical Pixel-Entropy Bins (val35, 8.4M px) & σ=0.05 Branch-Mass Shifts [Raw, Backbone, Illum]", S_TCAP))
     s7 = [["Model (Clean val35)", "H<0.05", "H<0.23", "[0.55,0.80)", "H≥1.00", "max>0.95", "ws_mean Clean → σ=0.05"]]
     for ak, lbl, sh in [
-        ("IsupOnly", "L_RST IsupOnly (3s)", bins["lrst_s42_noise005_shift"]["IsupOnly"]["ws_mean"]),
-        ("Unbounded", "L_RST Unbounded (3s)", bins["lrst_s42_noise005_shift"]["Unbounded"]["ws_mean"]),
-        ("Mean055", "L_RST Mean 0.55 (3s)", None),
-        ("Mean080", "L_RST Mean 0.80 (3s)", bins["lrst_s42_noise005_shift"]["Mean080"]["ws_mean"]),
-        ("PerPixel055", "L_RST Per-Px 0.55 (3s)", None),
+        ("IsupOnly", "L_RST IsupOnly (3s, Ep30)", bins["lrst_s42_noise005_shift"]["IsupOnly"]["ws_mean"]),
+        ("Unbounded", "L_RST Unbounded (3s, Ep30)", bins["lrst_s42_noise005_shift"]["Unbounded"]["ws_mean"]),
+        ("Mean055", "L_RST Mean 0.55 (3s, Ep30)", None),
+        ("Mean080", "L_RST Mean 0.80 (3s, Ep30)", bins["lrst_s42_noise005_shift"]["Mean080"]["ws_mean"]),
+        ("PerPixel055", "L_RST Per-Px 0.55 (3s, Ep30)", None),
     ]:
-        b = bins["lrst_val35_3seed"][ak]
+        b = bins["lrst_val35_3seed_ep30"][ak]
         wc = "[" + ",".join(f"{x:.2f}" for x in b["ws_mean"]) + "]"
         wn = "→[" + ",".join(f"{x:.2f}" for x in sh) + "]" if sh else " (not run)"
         s7.append([lbl, f"{b['pct_H_lt_005']:.1f}%", f"{b['pct_H_lt_023']:.1f}%", f"{b['pct_H_055_080']:.1f}%", f"{b['pct_H_ge_100']:.1f}%", f"{b['pct_max_gt_095']:.2f}%", wc + wn])

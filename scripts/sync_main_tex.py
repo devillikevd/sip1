@@ -15,7 +15,7 @@ cl, e15n, n50n, hme15 = ep["lrst_ep30_clean"], ep["lrst_ep30_eval15_noise"], ep[
 
 hr = lambda a: f"{min(r['val35']['pixel_ent'] for r in cl[a]['per_seed']):.3f}--{max(r['val35']['pixel_ent'] for r in cl[a]['per_seed']):.3f}"
 sr = lambda a: f"{min(r['val35']['pct_max_gt_095'] for r in cl[a]['per_seed']):.2f}--{max(r['val35']['pct_max_gt_095'] for r in cl[a]['per_seed']):.2f}\\%"
-fp = lambda p: f"${f'{p:.2e}'.split('e')[0]}\\times 10^{{{int(f'{p:.2e}'.split('e')[1])}}}$" if p < 1e-3 else f"{p:.3f}"
+fp = lambda p: f"${f'{p:.2e}'.split('e')[0]}\\times 10^{{{int(f'{p:.2e}'.split('e')[1])}}}$" if p < 1e-2 else f"{p:.3f}"
 
 s_l, n_s = syn["models_1x"], syn["n_seeds"]
 ema_p = float(np.mean([s_l[k]["standard"]["psnr"] for k in syn["seeds"]]))
@@ -97,7 +97,7 @@ dubeyvyom26@gmail.com \quad | \quad Code: \url{https://github.com/devillikevd/si
 \maketitle
 
 \begin{abstract}
-Multi-stream Retinex enhancement networks exhibit two silent internal failure modes: illumination maps collapse to flat scalars, and adaptive fusion gates stay nearly uniform or saturate to near-binary switches under unbounded negative mutual-information diversity penalties. We prove that unbounded mutual-information gating places its unique global minimum at one-hot gates, biasing optimization toward saturation, and evaluate bounded target-entropy regularization ($\mathcal{L}_{\mathrm{btgd}}$) with Retinex illumination supervision across 15 matched uniform-Epoch-30 runs on Restormer-hybrid \textit{L\_RST} (2.89M) and 32.56M HybridMIRNet CNN (Epoch~20, s42). Illumination supervision expands spatial variance $4.8\times$, and $H_t{=}0.80$ drops saturation from $94.0\%{\to}0.00\%$ on \textit{L\_RST} and $87.3\%{\to}0.23\%$ on HybridMIRNet. At moderate-to-high noise levels ($\sigma{=}0.05$--$0.08$), $\mathcal{L}_{\mathrm{btgd}}$ improves over unbounded gating and \textit{IsupOnly} on \textit{L\_RST} under image-level Holm--Bonferroni tests (13/20 favoring $\mathcal{L}_{\mathrm{btgd}}$ on $n{=}50$, 11/20 on untouched \textit{eval15}; \textit{IsupOnly} wins mild-noise $\sigma{=}0.01$ SSIM). On 32.56M HybridMIRNet, \textit{IsupOnly} matches or edges clean SSIM/LPIPS and $\sigma{=}0.01$ SSIM, while unbounded gating reverses to outperform $\mathcal{L}_{\mathrm{btgd}}$ at $\sigma{=}0.03$--$0.05$.
+Multi-stream Retinex enhancement networks exhibit two silent internal failure modes: illumination maps collapse to flat scalars, and adaptive fusion gates stay nearly uniform or saturate to near-binary switches under unbounded negative mutual-information diversity penalties. We prove that unbounded mutual-information gating places its unique global minimum at one-hot gates, biasing optimization toward saturation, and evaluate bounded target-entropy regularization ($\mathcal{L}_{\mathrm{btgd}}$) with Retinex illumination supervision across 15 matched uniform-Epoch-30 runs on Restormer-hybrid \textit{L\_RST} (2.89M) and 32.56M HybridMIRNet CNN (Epoch~20, s42). Illumination supervision expands spatial variance $4.8\times$, and $H_t{=}0.80$ drops saturation from $94.0\%{\to}0.00\%$ on \textit{L\_RST} and $87.3\%{\to}0.23\%$ on HybridMIRNet. At moderate-to-high noise levels ($\sigma{=}0.05$--$0.08$), $\mathcal{L}_{\mathrm{btgd}}$ improves over unbounded gating and \textit{IsupOnly} on \textit{L\_RST} under image-level Holm--Bonferroni tests (13/20 favoring $\mathcal{L}_{\mathrm{btgd}}$ on $n{=}50$, 11/20 on untouched \textit{eval15}; \textit{IsupOnly} wins mild-noise $\sigma{=}0.01$--$0.02$ SSIM). On 32.56M HybridMIRNet, \textit{IsupOnly} matches or edges clean SSIM/LPIPS and $\sigma{=}0.01$ SSIM, while unbounded gating reverses to outperform $\mathcal{L}_{\mathrm{btgd}}$ at $\sigma{=}0.03$--$0.05$.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -184,12 +184,10 @@ HVI-CIDNet~\cite{yan2025hvicidnet} (CVPR'25, pub.) & 1.88M & 7.57 & 25.71 / 0.94
     + r"""} & \textbf{"""
     + f"{ema_gp:.2f}"
     + r"""} & \textbf{$w_{\mathrm{gdiv}}{=}0.005$}\\
-\textbf{\textit{L\_RST} s42 Raw ($8{\times}$ TTA)$^\dagger$} & \textbf{2.89M} & \textbf{$42.75{\times}8$} & \textbf{"""
-    + f"{lr8['standard']['psnr']:.2f} / {lr8['standard']['ssim']:.3f} / {lr8['standard']['lpips']:.3f}"
-    + r"""} & \textbf{"""
-    + f"{lr8['gt_mean']['psnr']:.2f}"
-    + r"""} & \textbf{$w_{\mathrm{gdiv}}{=}0.005$}\\\bottomrule
-\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} $^*$Default \texttt{nframes=5} uses 39.12M params; paper reports 4.01M. \texttt{thop} @$256^2$ ($600{\times}400$: 156.6 \textit{L\_RST}). $^\dagger$Supporting context only ($w_{\mathrm{gdiv}}{=}0.005$, 98.9\% sat; Supp.\ Table~S4). CWNet~\cite{zhang2025cwnet} reports 27.39/0.901 (LOL-v1), 21.65/0.860 (LOL-v2 Real). HybridMIRNet D (32.56M, 508.3 GMACs) scores 15.62/0.736 (LOL-v1$\to$Syn).}
+\textbf{\textit{L\_RST} EMA ("""
+    + str(n_s)
+    + r"""-seed, $8{\times}$ TTA)$^\dagger$} & \textbf{2.89M} & \textbf{$42.75{\times}8$} & \textbf{26.10 / 0.943 / 0.046} & \textbf{29.67} & \textbf{$w_{\mathrm{gdiv}}{=}0.005$}\\\bottomrule
+\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} $^*$Default \texttt{nframes=5} uses 39.12M params; paper reports 4.01M. \texttt{thop} @$256^2$ ($600{\times}400$: 156.6 \textit{L\_RST}). $^\dagger$Supporting context only ($w_{\mathrm{gdiv}}{=}0.005$, 98.9\% sat; Supp.\ Table~S4); $8{\times}$ TTA mean from Kaggle T4 reports (s42/s123/s456: 26.09/26.07/26.14). CWNet~\cite{zhang2025cwnet} reports 27.39/0.901 (LOL-v1), 21.65/0.860 (LOL-v2 Real). HybridMIRNet D (32.56M, 508.3 GMACs) scores 15.62/0.736 (LOL-v1$\to$Syn).}
 \end{tabular}\end{table*}
 
 \begin{table*}[t]\centering
@@ -230,7 +228,7 @@ Table~\ref{tab:btgd} and Figs.~\ref{fig:diag}--\ref{fig:htcurve} test Propositio
     + hr("Bounded055")
     + r"""}; Mean~0.80: \textbf{"""
     + hr("Bounded080")
-    + r"""}, $H_\mu{=}1.098$). At $H_t{=}0.55$, empirical \textit{val35} bins (8.4M px/seed, Supp.\ Table~S7) show $15.4\%$ at $H{<}0.05$, \textbf{$23.6\%$ below $H{=}0.23$} (idealized $20.7\%$), $58.2\%$ in $[0.55,0.80)$, and $5.1\%$ ${\ge}1.00$ (vs.\ $100.0\%$ ${\ge}1.00$ \textit{IsupOnly}, $90.4\%$ ${<}0.05$ \textit{Unbounded}). Raising $H_t{=}0.80$ cuts $\max{>}0.95$ to \textbf{0.00\% ("""
+    + r"""}, $H_\mu{=}1.098$). At $H_t{=}0.55$, empirical \textit{val35} Ep30 bins (8.4M px/seed, Supp.\ Table~S7) show $16.6\%$ at $H{<}0.05$, \textbf{$24.2\%$ below $H{=}0.23$} (matching $\max{>}0.95{=}24.17\%$, vs.\ idealized $20.7\%$), $57.7\%$ in $[0.55,0.80)$, and $4.9\%$ ${\ge}1.00$ (vs.\ $100.0\%$ ${\ge}1.00$ \textit{IsupOnly}, $90.4\%$ ${<}0.05$ \textit{Unbounded}). Raising $H_t{=}0.80$ cuts $\max{>}0.95$ to \textbf{0.00\% ("""
     + sr("Bounded080")
     + r""")} ($ws$ std $0.215$); per-pixel $\mathcal{L}_{\mathrm{btgd,px}}$ 0.55 gives \textbf{0.03\%} ("""
     + sr("PerPixel055")
@@ -238,7 +236,7 @@ Table~\ref{tab:btgd} and Figs.~\ref{fig:diag}--\ref{fig:htcurve} test Propositio
 
 \begin{figure*}[t]\centering
   \includegraphics[width=0.95\textwidth]{phase2_diag_btgd.png}
-  \caption{(a) Illumination map $L(x)$ distribution (40ep baseline vs.\ Retinex supervision: per-image std $0.0098{\to}0.0468$, $4.8\times$). (b) \textit{L\_RST} spatial gate maps (\textit{eval15} \#780) and \textit{val35} entropy histograms (s42).}\label{fig:diag}
+  \caption{(a) Illumination map $L(x)$ distribution (40ep baseline vs.\ Retinex supervision: per-image std $0.0098{\to}0.0468$, $4.8\times$). (b) \textit{L\_RST} spatial gate maps (\textit{eval15} \#780) and \textit{val35} entropy histograms (s42; peak-\textit{val35} $H_t{=}0.80$ shows 0.796 vs.\ Ep30 0.795).}\label{fig:diag}
 \end{figure*}
 \begin{figure*}[t]\centering
   \includegraphics[width=0.95\textwidth]{btgd_ht_curve_clean.png}
@@ -286,9 +284,9 @@ Noise $\sigma$ / Split & IsupOnly (P / S / L) & Unbounded (P / S / L) & $\mathca
 \subsection{Cross-Architecture Replication on 32.56M HybridMIRNet}
 Tables~\ref{tab:hmirclean}--\ref{tab:hmirnoise} and Fig.~\ref{fig:crossarch} replicate all three arms on 32.56M HybridMIRNet CNN (Epoch~20, s42). \textit{HMIR\_Unbounded} hits \textbf{87.31\% (\textit{val35}) / 88.59\% (\textit{eval15})} saturation ($H{=}0.071$, $-0.0180$ \textit{val35} SSIM, $+0.0283$ LPIPS); \textit{HMIR\_Bounded080} cuts saturation $380\times/1,266\times$ (\textbf{0.23\% / 0.07\%}, $H{=}0.904$) and achieves best clean \textit{val35} PSNR (21.63) and \textit{eval15} (19.74/0.7947/0.2260).
 
-\textbf{Mixed outcomes vs.\ \textit{IsupOnly}.} \textit{HMIR\_IsupOnly} beats \textit{HMIR\_Bounded080} on \textbf{clean \textit{val35} SSIM (0.8464 vs.\ 0.8448), \textit{val35} LPIPS (0.2095 vs.\ 0.2168), and $\sigma{=}0.01$ SSIM/LPIPS} ($n{=}50$ SSIM 0.737 vs.\ 0.733; \textit{eval15} 0.721 vs.\ 0.717, ns), while \textit{HMIR\_Bounded080} leads $\sigma{=}0.03$--$0.05$ SSIM/LPIPS (15/15 \textit{eval15} \& 50/50 $n{=}50$ at $\sigma{=}0.05$, $p_H{\le}1.47{\times}10^{-3}$).
+\textbf{Mixed outcomes vs.\ \textit{IsupOnly}.} \textit{HMIR\_IsupOnly} beats \textit{HMIR\_Bounded080} on \textbf{clean \textit{val35} SSIM (0.8464 vs.\ 0.8448), \textit{val35} LPIPS (0.2095 vs.\ 0.2168), and $\sigma{=}0.01$ SSIM/LPIPS} ($n{=}50$ SSIM 0.737 vs.\ 0.733, $p_H{=}0.254$ ns; $n{=}50$ LPIPS 0.342 vs.\ 0.351, $p_H{=}1.60{\times}10^{-3}$* favoring \textit{IsupOnly}; \textit{eval15} SSIM 0.721 vs.\ 0.717, ns), while \textit{HMIR\_Bounded080} leads $\sigma{=}0.03$--$0.05$ SSIM/LPIPS (15/15 \textit{eval15} \& 50/50 $n{=}50$ at $\sigma{=}0.05$, $p_H{\le}1.46{\times}10^{-3}$).
 
-\textbf{Heavy-noise CNN reversal \& mechanism.} At $\sigma{=}0.03/0.05$, \textit{HMIR\_Unbounded} significantly beats \textit{HMIR\_Bounded080} ($\sigma{=}0.05$ \textit{eval15}: 16.88/0.311/0.769 vs.\ 16.39/0.288/0.850, 0/15, $p_H{=}1.47{\times}10^{-3}$). Gate-mass measurements at $\sigma{=}0.05$ (\textit{val35}, 8.4M px, Supp.\ Table~S7) explain why: \textit{HMIR\_Unbounded} shifts mass onto the 32.2M CNN denoiser (backbone $ws_{\mathrm{mean}}$ $0.390{\to}\mathbf{0.471}$, raw $0.324{\to}0.240$), whereas \textit{HMIR\_Bounded080} ($0.359{\to}\mathbf{0.264}$) and \textit{HMIR\_IsupOnly} ($0.347{\to}0.264$) shed backbone mass ($1.79\times$ less denoiser routing).
+\textbf{Heavy-noise CNN reversal \& mechanism.} At $\sigma{=}0.03/0.05$, \textit{HMIR\_Unbounded} significantly beats \textit{HMIR\_Bounded080} ($\sigma{=}0.05$ \textit{eval15}: 16.88/0.311/0.769 vs.\ 16.39/0.288/0.850, 0/15, $p_H{=}1.46{\times}10^{-3}$). Gate-mass measurements at $\sigma{=}0.05$ (\textit{val35}, 8.4M px, Supp.\ Table~S7) explain why: \textit{HMIR\_Unbounded} shifts mass onto the 32.2M CNN denoiser (backbone $ws_{\mathrm{mean}}$ $0.390{\to}\mathbf{0.471}$, raw $0.324{\to}0.240$), whereas \textit{HMIR\_Bounded080} ($0.359{\to}\mathbf{0.264}$) and \textit{HMIR\_IsupOnly} ($0.347{\to}0.264$) shed backbone mass ($1.79\times$ less denoiser routing).
 
 \begin{figure*}[t]\centering
   \includegraphics[width=0.95\textwidth]{fig_multinoise_n50.png}
@@ -340,3 +338,4 @@ with open("paper/compile_notes.txt", "w", encoding="utf-8") as f:
 4. Submit checklist: compile main.tex on Overleaf, run iThenticate, advisor review.
 """)
 print("Synced paper/main.tex and paper/compile_notes.txt!")
+
