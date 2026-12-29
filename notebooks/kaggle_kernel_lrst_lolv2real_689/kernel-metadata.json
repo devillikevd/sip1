@@ -1,0 +1,18 @@
+{
+  "id": "vdkivibes/hybridmirnet-l-rst-lolv2real-689-btgd",
+  "title": "HybridMIRNet L_RST LOLv2Real 689 btgd",
+  "code_file": "Kaggle_L_RST_LOLv2Real_689_BTGD.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "tanhyml/lol-v2-dataset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
+
