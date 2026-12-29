@@ -1,0 +1,461 @@
+{
+  "dhash_audit": {
+    "LOLv1_our485_vs_eval15": {
+      "status": "missing_dir"
+    },
+    "our485_vs_LOLv2Real_test": {
+      "status": "missing_dir"
+    },
+    "LOLv2Real_train_vs_test": {
+      "status": "missing_dir"
+    },
+    "LOLv2Syn_train_vs_test": {
+      "status": "missing_dir"
+    }
+  },
+  "lrst_3seed_skip_intv_e15_s005": {
+    "IsupOnly": {
+      "natural": {
+        "mean": 13.8719,
+        "std": 0.3585,
+        "seeds": [
+          13.46,
+          14.13,
+          14.03
+        ]
+      },
+      "uniform": {
+        "mean": 13.8654,
+        "std": 0.3625,
+        "seeds": [
+          13.45,
+          14.07,
+          14.08
+        ]
+      },
+      "raw": {
+        "mean": 14.1902,
+        "std": 0.3572,
+        "seeds": [
+          13.84,
+          14.55,
+          14.19
+        ]
+      },
+      "backbone": {
+        "mean": 12.8256,
+        "std": 1.2643,
+        "seeds": [
+          11.39,
+          13.34,
+          13.75
+        ]
+      },
+      "illum": {
+        "mean": 13.1039,
+        "std": 0.4597,
+        "seeds": [
+          13.11,
+          13.56,
+          12.64
+        ]
+      },
+      "skip_only_Im": {
+        "mean": 12.1233,
+        "std": 0.5384,
+        "seeds": [
+          11.76,
+          12.74,
+          11.86
+        ]
+      },
+      "noskip_natural": {
+        "mean": 6.7065,
+        "std": 0.2242,
+        "seeds": [
+          6.93,
+          6.7,
+          6.49
+        ]
+      },
+      "noskip_uniform": {
+        "mean": 6.7024,
+        "std": 0.2097,
+        "seeds": [
+          6.92,
+          6.68,
+          6.51
+        ]
+      },
+      "noskip_raw": {
+        "mean": 7.2774,
+        "std": 0.7698,
+        "seeds": [
+          8.15,
+          6.99,
+          6.69
+        ]
+      },
+      "noskip_backbone": {
+        "mean": 6.8009,
+        "std": 0.1134,
+        "seeds": [
+          6.74,
+          6.73,
+          6.93
+        ]
+      },
+      "noskip_illum": {
+        "mean": 6.6491,
+        "std": 0.2745,
+        "seeds": [
+          6.93,
+          6.63,
+          6.38
+        ]
+      }
+    },
+    "Unbounded": {
+      "natural": {
+        "mean": 13.6316,
+        "std": 0.3836,
+        "seeds": [
+          14.07,
+          13.41,
+          13.41
+        ]
+      },
+      "uniform": {
+        "mean": 13.3916,
+        "std": 0.5611,
+        "seeds": [
+          13.93,
+          12.81,
+          13.43
+        ]
+      },
+      "raw": {
+        "mean": 12.7569,
+        "std": 1.1843,
+        "seeds": [
+          13.61,
+          11.41,
+          13.25
+        ]
+      },
+      "backbone": {
+        "mean": 13.3359,
+        "std": 0.3107,
+        "seeds": [
+          13.62,
+          13.38,
+          13.0
+        ]
+      },
+      "illum": {
+        "mean": 13.7599,
+        "std": 0.391,
+        "seeds": [
+          14.14,
+          13.36,
+          13.77
+        ]
+      },
+      "skip_only_Im": {
+        "mean": 12.1535,
+        "std": 0.3084,
+        "seeds": [
+          12.03,
+          12.5,
+          11.93
+        ]
+      },
+      "noskip_natural": {
+        "mean": 6.6041,
+        "std": 0.1798,
+        "seeds": [
+          6.81,
+          6.54,
+          6.47
+        ]
+      },
+      "noskip_uniform": {
+        "mean": 6.5163,
+        "std": 0.1388,
+        "seeds": [
+          6.68,
+          6.44,
+          6.44
+        ]
+      },
+      "noskip_raw": {
+        "mean": 6.5198,
+        "std": 0.1494,
+        "seeds": [
+          6.69,
+          6.42,
+          6.45
+        ]
+      },
+      "noskip_backbone": {
+        "mean": 6.5407,
+        "std": 0.1055,
+        "seeds": [
+          6.64,
+          6.54,
+          6.43
+        ]
+      },
+      "noskip_illum": {
+        "mean": 6.6021,
+        "std": 0.165,
+        "seeds": [
+          6.79,
+          6.51,
+          6.51
+        ]
+      }
+    },
+    "Bounded080": {
+      "natural": {
+        "mean": 14.1226,
+        "std": 0.2066,
+        "seeds": [
+          14.33,
+          14.11,
+          13.92
+        ]
+      },
+      "uniform": {
+        "mean": 13.9995,
+        "std": 0.1573,
+        "seeds": [
+          14.17,
+          13.96,
+          13.87
+        ]
+      },
+      "raw": {
+        "mean": 13.9637,
+        "std": 0.6958,
+        "seeds": [
+          14.36,
+          14.37,
+          13.16
+        ]
+      },
+      "backbone": {
+        "mean": 13.1047,
+        "std": 0.1697,
+        "seeds": [
+          13.23,
+          12.91,
+          13.17
+        ]
+      },
+      "illum": {
+        "mean": 13.7327,
+        "std": 0.3027,
+        "seeds": [
+          13.82,
+          13.4,
+          13.98
+        ]
+      },
+      "skip_only_Im": {
+        "mean": 12.1519,
+        "std": 0.3896,
+        "seeds": [
+          11.97,
+          12.6,
+          11.88
+        ]
+      },
+      "noskip_natural": {
+        "mean": 6.6884,
+        "std": 0.332,
+        "seeds": [
+          7.07,
+          6.52,
+          6.48
+        ]
+      },
+      "noskip_uniform": {
+        "mean": 6.64,
+        "std": 0.2916,
+        "seeds": [
+          6.98,
+          6.48,
+          6.46
+        ]
+      },
+      "noskip_raw": {
+        "mean": 6.9409,
+        "std": 0.8089,
+        "seeds": [
+          7.87,
+          6.56,
+          6.39
+        ]
+      },
+      "noskip_backbone": {
+        "mean": 6.7443,
+        "std": 0.1822,
+        "seeds": [
+          6.95,
+          6.6,
+          6.69
+        ]
+      },
+      "noskip_illum": {
+        "mean": 6.5945,
+        "std": 0.2184,
+        "seeds": [
+          6.84,
+          6.43,
+          6.51
+        ]
+      }
+    }
+  },
+  "hmir_s42_skip_intv_e15_s005": {
+    "HMIR_IsupOnly": {
+      "natural": {
+        "psnr": 16.2209,
+        "ssim": 0.2735
+      },
+      "uniform": {
+        "psnr": 16.2383,
+        "ssim": 0.2986
+      },
+      "raw": {
+        "psnr": 15.2574,
+        "ssim": 0.187
+      },
+      "backbone": {
+        "psnr": 10.2707,
+        "ssim": 0.1143
+      },
+      "illum": {
+        "psnr": 13.1234,
+        "ssim": 0.1815
+      },
+      "skip_only_Im": {
+        "psnr": 15.0321,
+        "ssim": 0.1884
+      },
+      "noskip_natural": {
+        "psnr": 6.5703,
+        "ssim": 0.0375
+      },
+      "noskip_uniform": {
+        "psnr": 6.6481,
+        "ssim": 0.0378
+      },
+      "noskip_raw": {
+        "psnr": 7.2894,
+        "ssim": 0.1448
+      },
+      "noskip_backbone": {
+        "psnr": 6.5375,
+        "ssim": 0.0242
+      },
+      "noskip_illum": {
+        "psnr": 6.3826,
+        "ssim": 0.0182
+      }
+    },
+    "HMIR_Unbounded": {
+      "natural": {
+        "psnr": 16.8758,
+        "ssim": 0.3112
+      },
+      "uniform": {
+        "psnr": 16.6264,
+        "ssim": 0.3361
+      },
+      "raw": {
+        "psnr": 16.8844,
+        "ssim": 0.3044
+      },
+      "backbone": {
+        "psnr": 16.4891,
+        "ssim": 0.3534
+      },
+      "illum": {
+        "psnr": 16.1087,
+        "ssim": 0.3289
+      },
+      "skip_only_Im": {
+        "psnr": 16.4665,
+        "ssim": 0.3117
+      },
+      "noskip_natural": {
+        "psnr": 6.7542,
+        "ssim": 0.0626
+      },
+      "noskip_uniform": {
+        "psnr": 6.6107,
+        "ssim": 0.0539
+      },
+      "noskip_raw": {
+        "psnr": 6.6864,
+        "ssim": 0.059
+      },
+      "noskip_backbone": {
+        "psnr": 6.8059,
+        "ssim": 0.059
+      },
+      "noskip_illum": {
+        "psnr": 6.6756,
+        "ssim": 0.0735
+      }
+    },
+    "HMIR_Bounded080": {
+      "natural": {
+        "psnr": 16.3936,
+        "ssim": 0.2878
+      },
+      "uniform": {
+        "psnr": 16.2432,
+        "ssim": 0.3186
+      },
+      "raw": {
+        "psnr": 16.0543,
+        "ssim": 0.24
+      },
+      "backbone": {
+        "psnr": 15.0,
+        "ssim": 0.3295
+      },
+      "illum": {
+        "psnr": 12.3562,
+        "ssim": 0.2046
+      },
+      "skip_only_Im": {
+        "psnr": 15.3706,
+        "ssim": 0.2364
+      },
+      "noskip_natural": {
+        "psnr": 6.8713,
+        "ssim": 0.0724
+      },
+      "noskip_uniform": {
+        "psnr": 6.8377,
+        "ssim": 0.0628
+      },
+      "noskip_raw": {
+        "psnr": 6.9652,
+        "ssim": 0.1018
+      },
+      "noskip_backbone": {
+        "psnr": 7.2473,
+        "ssim": 0.0242
+      },
+      "noskip_illum": {
+        "psnr": 6.383,
+        "ssim": 0.0183
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "LOLv1_GT_our485_vs_eval15": {
+    "n_train": 485,
+    "n_test": 15,
+    "md5_exact": 0,
+    "dhash_0": 4,
+    "dhash_le_5": 13,
+    "dhash_le_10": 14,
+    "min_hamming_min": 0,
+    "min_hamming_med": 2
+  },
+  "LOLv1_Input_our485_vs_eval15": {
+    "n_train": 485,
+    "n_test": 15,
+    "md5_exact": 0,
+    "dhash_0": 2,
+    "dhash_le_5": 13,
+    "dhash_le_10": 13,
+    "min_hamming_min": 0,
+    "min_hamming_med": 2
+  },
+  "our485_vs_LOLv2Real_GT": {
+    "n_train": 485,
+    "n_test": 100,
+    "md5_exact": 6,
+    "dhash_0": 91,
+    "dhash_le_5": 91,
+    "dhash_le_10": 91,
+    "min_hamming_min": 0,
+    "min_hamming_med": 0
+  },
+  "LOLv2Real_GT_train_vs_test": {
+    "n_train": 689,
+    "n_test": 100,
+    "md5_exact": 0,
+    "dhash_0": 0,
+    "dhash_le_5": 0,
+    "dhash_le_10": 2,
+    "min_hamming_min": 10,
+    "min_hamming_med": 16
+  },
+  "LOLv2Syn_GT_train_vs_test": {
+    "n_train": 900,
+    "n_test": 100,
+    "md5_exact": 0,
+    "dhash_0": 0,
+    "dhash_le_5": 0,
+    "dhash_le_10": 11,
+    "min_hamming_min": 6,
+    "min_hamming_med": 15
+  }
+}

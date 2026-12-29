@@ -1,18 +1,15 @@
-Overleaf / IEEEtran Compilation Notes — Revised 8-Page Paper_FINAL_IEEE (v3)
-=============================================================================
-1. Upload to Overleaf (compiler: pdfLaTeX):
+Overleaf / IEEEtran Compilation Notes — v4 Paper_FINAL_IEEE
+==========================================================
+1. Upload to Overleaf (pdfLaTeX):
    - paper/main_final.tex
-   - paper/references.bib  (22 verified citations [1..22] incl. RIM/IMSAT/MoE/Switch)
+   - paper/references.bib  (26 verified citations [1..26])
    - paper_figures/focused/fig01_arch_simple.png
-   - paper_figures/focused/fig_cross_arch_comparison.png
+   - paper_figures/focused/fig_cross_arch_v4.png
    - Results/phase2_diag_btgd.png
-   - paper_figures/focused/btgd_ht_curve_revised.png
-   - paper_figures/focused/fig_multinoise_revised.png
-   - paper_figures/focused/fig_pg_noise_eval15.png
-   - paper_figures/focused/fig_causal_intervention.png
-   - paper_figures/focused/fig05_qualitative_clean.png
+   - paper_figures/focused/btgd_ht_curve_v4.png
+   - paper_figures/focused/fig_multinoise_delta_v4.png
+   - paper_figures/focused/fig_pg_noise_v4.png
+   - paper_figures/focused/fig_skip_intv_3seed_v4.png
+   - paper_figures/focused/fig08_gate_visuals_v4.png
 2. Toggle line 5: \blindtrue (double-blind review) / \blindfalse (camera-ready).
-3. Companion Supplementary PDFs (Tables S1-S7, Figs. S1-S2):
-   - Paper_Focused_IEEE_supp.pdf / Paper_Focused_IEEE_supp_blind.pdf
-4. Make GitHub repo public (or replace URL with anonymous Zenodo archive) before camera-ready.
-5. Note: remove/replace earlier PDFs on Overleaf with the 8 figures listed above.
+3. Double-blind check: remove GitHub URL/names/institution before submission (handled by \blindtrue).
