@@ -380,7 +380,7 @@ def build_pdf():
         ("paper_figures/ieee_v2/fig11_ablation_dual_split.png", FC["Fig13"], 2.45 * inch),
     ], gap_between=5.0)
     t_f14_15, items_f14_15 = make_top_template(doc, "Top_F14_15", [
-        ("Results/isp_finish_showcase.png", FC["Fig14"], 2.98 * inch),
+        ("Results/isp_finish_showcase_lsrw.png", FC["Fig14"], 2.98 * inch),
         ("paper_figures/ieee_v2/fig14_deployment_pipeline.png", FC["Fig15"], 2.12 * inch),
     ], gap_between=4.0)
 
@@ -633,15 +633,16 @@ def build_pdf():
                 ])
             t8_rows.append(["L_MIR (Kaggle 384, strict 14)*", "21.34 / 0.835 / 0.193", "15.18 / 0.709 / 0.289"])
             t8_rows.append(["L_RST (LOL1→v2R, strict 14)*", "26.19 / 0.878 / 0.134", "—"])
-            t8_rows.append(["L_RST (In-Domain Syn, val50)†", "—", "26.13 / 0.942 / 0.047"])
+            t8_rows.append(["0.75·F600+0.25·LSRW_s2 (s14)*", "26.27 / 0.880 / 0.138", "—"])
+            t8_rows.append(["L_RST Syn EMA (2s mean, 1×)†", "—", "26.04 / 0.942 / 0.047"])
             t8_rows.append(["Retinexformer (LOLv2 Off.)‡", "22.94 / 0.840 / 0.171", "25.67 / 0.929 / 0.059"])
             t8_rows.append(["L_MIR (In-Domain LOL-v2 Train)", "19.82 / 0.818 / 0.229", "22.31 / 0.904 / 0.096"])
             t8_rows.append(["Retinexformer (SameSplit 40ep)", "20.93 / 0.824 / 0.215", "16.48 / 0.772 / 0.251"])
             t8_rows.append(["SNR-Net (SameSplit 40ep)", "19.94 / 0.803 / 0.267", "16.82 / 0.755 / 0.282"])
             story.append(KeepTogether([
                 Paragraph(TC["Tab08"], s_tbl_cap),
-                ieee_table(t8_rows, [1.33 * inch, 1.10 * inch, 1.10 * inch], bold_rows=[12, 13], font_size=5.35, vpad=1.02),
-                Paragraph("§Legacy overlapping LOL-v2 Real (100 pairs); strict-14 1-pass: B130 23.97/0.866, D130 20.42/0.844, E40 20.16/0.829, L_MIR120 20.75/0.826, RF_LOL1 24.59/0.846. *Single-pass zero overlap (8×TTA L_RST 26.35 vs. RF 24.68; GT-dedup 94 overlap-inflated). †Single-pass (4×TTA 26.17 vs. RF 25.76; 8×TTA 26.20 vs. 25.83; EMA 29.80 vs. 29.24 GT). ‡Real col. GT-dedup 94 (strict-14 1-pass: 22.06/0.821/0.205).", s_tbl_note),
+                ieee_table(t8_rows, [1.35 * inch, 1.09 * inch, 1.09 * inch], bold_rows=[13, 14], font_size=5.2, vpad=0.88),
+                Paragraph("§Legacy overlapping v2R-100; strict-14 1×: B130 23.97/.866, D130 20.42/.844, E40 20.16/.829, L_MIR120 20.75/.826, RF_LOL1 24.59/.846. *Zero-overlap 1× (8× L_RST 26.35 vs. RF 24.68). †val50-selected 2s (s42+s123): gt 29.69/.951 vs. RF 29.03/.938 (p_H≤0.0134; s42 Raw 1× 26.13, 8× 26.20). ‡v2R GT-dedup 94 (s14 1×: 22.06/.821/.205).", s_tbl_note),
             ]))
         elif idx == 10:
             story.append(_EnqueueFloat(t_f14_15, items_f14_15))
@@ -675,8 +676,9 @@ def build_pdf():
                     ["Unbounded (30, 3s mean)", "21.96 / .836 / .218", "0.0650", "0.033", "94.0%"],
                     ["Bounded 0.55 (30, 3s)", "21.98 / .844 / .212", "0.0653", "0.559", "23.5%"],
                     ["Bounded 0.80 (30, 3s*)", "21.91 / .843 / .211", "0.0651", "0.819", "0.0%"],
-                ], [1.03 * inch, 1.05 * inch, 0.47 * inch, 0.49 * inch, 0.49 * inch], bold_rows=[2, 8, 9], font_size=5.05, vpad=0.80),
-                Paragraph("30ep eval15 3s P/S/L (dE76): IsupOnly 20.49/.800/.214 (14.10) | Unbounded 20.60/.794/.219 (13.97) | Bnd 0.55 20.60/.798/.215 (13.94) | Bnd 0.80* 20.52/.798/.214 (13.94). *ep30 s456 (best Ep10: H=0.910, 0.0% sat).", s_tbl_note),
+                    ["Per-Pixel 0.55 (30, 3s)", "21.80 / .840 / .218", "0.0651", "0.591", "0.03%"],
+                ], [1.03 * inch, 1.05 * inch, 0.47 * inch, 0.49 * inch, 0.49 * inch], bold_rows=[2, 8, 9, 10], font_size=4.95, vpad=0.72),
+                Paragraph("30ep eval15 3s P/S/L (dE76): IsupOnly 20.49/.800/.214 | Unbnd 20.60/.794/.219 | Bnd 0.55 20.60/.798/.215 (13.94) | Bnd 0.80* 20.52/.798/.214 | Px 0.55 20.41/.794/.221 (0.01% sat). *ep30 s456 (best Ep10: H=0.910, 0.0% sat).", s_tbl_note),
             ]))
         elif idx == 13:
             story.append(KeepTogether([
