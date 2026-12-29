@@ -8,7 +8,7 @@ Contains full reproducibility & verification tables moved out of the 6-page main
 - Table S5: Controlled 15-ep 3-seed architectural ablations (B-G) + Fig. S1
 - Table S6: Exact reproducible architecture & training specs (incl. w_gdiv weights)
 - Table S7: Exact 8.4M-px pixel-entropy bins & sigma=0.05 ws_mean branch-mass shifts
-- Sec. S-B: Causal branch-knockout ablation (val35, s42)
+- Sec. S-A: Causal branch-knockout ablation (val35, s42)
 - Fig. S2 : Qualitative zoomed comparisons (eval15 #146, #780; strict-14 #00705)
 """
 import argparse
@@ -280,10 +280,10 @@ def build(out_name="Paper_Focused_IEEE_supp.pdf", double_blind=False):
         ["L_RST Backbone", "—", "3-scale Restormer U-Net; dim=48; blocks (2,3,4); heads (2,4,8)", "2,892,427 params; 42.75 GMACs @256²"],
         ["LOL-v1 Pretrain", "450 tr / 35 val35", "128→256² (180+120ep)", "Charb+SSIM, w_color=0, w_gdiv=0.005"],
         ["LOL-v2 Syn FT", "850/50 (val50)", "256² 250+10ep@2e-5; 384² DDP (109/65/65ep)", "lr=5e-5, EMA=0.995, w_isup=0.1, w_iaux=0.05, w_gdiv=0.005"],
-        ["L_RST Gate Abl.", "450 tr / 35 val35", "128², bs=4×2, 30ep (eval uniform Ep30), 3 seeds", "lr=3e-4, w_isup=0.5, w_iaux=0.2; w_gdiv=0 / 0.05 / 0.08"],
-        ["HMIR 32M Check", "450 tr / 35 val35", "128², bs=2×4, grad-ckpt, 20ep (best==Ep20), s42", "lr=2e-4, w_isup=0.5, w_iaux=0.2; w_gdiv=0 / 0.05 / 0.08"],
+        ["L_RST Gate Abl.", "450 tr / 35 val35", "128², bs=4×2, 30ep (eval uniform Ep30), 3 seeds", "lr=3e-4, L1+0.25SSIM+0.10Col+0.05Sm, w_isup=0.5, w_iaux=0.2; w_gdiv=0/0.05/0.08"],
+        ["HMIR 32M Check", "450 tr / 35 val35", "128², bs=2×4, grad-ckpt, 20ep (best==Ep20), s42", "lr=2e-4, L1+0.25SSIM+0.10Col+0.05Sm, w_isup=0.5, w_iaux=0.2; w_gdiv=0/0.05/0.08"],
     ]
-    story.append(tbl(s6, [1.04*inch, 1.00*inch, 2.34*inch, 2.76*inch], fs=5.7, vpad=1.35, align_cols={1: "LEFT", 2: "LEFT", 3: "LEFT"}))
+    story.append(tbl(s6, [0.96*inch, 0.92*inch, 2.16*inch, 3.10*inch], fs=5.55, vpad=1.35, align_cols={1: "LEFT", 2: "LEFT", 3: "LEFT"}))
 
     story.append(Spacer(1, 4))
     story.append(Paragraph("TABLE S7: Empirical Pixel-Entropy Bins (val35, 8.4M px) & σ=0.05 Branch-Mass Shifts [Raw, Backbone, Illum]", S_TCAP))
@@ -308,7 +308,7 @@ def build(out_name="Paper_Focused_IEEE_supp.pdf", double_blind=False):
     story.append(tbl(s7, [1.38*inch, 0.58*inch, 0.58*inch, 0.72*inch, 0.58*inch, 0.68*inch, 2.62*inch], fs=5.7, vpad=1.25))
 
     ko = mn_old["branch_knockout_val35_s42"]
-    story.append(Paragraph("S-B. Causal Branch-Knockout Check (val35, s42)", S_H))
+    story.append(Paragraph("S-A. Causal Branch-Knockout Check (val35, s42)", S_H))
     story.append(Paragraph(
         f"Zeroing one AFF input stream at inference confirms that the backbone stream dominates restoration across all three regimes "
         f"(ΔPSNR: IsupOnly {ko['IsupOnly_s42']['delta_psnr']['backbone']:+.2f} dB, Unbounded {ko['Unbounded_s42']['delta_psnr']['backbone']:+.2f} dB, "
@@ -321,14 +321,14 @@ def build(out_name="Paper_Focused_IEEE_supp.pdf", double_blind=False):
 
     # ---- PAGE 3: Qualitative Fig. S2 ----
     story.append(PageBreak())
-    story.append(Paragraph("S-C. Qualitative Comparisons (Zero-Overlap & LOL eval15)", S_H))
+    story.append(Paragraph("S-B. Qualitative Comparisons (Zero-Overlap & LOL eval15)", S_H))
     story.append(fig_box(
         "paper_figures/focused/fig05_qualitative_clean.png",
         "Fig. S2. Zoomed qualitative comparisons on LOL eval15 (#146, #780) and zero-overlap LOL-v2 strict-14 (#00705): Raw Input, HybridMIRNet (32.56M), L_RST (2.89M), official Retinexformer (LOL-v1), and reference Ground Truth.",
         CONTENT_W, 4.2*inch,
     ))
     story.append(Spacer(1, 10))
-    story.append(Paragraph("S-D. Note on Uniform Final-Epoch Entropy Ranges", S_H))
+    story.append(Paragraph("S-C. Note on Uniform Final-Epoch Entropy Ranges", S_H))
     story.append(Paragraph(
         "All 15 controlled L_RST runs in the main paper and Table S1 report exact final Epoch 30 (ep=29) checkpoints, removing the earlier mixed selection rule where seed 456 of Mean 0.80 used Epoch 30 while the remaining 14 runs used peak-val35 checkpoints. "
         "Note that the earlier mixed-selection draft had H = 0.030–0.038 for Unbounded and H = 1.059–1.095 for IsupOnly (matching Table III of that draft); all ranges in the revised main paper are computed directly from Results/uniform_ep30_and_eval15_noise.json.",

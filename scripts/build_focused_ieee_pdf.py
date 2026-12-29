@@ -90,7 +90,7 @@ S_REF = ParagraphStyle("Ref", fontName="Times-Roman", fontSize=6.45, leading=7.5
 
 
 def _sym(t: str) -> str:
-    for ch in ("∈", "□", "⇒", "≥", "≤"):
+    for ch in ("∈", "□", "⇒", "≥", "≤", "∀"):
         t = t.replace(ch, f'<font name="MathSym">{ch}</font>')
     return t
 
@@ -299,7 +299,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
     fig1_band = [
         fig_box(
             "paper_figures/focused/fig01_arch_simple.png",
-            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M MIRNet CNN) and L_RST (2.89M Restormer U-Net): Stage 1 estimates L and 8 curves (74.3K params, 12.15 GMACs @ 600×400); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
+            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M total; 32.2M Stage-2 CNN) and L_RST (2.89M total; 2.6M Stage-2 Restormer U-Net): Stage 1 estimates L and 8 curves (74.3K params, 12.15 GMACs @ 600×400); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
             CONTENT_W, 1.72 * inch,
         ),
     ]
@@ -529,11 +529,11 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
     ))
     story.append(eq_img_row("paper_figures/focused/eq1_isup.png", 1, max_h=0.38 * inch))
     story.append(eq_img_row("paper_figures/focused/eq2_iaux_snr.png", 2, max_h=0.30 * inch))
-    story.append(Paragraph("where <i>B</i><sub>9</sub> is a 9×9 reflect box blur and <i>s</i> = <i>B</i><sub>5</sub>(<i>Y</i>)/(|<i>Y</i>−<i>B</i><sub>5</sub>(<i>Y</i>)|+10<sup>−3</sup>) feeds local SNR into AFF.", S_BODY))
+    story.append(Paragraph("where <i>B</i><sub>9</sub> is a 9×9 reflect box blur (target detached from gradients) and <i>s</i> = <i>B</i><sub>5</sub>(<i>Y</i>)/(|<i>Y</i>−<i>B</i><sub>5</sub>(<i>Y</i>)|+10<sup>−3</sup>) feeds local SNR into AFF.", S_BODY))
 
     story.append(Paragraph("<i>C. Gate-Collapse Mechanism and Bounded Entropy Fix</i>", S_H2))
     story.append(Paragraph(
-        "Our initial negative mutual-information diversity loss was <i>L</i><sub>gdiv</sub> = <i>E<sub>p</sub></i>[<i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)] − <i>H</i>(<i>μ<sub>W</sub></i>), where <i>μ<sub>W</sub></i> is the mean branch vector and <i>H</i> is Shannon entropy (nats). We replace it with bounded target-entropy <i>L</i><sub>btgd</sub> and per-pixel probe <i>L</i><sub>btgd,px</sub>:",
+        "Our initial negative mutual-information diversity loss was <i>L</i><sub>gdiv</sub> = <i>E<sub>p</sub></i>[<i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)] − <i>H</i>(<i>μ<sub>W</sub></i>), where <i>μ<sub>W</sub></i> is the spatial-batch mean branch vector and <i>H</i> is Shannon entropy in nats (with <i>W<sub>s</sub></i> clamped to [10<sup>−6</sup>, 1]). We replace it with bounded target-entropy <i>L</i><sub>btgd</sub> and per-pixel probe <i>L</i><sub>btgd,px</sub>:",
         S_BODY,
     ))
     story.append(eq_img_row("paper_figures/focused/eq3_btgd.png", 3, max_h=0.29 * inch))
@@ -546,6 +546,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
         "<i>(iii)</i> For an <i>exact</i> {0, ln 2} bimodal mixture under mean-entropy <i>L</i><sub>btgd</sub>, the one-hot fraction is <i>α</i>=1−<i>H</i><sub>t</sub>/ln 2 (20.7% at 0.55). Continuous softmax pixels, max&gt;0.95 thresholds (<i>H</i>≤0.23 nats), and feasible {0, ln 3} mixtures can deviate slightly. Per-pixel <i>L</i><sub>btgd,px</sub> penalizes every pixel directly.<br/>"
         "<b>Proof.</b> <i>(i)</i> <i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)≥0 (eq. iff one-hot) and <i>H</i>(<i>μ<sub>W</sub></i>)≤ln 3 (eq. iff <i>μ<sub>W</sub></i>=1/3 by Gibbs' inequality), so <i>L</i><sub>gdiv</sub>≥−ln 3 uniquely at balanced one-hot gates. "
         "<i>(ii)</i> Both (<i>E<sub>p</sub></i>[<i>H</i>]−<i>H</i><sub>t</sub>)<sup>2</sup>≥0 and −<i>H</i>(<i>μ<sub>W</sub></i>)≥−ln 3 minimize at <i>E<sub>p</sub></i>[<i>H</i>]=<i>H</i><sub>t</sub>, <i>μ<sub>W</sub></i>=1/3; one-hot yields <i>H</i><sub>t</sub><sup>2</sup>−ln 3&gt;−ln 3 for <i>H</i><sub>t</sub>&gt;0. "
+        "<i>Existence:</i> for any <i>H</i><sub>t</sub>∈[0, ln 3], by the Intermediate Value Theorem there exists <i>p</i>*=(<i>a</i>, <i>b</i>, <i>b</i>) with <i>a</i>+2<i>b</i>=1, <i>H</i>(<i>p</i>*)=<i>H</i><sub>t</sub>; cyclically permuting (<i>a</i>,<i>b</i>,<i>b</i>), (<i>b</i>,<i>a</i>,<i>b</i>), (<i>b</i>,<i>b</i>,<i>a</i>) over 3 equal pixel subsets achieves <i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)=<i>H</i><sub>t</sub> ∀<i>p</i> and <i>μ<sub>W</sub></i>=1/3, so −ln 3 is genuinely attained for both <i>L</i><sub>btgd</sub> and <i>L</i><sub>btgd,px</sub>. "
         "<i>(iii)</i> Matching (1−<i>α</i>)ln 2=<i>H</i><sub>t</sub> gives <i>α</i>=1−<i>H</i><sub>t</sub>/ln 2 (≤0 for <i>H</i><sub>t</sub>&gt;ln 2); under <i>L</i><sub>btgd,px</sub>, both 0 and ln 2 incur positive penalties for 0&lt;<i>H</i><sub>t</sub>&lt;ln 2. □"
     ))
 
@@ -555,7 +556,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Controlled Recipes &amp; Explicit Loss Weights.</i> All 15 <b><i>L_RST</i></b> runs train 30 epochs @ 128×128 (bs=4×2, AdamW lr=3×10<sup>−4</sup>, cosine→10<sup>−6</sup>, 2ep warmup, FP16, Charb+SSIM, seeds {42,123,456}) sharing <b><i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2</b>, with gate weights <b><i>w</i><sub>gdiv</sub>=0.00 (<i>IsupOnly</i>), 0.05 (<i>Unbounded</i>), and 0.08 (<i>L</i><sub>btgd</sub> 0.55, 0.80, and <i>L</i><sub>btgd,px</sub> 0.55)</b>. "
+        "<i>Controlled Recipes &amp; Explicit Loss Weights.</i> All 15 <b><i>L_RST</i></b> runs train 30 epochs @ 128×128 (bs=4×2, AdamW lr=3×10<sup>−4</sup>, cosine→10<sup>−6</sup>, 2ep warmup, FP16, seeds {42,123,456}) using <b>L1 (1.0) + 0.25(1−SSIM) + 0.10 <i>L</i><sub>color</sub> + 0.05 <i>L</i><sub>smooth</sub></b>, sharing <b><i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2</b>, with gate weights <b><i>w</i><sub>gdiv</sub>=0.00 (<i>IsupOnly</i>), 0.05 (<i>Unbounded</i>), and 0.08 (<i>L</i><sub>btgd</sub> 0.55, 0.80, and <i>L</i><sub>btgd,px</sub> 0.55)</b>. "
         "<b>HybridMIRNet 32.56M</b> (Config D) uses the exact same loss weights (0.5, 0.2; <b><i>w</i><sub>gdiv</sub>=0 / 0.05 / 0.08</b>) for 20 epochs @ 128×128 (bs=2×4, grad-ckpt, lr=2×10<sup>−4</sup>, s42).",
         S_BODY,
     ))
@@ -623,7 +624,8 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Cross-seed caveat.</i> At σ=0.05, <i>L</i><sub>btgd</sub> 0.80 attains the lowest cross-seed std (±0.21 dB <i>eval15</i>, ±0.23 dB <i>n</i>=50 vs. ±0.36/±0.38 <i>IsupOnly</i> and ±0.38/±0.49 <i>Unbounded</i>), yet its +0.25/+0.30 dB mean gain over <i>IsupOnly</i> remains smaller than <i>IsupOnly</i>'s cross-seed std (±0.36/±0.38 dB; seed ranges overlap: <i>B080</i> [13.92–14.33] vs. <i>IsupOnly</i> [13.46–14.13] on <i>eval15</i>, Supp. Table S1). Gains are therefore robust <i>across images</i> at σ≥0.05 but modest relative to seed variation.",
+        "<i>All-arm σ=0.05 &amp; cross-seed caveat.</i> On untouched <i>eval15</i> at σ=0.05, <b>Mean 0.55</b> slightly edges Mean 0.80 on mean PSNR/LPIPS (14.15±0.53 dB / 0.2039 SSIM / 1.0419 LPIPS / 29.57 ΔE vs. Mean 0.80's 14.12±0.21 / <b>0.2045</b> / 1.0436 / <b>29.51</b>) but keeps 24.17% saturation and 2.5× higher seed std; <b>Per-Px 0.55</b> scores 13.80±0.48 / 0.1963 / 1.0557 / 30.37. "
+        "Mean 0.80 attains the lowest cross-seed std (±0.21 dB <i>eval15</i>, ±0.23 dB <i>n</i>=50 vs. ±0.36/±0.38 <i>IsupOnly</i> and ±0.38/±0.49 <i>Unbounded</i>), yet its +0.25/+0.30 dB mean gain over <i>IsupOnly</i> remains smaller than <i>IsupOnly</i>'s cross-seed std (overlapping <i>eval15</i> seeds: [13.92–14.33] vs. [13.46–14.13], Supp. Table S1). Gains are therefore robust <i>across images</i> at σ≥0.05 but modest relative to seed variation.",
         S_BODY,
     ))
 
@@ -668,7 +670,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
 
     story.append(Paragraph("VI. DISCUSSION AND LIMITATIONS", S_H1))
     story.append(Paragraph(
-        "<b>Diagnostic takeaway.</b> Retinex illumination supervision fixes flat <i>L</i> maps (4.8× std); unbounded negative-MI gating collapses both compact Transformers (94.0–98.9%) and large CNNs (87.3–88.6%); and bounded entropy <i>L</i><sub>btgd</sub> (<i>H</i><sub>t</sub>=0.80) prevents saturation (0.00–0.23%) while improving moderate-to-high noise robustness on <i>L_RST</i>—without guaranteeing universal gains over <i>IsupOnly</i> or heavy-noise CNN switching.",
+        "<b>Diagnostic takeaway &amp; next hypothesis.</b> Retinex illumination supervision fixes flat <i>L</i> maps (4.8× std); unbounded negative-MI gating collapses both compact Transformers (94.0–98.9%) and large CNNs (87.3–88.6%); and bounded entropy <i>L</i><sub>btgd</sub> (<i>H</i><sub>t</sub>=0.80) prevents saturation (0.00–0.23%) while lowering cross-seed variance and improving moderate-to-high noise robustness on <i>L_RST</i>. Taken together with the CNN heavy-noise reversal, our results motivate <i>input-adaptive, noise-conditioned entropy targets</i> (high <i>H</i><sub>t</sub> on clean/textured scenes; sharper denoiser routing at high σ) as future work.",
         S_BODY,
     ))
     story.append(Paragraph("<b>Limitations.</b> (1) <i>Backbone &amp; noise dependence:</i> <i>HMIR_Unbounded</i> beats <i>L</i><sub>btgd</sub> at σ=0.03–0.05 (Table V), and <i>IsupOnly</i> wins mild-noise σ=0.01 SSIM on <i>L_RST</i> (Table III) and clean <i>val35</i> SSIM/LPIPS on HybridMIRNet (Table IV). (2) <i>Image- vs. seed-level power:</i> Holm-Bonferroni tests pair images across 3-seed means; +0.25 dB at σ=0.05 is smaller than <i>IsupOnly</i> seed std (±0.36 dB), and HybridMIRNet used one seed (s42, 3.5h/arm). (3) <i>Post-hoc scope:</i> Table I used <i>w</i><sub>gdiv</sub>=0.005; only one gentle 10ep post-hoc schedule was probed. (4) <i>Small strict-14 (n=14):</i> retraining on overlap-free <i>LOL-v2 Real</i> (689 pairs) remains future work. (5) <i>Compute gap:</i> <i>L_RST</i> uses 2.7–5.9× more GMACs than [12], [14], [15]. (6) <i>Short-budget scope:</i> clean LOL-v1 trails long-schedule Transformers and ICCV'25 CWNet [16].", S_BODY))
