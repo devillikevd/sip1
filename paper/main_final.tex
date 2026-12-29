@@ -1,5 +1,5 @@
-% Flagship 8-Page IEEE Conference Manuscript (Overleaf-ready)
-% Mirrors Paper_FINAL_IEEE.pdf (8 figures, Tables I-XI, 22 citations in strict [1..22] order).
+% Flagship 8-Page IEEE Conference Manuscript (v3 — Reframed Major Revision, Overleaf-ready)
+% Mirrors Paper_FINAL_IEEE.pdf (8 figures, Tables I-XI, 22 verified citations in strict [1..22] order).
 % Toggle double-blind review: \blindtrue (anonymous) / \blindfalse (camera-ready).
 \newif\ifblind
 \blindfalse
@@ -14,10 +14,9 @@
 \usepackage{booktabs}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
-\newtheorem{proposition}{Proposition}
 
 \begin{document}
-\title{Diagnosing and Fixing Illumination-Map and Fusion-Gate Collapse\\in Multi-Stream Low-Light Image Enhancement}
+\title{Diagnosing Gate Collapse in Multi-Stream Low-Light Enhancement:\\When Bounded Entropy Helps---and When It Does Not}
 \ifblind
 \author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Double-blind review submission}}
 \else
@@ -28,116 +27,101 @@ dubeyvyom26@gmail.com \quad | \quad Code: \url{https://github.com/devillikevd/si
 \maketitle
 
 \begin{abstract}
-Multi-stream Retinex enhancement networks suffer two silent internal failure modes: auxiliary illumination maps collapse to flat scalars, and adaptive fusion gates stay nearly uniform or saturate into near-binary switches under unbounded negative mutual-information diversity penalties. We prove analytically that unbounded mutual-information gating places its unique global minimum at balanced one-hot gates (and establish optimum-manifold existence for bounded targets via the Intermediate Value Theorem). We evaluate bounded target-entropy regularization ($\mathcal{L}_{\mathrm{btgd}}$) with Retinex illumination supervision under uniform final-epoch rules across 15 matched three-seed runs on Restormer-hybrid \textit{L\_RST} (2.89M, Epoch~30) and 32.56M HybridMIRNet CNN (Epoch~20, s42). Illumination supervision expands spatial variance $4.8\times$, while $H_t{=}0.80$ drops saturation from $94.0\%{\to}0.00\%$ on \textit{L\_RST} and $87.3\%{\to}0.23\%$ on HybridMIRNet. At moderate-to-high noise ($\sigma{=}0.05$--$0.08$), $\mathcal{L}_{\mathrm{btgd}}$ improves over unbounded gating and \textit{IsupOnly} on \textit{L\_RST} under image-level Holm--Bonferroni tests (13/20 favoring $\mathcal{L}_{\mathrm{btgd}}$ on $n{=}50$; 11/20 on untouched \textit{eval15}; \textit{IsupOnly} wins mild-noise $\sigma{=}0.01$--$0.02$ SSIM). On HybridMIRNet, \textit{IsupOnly} matches or edges clean SSIM/LPIPS and $\sigma{=}0.01$ metrics, while unbounded gating reverses at $\sigma{=}0.03$--$0.05$ via $1.79\times$ higher denoiser routing. As supporting backbone context on zero-leakage \textit{LOL-v2 Synthetic}, 3-seed \textit{L\_RST} beats official Retinexformer on 4/6 matched $1\times$ tests (26.05~dB / 29.64 GT-mean; 3-seed ensemble $8\times$: 26.20 / 29.75~dB).
+Multi-stream low-light enhancement networks combine Retinex conditioning with deep restoration backbones via learned spatial fusion gates. When regularized with negative mutual information---an objective well known from clustering and mixture-of-experts routing to favor confident, balanced assignments---these gates collapse into near-binary switches, while unsupervised illumination maps flatten to scalars. We evaluate bounded target-entropy regularization against unbounded and unregularized baselines under uniform final-epoch rules across 15 three-seed Restormer-hybrid runs (2.89M params, Epoch~30) and a 32.56M CNN (Epoch~20), adding realistic Poisson-Gaussian noise and causal gate-intervention tests. Target entropy $H_t{=}0.80$ drops near-one-hot saturation from $94.0\%{\to}0.00\%$ and $87.3\%{\to}0.23\%$, winning 13/20 tests on $n{=}50$ and 11/20 on held-out \textit{eval15} across all five Gaussian noise levels (and cutting heavy Poisson-Gaussian seed std to $\pm 0.03$~dB on the Transformer hybrid). However, clean PSNR varies by ${\le}0.1$~dB, mild noise favors unregularized gates, and on the 32.56M CNN unbounded hard gating outperforms bounded entropy under heavy Gaussian and Poisson-Gaussian noise ($+0.49$ to $+0.52$~dB). Causal forced-gate interventions show hard gating induces training-time branch independence rather than pure denoiser routing, clarifying when gate saturation actually hurts versus helps.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Low-light image enhancement, illumination supervision, gate regularization, entropy control, Retinex.
+Low-light enhancement, gate collapse, mutual information, entropy regularization, causal intervention.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Multi-stream low-light image enhancement (LLIE) architectures combine physical Retinex priors~\cite{land1977retinex,guo2017lime} with deep restoration backbones~\cite{zamir2020mirnet,zamir2022restormer} to lift exposure while suppressing ISO noise. Because auxiliary branches are typically supervised only indirectly through the final reconstruction loss, two distinct internal failure modes remain hidden behind competitive benchmark PSNR.
+Multi-stream low-light image enhancement (LLIE) architectures combine physical Retinex priors~\cite{land1977retinex,guo2017lime} with deep restoration backbones~\cite{zamir2020mirnet,zamir2022restormer} to lift exposure while suppressing noise. Because auxiliary streams are typically supervised only indirectly via final reconstruction loss, two internal pathologies remain hidden behind competitive benchmark PSNR: auxiliary illumination maps flatten to nearly constant scalars, and adaptive fusion gates either stay nearly uniform or saturate into hard binary switches.
 
-First, learned illumination maps $L$ collapse to nearly constant scalars, depriving downstream gating and curve modulation of spatial structure. Second, our initial negative mutual-information gate diversity loss ($\mathcal{L}_{\mathrm{gdiv}}$) places its global minimum at balanced one-hot branch weights, biasing optimization toward hard binary switching. Even a small penalty ($w_{\mathrm{gdiv}}{=}0.005$) drives $98.9\%$ of pixels to near-one-hot saturation across three independent seeds after prolonged training.
+Our initial gate diversity loss penalized negative mutual information between pixel location and branch selection. Consistent with prior results in discriminative clustering~\cite{krause2010rim,hu2017imsat} and mixture-of-experts (MoE) routing~\cite{shazeer2017moe,fedus2022switch}, maximizing mutual information biases assignments toward confident, balanced one-hot switching. Even a small penalty weight (0.005) saturates $98.9\%$ of pixels after prolonged training. This paper asks a focused empirical question: \textit{when does preventing gate saturation actually improve restoration, and when does it hurt?}
 
-Rather than bundling unrelated post-processing or detection pipelines, this study isolates both collapse pathologies under uniform final-epoch evaluation, MD5 leakage audits, and transparent reporting of mixed and negative outcomes. Our contributions are threefold:
+Rather than overclaiming universal gains from a new loss, we present a diagnostic study grounded in uniform final-epoch evaluation, MD5 leakage audits, realistic shot-and-read noise, and causal interventions. Our contributions are threefold:
 \begin{itemize}
-  \item \textbf{Proposition~1 (with existence proof):} We prove unbounded $\mathcal{L}_{\mathrm{gdiv}}$ attains its unique global minimum at $1/3$-balanced one-hot gates, prove optimum-manifold existence for $\mathcal{L}_{\mathrm{btgd}}$ and $\mathcal{L}_{\mathrm{btgd,px}}$ via the Intermediate Value Theorem, and derive the idealized $\{0,\ln 2\}$ estimate $1{-}H_t/\ln 2$.
-  \item \textbf{Cross-architecture $\mathcal{L}_{\mathrm{btgd}}$ validation:} Under uniform final-epoch rules (Epoch~30 across 15 three-seed \textit{L\_RST} runs; Epoch~20 on 32.56M HybridMIRNet CNN), $H_t{=}0.80$ drops saturation from $94.0\%{\to}0.00\%$ and $87.3\%{\to}0.23\%$ respectively, matching exact 8.4M-pixel entropy bins.
-  \item \textbf{Selection-free noise, mechanism \& SOTA context:} Separating untouched \textit{eval15} from pooled $n{=}50$, quantifying all five arms at $\sigma{=}0.05$, mapping the $\sigma{=}0.05$ denoiser-routing reversal ($1.79\times$ CNN mass), and benchmarking 3-seed \textit{L\_RST} ($1\times$, soup, ensemble) against 2022--2025 leaders (Section~V-A).
+  \item \textbf{Prior-art-grounded collapse analysis:} Connecting negative mutual-information gating to RIM~\cite{krause2010rim}, IMSAT~\cite{hu2017imsat}, and MoE balancing~\cite{shazeer2017moe,fedus2022switch}, we characterize its unique balanced one-hot optimum and verify optimum-manifold existence for bounded target-entropy objectives.
+  \item \textbf{Controlled cross-architecture \& realistic-noise study:} Across 15 uniform-Epoch-30 runs on a 2.89M Restormer-hybrid, 3 Epoch-20 runs on a 32.56M CNN, Gaussian noise ($\sigma{=}0.01$--$0.08$), and Poisson-Gaussian shot+read noise, we show bounded entropy cuts saturation ($94.0\%{\to}0.00\%$, $87.3\%{\to}0.23\%$) and stabilizes the compact Transformer hybrid under heavy noise while yielding mixed or reversed outcomes on clean/mild-noise inputs and the larger CNN.
+  \item \textbf{Causal gate-intervention evidence:} Overriding spatial gate logits at inference refutes our initial correlational denoiser-routing explanation: hard gating keeps every individual branch standalone-robust (0.78~dB spread on the CNN vs.\ $-5.95$~dB single-branch collapse without gate loss), indicating a training-time branch-independence effect.
 \end{itemize}
 
 \section{Related Work}
-\textit{Classical \& Paired Retinex Methods.} Retinex theory~\cite{land1977retinex} and LIME~\cite{guo2017lime} decompose illumination analytically, while RetinexNet~\cite{wei2018retinexnet}, KinD~\cite{zhang2019kind}, and URetinex-Net~\cite{wu2022uretinex} learn decomposition or unfolding networks. Zero-DCE~\cite{guo2020zerodce} and Zero-DCE++~\cite{li2022zerodcepp} regress pixel-wise quadratic curves efficiently without multi-scale spatial denoising.
+\textit{Retinex \& Multi-Stream LLIE.} Retinex theory~\cite{land1977retinex} and LIME~\cite{guo2017lime} estimate illumination analytically, while RetinexNet~\cite{wei2018retinexnet}, KinD~\cite{zhang2019kind}, and URetinex-Net~\cite{wu2022uretinex} learn decomposition or unfolding networks. Zero-DCE~\cite{guo2020zerodce} and Zero-DCE++~\cite{li2022zerodcepp} regress lightweight quadratic curves without multi-scale denoising. Modern backbones include MIRNet~\cite{zamir2020mirnet}, MIRNet-v2~\cite{zamir2023mirnetv2}, Restormer~\cite{zamir2022restormer}, SNR-Net~\cite{xu2022snrnet}, Retinexformer~\cite{cai2023retinexformer}, RetinexMamba~\cite{bai2024retinexmamba}, HVI-CIDNet~\cite{yan2025hvicidnet}, DarkIR~\cite{feijoo2025darkir}, and CWNet~\cite{zhang2025cwnet}; generative baselines~\cite{jiang2021enlightengan,hou2023gsad} address unpaired enhancement.
 
-\textit{Transformers, State-Space \& 2024--2025 Leaders.} MIRNet~\cite{zamir2020mirnet} and MIRNet-v2~\cite{zamir2023mirnetv2} fuse multi-resolution context via dual attention; Restormer~\cite{zamir2022restormer} captures global channel dependencies efficiently. Domain models pair physical priors with modern backbones: SNR-Net~\cite{xu2022snrnet}, Retinexformer~\cite{cai2023retinexformer}, and RetinexMamba~\cite{bai2024retinexmamba}. Recent 2024--2025 advances decouple color and intensity in HVI space (HVI-CIDNet~\cite{yan2025hvicidnet}), unify multi-task restoration efficiently (DarkIR~\cite{feijoo2025darkir}, 3.31M), apply causal wavelets (CWNet~\cite{zhang2025cwnet}), expand unpaired restoration (EnlightenGAN~\cite{jiang2021enlightengan}, GSAD~\cite{hou2023gsad}), or push \textit{LOL-v2 Synthetic} accuracy via lightweight YUV Transformers (LYT-Net~\cite{brateanu2025lytnet}), Kolmogorov-Arnold attention (KAN-T~\cite{brateanu2024kant}), generative codebook retrieval (GLARE~\cite{zhou2024glare}), and dual-path error compensation (DPEC~\cite{wang2025dpec}).
-
-\textit{Positioning.} Prior work reports final PSNR/SSIM under heterogeneous schedules while rarely auditing whether auxiliary illumination maps or fusion gates collapse internally. Our study isolates those internal dynamics directly under reproducible multi-seed controls.
+\textit{Information-Theoretic \& Routing Regularizers.} Maximizing mutual information between inputs and discrete assignments---via marginal entropy minus conditional entropy---is classical in discriminative clustering (RIM~\cite{krause2010rim}, IMSAT~\cite{hu2017imsat}), where confident, balanced clusterings are desirable. Similarly, sparsely-gated MoE~\cite{shazeer2017moe} and Switch Transformers~\cite{fedus2022switch} combine hard top-$k$ routing with load-balancing penalties to prevent expert collapse. For continuous \textit{image fusion}, however, confident one-hot switching can discard complementary features---yet, as our causal test reveals, it can also act as implicit branch-independence regularization.
 
 \section{Method and Collapse Analysis}
 \subsection{Dual Multi-Stream Architectures}
-Both networks share identical four-stage Retinex conditioning and adaptive three-branch fusion (Fig.~\ref{fig:arch}): \textbf{HybridMIRNet} (32,561,699 params; 32.21M Stage-2 MIRNet CNN~\cite{zamir2020mirnet}, 74.3K Stage~1) and \textbf{\textit{L\_RST}} (2,892,427 params, $11.3\times$ smaller; 2.69M Stage-2 three-scale Restormer U-Net~\cite{zamir2022restormer}, 44.4K Stage~1, $\mathrm{dim}{=}48$, blocks $(2,3,4)$, heads $(2,4,8)$). Given $I{\in}[0,1]^{3\times H\times W}$, Stage~1 estimates illumination $L$ and eight quadratic curves $\{A_k\}$, outputting conditioned image $I_{il}$ and 64-ch features $F_{il}$; Stage~2 restores $I_{il}$ to $(I_m,F_m)$; Stage~3 merges $(F_o,F_m,F_{il})$ via AFF softmax weights $W_s{\in}[0,1]^{3\times H\times W}$ ($\sum_b W_{s,b}{=}1$); Stage~4 adds bounded residual $\Delta I$ to $I_m$.
+Both networks share four-stage Retinex conditioning and three-branch adaptive feature fusion (AFF, Fig.~\ref{fig:arch}): \textbf{HMIR-33M} (32,561,699 params; 32.21M Stage-2 MIRNet CNN~\cite{zamir2020mirnet}, 74.3K Stage~1) and \textbf{RH-2.9M} (2,892,427 params, $11.3\times$ smaller; 2.69M Stage-2 three-scale Restormer U-Net~\cite{zamir2022restormer}, 44.4K Stage~1, $\mathrm{dim}{=}48$, blocks $(2,3,4)$, heads $(2,4,8)$). Given $I{\in}[0,1]^{3\times H\times W}$, Stage~1 emits illumination $L$ and eight quadratic curves, producing conditioned image $I_{il}$ and 64-ch features $F_{il}$; Stage~2 restores $I_{il}$ to $(I_m,F_m)$; Stage~3 merges $(F_o,F_m,F_{il})$ via AFF softmax weights $W_s{\in}[0,1]^{3\times H\times W}$ ($\sum_b W_{s,b}{=}1$); Stage~4 adds residual $\Delta I$ to $I_m$.
 
 \begin{figure*}[t]\centering
   \includegraphics[width=0.96\textwidth]{fig01_arch_simple.png}
-  \caption{Four-stage multi-stream architecture shared by HybridMIRNet (32.56M total; 32.21M Stage-2 CNN) and \textit{L\_RST} (2.89M total; 2.69M Stage-2 Restormer U-Net): Stage~1 estimates $L$ and 8 curves (D: 74.3K, 12.15~GMACs @ $600{\times}400$; \textit{L\_RST}: 44.4K); Stage~2 restores $I_{il}$; Stage~3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage~4 predicts residual $\Delta I$.}\label{fig:arch}
+  \caption{Four-stage multi-stream architecture shared by HybridMIRNet (HMIR-33M: 32.56M total, 32.21M Stage-2 CNN) and Restormer-hybrid (RH-2.9M: 2.89M total, 2.69M Stage-2 Restormer U-Net): Stage~1 estimates $L$ and 8 curves; Stage~2 restores $I_{il}$; Stage~3 fuses raw, backbone, and illumination streams via SNR-guided adaptive feature fusion (AFF); Stage~4 predicts residual $\Delta I$.}\label{fig:arch}
 \end{figure*}
 
 \subsection{Illumination Supervision and SNR Gate Prior}
-Without explicit supervision, Stage~1 collapses $L$ toward a near-constant scalar (\textit{val35} spatial std $0.0098$). We add self-consistent Retinex supervision and an auxiliary curve anchor:
+Without explicit supervision, Stage~1 collapses $L$ toward a near-constant scalar (\textit{val35} std $0.0098$). We add Retinex illumination supervision and an auxiliary curve anchor:
 \begin{align}
   \mathcal{L}_{\mathrm{isup}} &= \bigl\| L - \operatorname{clamp}\!\bigl(B_9(\max_c I)/(B_9(\max_c I_{\mathrm{gt}})+0.05),\,0.02,\,1\bigr) \bigr\|_1,\\
   \mathcal{L}_{\mathrm{iaux}} &= \| I_{il} - I_{\mathrm{gt}} \|_1, \qquad M_{\mathrm{snr}} = \frac{s}{s+1},
 \end{align}
-where $B_9$ is a $9{\times}9$ reflect box blur (target detached from gradients) and $s{=}B_5(Y)/(|Y{-}B_5(Y)|{+}10^{-3})$ feeds local SNR into AFF.
+where $B_9$ is a $9{\times}9$ reflect box blur (target detached) and $s{=}B_5(Y)/(|Y{-}B_5(Y)|{+}10^{-3})$ supplies a local SNR prior to AFF.
 
-\subsection{Gate-Collapse Mechanism and Bounded Entropy Fix}
-Our initial negative mutual-information diversity loss was $\mathcal{L}_{\mathrm{gdiv}}{=}\mathbb{E}_p[H(W_s|p)]{-}H(\mu_W)$, where $\mu_W$ is the spatial-batch mean branch vector and $H$ is Shannon entropy in nats ($W_s$ clamped to $[10^{-6},1]$). We replace it with bounded target-entropy $\mathcal{L}_{\mathrm{btgd}}$ and per-pixel probe $\mathcal{L}_{\mathrm{btgd,px}}$:
+\subsection{Negative-MI Gating and Bounded Entropy Objectives}
+Our initial diversity loss $\mathcal{L}_{\mathrm{gdiv}}{=}\mathbb{E}_p[H(W_s|p)]{-}H(\mu_W)$ is the negative mutual information of RIM~\cite{krause2010rim}/IMSAT~\cite{hu2017imsat}, where $\mu_W$ is the spatial-batch mean branch vector and $H$ is Shannon entropy in nats ($W_s$ clamped to $[10^{-6},1]$). We compare it with bounded target-entropy $\mathcal{L}_{\mathrm{btgd}}$ and per-pixel $\mathcal{L}_{\mathrm{btgd,px}}$:
 \begin{align}
   \mathcal{L}_{\mathrm{btgd}} &= \bigl(\mathbb{E}_p[H(W_s|p)] - H_t\bigr)^2 - H(\mu_W),\\
   \mathcal{L}_{\mathrm{btgd,px}} &= \mathbb{E}_p\bigl[(H(W_s|p) - H_t)^2\bigr] - H(\mu_W).
 \end{align}
 
-\begin{proposition}[One-Hot Optimum \& Manifold Existence]
-For $K{=}3$ softmax branches: (i)~Unbounded $\mathcal{L}_{\mathrm{gdiv}}$ attains its unique global minimum $-\ln 3{\approx}-1.099$ strictly at $1/3$-balanced one-hot gates ($H{=}0$, $\mu_W{=}1/3$), below 2-way 50/50 ($-0.406$) and uniform ($0.000$), favoring binary switching. (ii)~Bounded $\mathcal{L}_{\mathrm{btgd}}$ attains $-\ln 3$ on $\mathbb{E}_p[H]{=}H_t$, $\mu_W{=}1/3$, raising one-hot above the optimum ($-0.796$ at $H_t{=}0.55$; $-0.459$ at $0.80$). (iii)~For an \textit{exact} $\{0,\ln 2\}$ bimodal mixture under mean-entropy $\mathcal{L}_{\mathrm{btgd}}$, $\alpha{=}1{-}H_t/\ln 2$ ($20.7\%$ at $0.55$). Continuous softmax pixels, $\max{>}0.95$ thresholds ($H{\le}0.23$~nats), and feasible $\{0,\ln 3\}$ mixtures deviate slightly. Per-pixel $\mathcal{L}_{\mathrm{btgd,px}}$ penalizes every pixel directly.
-\end{proposition}
-\begin{proof}
-(i)~$H(W_s|p){\ge}0$ (eq.\ iff one-hot) and $H(\mu_W){\le}\ln 3$ (eq.\ iff $\mu_W{=}1/3$ by Gibbs' inequality), so $\mathcal{L}_{\mathrm{gdiv}}{\ge}-\ln 3$ uniquely at balanced one-hot gates. (ii)~Both $(\mathbb{E}_p[H]{-}H_t)^2{\ge}0$ and $-H(\mu_W){\ge}-\ln 3$ minimize at $\mathbb{E}_p[H]{=}H_t$, $\mu_W{=}1/3$; one-hot yields $H_t^2{-}\ln 3{>}-\ln 3$ for $H_t{>}0$. \textit{Existence:} for any $H_t{\in}[0,\ln 3]$, by the Intermediate Value Theorem there exists $p^*{=}(a,b,b)$ with $a{+}2b{=}1$, $H(p^*){=}H_t$; cyclically permuting $(a,b,b),(b,a,b),(b,b,a)$ over 3 equal pixel subsets achieves $H(W_s|p){=}H_t$ $\forall p$ and $\mu_W{=}1/3$, so $-\ln 3$ is genuinely attained for both $\mathcal{L}_{\mathrm{btgd}}$ and $\mathcal{L}_{\mathrm{btgd,px}}$. (iii)~Matching $(1{-}\alpha)\ln 2{=}H_t$ gives $\alpha{=}1{-}H_t/\ln 2$ ($\le 0$ for $H_t{>}\ln 2$); under $\mathcal{L}_{\mathrm{btgd,px}}$, both $0$ and $\ln 2$ incur positive penalties for $0{<}H_t{<}\ln 2$.
-\end{proof}
+\noindent\fbox{\parbox{0.96\columnwidth}{\footnotesize
+\textbf{Analysis 1 (Collapse Mechanism \& Optimum Manifold).} For $K{=}3$ softmax branches, recalling the classical negative-MI property~\cite{krause2010rim,hu2017imsat}: (i)~\textit{Unbounded optimum:} Since $H(W_s|p){\ge}0$ (eq.\ iff one-hot) and $H(\mu_W){\le}\ln 3$ (eq.\ iff $\mu_W{=}1/3$ by Gibbs' inequality), $\mathcal{L}_{\mathrm{gdiv}}$ attains its unique global minimum $-\ln 3{\approx}-1.099$ strictly at $1/3$-balanced one-hot gates (below 2-way 50/50 at $-0.406$ and uniform at $0.000$), biasing optimization toward hard switching. (ii)~\textit{Bounded optimum \& existence:} For any target $H_t{\in}[0,\ln 3]$, both $(\mathbb{E}_p[H]{-}H_t)^2{\ge}0$ and $-H(\mu_W){\ge}-\ln 3$ minimize at $\mathbb{E}_p[H]{=}H_t$, $\mu_W{=}1/3$, raising one-hot gates above the optimum ($-0.796$ at $H_t{=}0.55$; $-0.459$ at $0.80$). By the Intermediate Value Theorem, there exists $p^*{=}(a,b,b)$ with $a{+}2b{=}1$ and $H(p^*){=}H_t$; cyclically permuting $(a,b,b),(b,a,b),(b,b,a)$ over 3 equal pixel subsets achieves $H(W_s|p){=}H_t$ $\forall p$ and $\mu_W{=}1/3$, so $-\ln 3$ is genuinely attained for both $\mathcal{L}_{\mathrm{btgd}}$ and $\mathcal{L}_{\mathrm{btgd,px}}$. \textit{Note:} Unlike mean-entropy $\mathcal{L}_{\mathrm{btgd}}$, per-pixel $\mathcal{L}_{\mathrm{btgd,px}}$ penalizes every pixel directly. We make no distributional assumption (e.g., bimodal mixtures) and report empirical pixel-entropy histograms directly in Table~\ref{tab:bins}.}}
 
 \section{Experimental Setup and Protocols}
-\textit{Datasets \& MD5 Audit.} On \textbf{LOL-v1}, we split \textit{our485} into 450 train / 35 validation (\textit{val35}) and hold out \textit{eval15}. MD5 auditing finds 86/100 \textit{LOL-v2 Real} test pairs share exact input/GT files with \textit{our485}, leaving \textbf{14 zero-overlap pairs (\textit{strict-14})}. Internally, \textit{LOL-v2 Real} (689/100) and \textit{LOL-v2 Synthetic} (900/100; split 850/50 \textit{val50}) have \textbf{0/100} overlap.
+\textit{Datasets \& MD5 Audit.} On \textbf{LOL-v1}, we split \textit{our485} into 450 train / 35 validation (\textit{val35}) and hold out \textit{eval15}. MD5 auditing finds 86/100 \textit{LOL-v2 Real} test pairs share exact files with \textit{our485}, leaving \textbf{14 zero-overlap pairs (\textit{strict-14})}. Internally, \textit{LOL-v2 Real} (689/100) and \textit{LOL-v2 Synthetic} (900/100) have 0/100 overlap.
 
-\textit{Code-Exact Controlled Recipes.} All 15 \textbf{\textit{L\_RST}} runs train 30 epochs @ $128{\times}128$ (bs=$4{\times}2$, AdamW lr=$3{\times}10^{-4}$, cosine$\to 10^{-6}$, 2ep warmup, FP16, seeds $\{42,123,456\}$) using \textbf{L1 (1.0) + 0.25(1$-$SSIM) + 0.10 $\mathcal{L}_{\mathrm{color}}$ + 0.05 $\mathcal{L}_{\mathrm{smooth}}$}, sharing $w_{\mathrm{isup}}{=}0.5$, $w_{\mathrm{iaux}}{=}0.2$, with gate weights $w_{\mathrm{gdiv}}{=}0.00$ (\textit{IsupOnly}), $0.05$ (\textit{Unbounded}), and $0.08$ ($\mathcal{L}_{\mathrm{btgd}}$ 0.55, 0.80, and $\mathcal{L}_{\mathrm{btgd,px}}$ 0.55). \textbf{HybridMIRNet 32.56M} (Config~D) uses the exact same loss weights for 20 epochs @ $128{\times}128$ (bs=$2{\times}4$, grad-ckpt, lr=$2{\times}10^{-4}$, s42).
+\textit{Controlled Recipes \& Weight Confound Disclosure.} All 15 \textbf{RH-2.9M} runs train 30 epochs @ $128{\times}128$ (bs=$4{\times}2$, AdamW lr=$3{\times}10^{-4}$, cosine$\to 10^{-6}$, 2ep warmup, FP16, seeds $\{42,123,456\}$) using \textbf{L1 (1.0) + 0.25(1$-$SSIM) + 0.10 $\mathcal{L}_{\mathrm{color}}$ + 0.05 $\mathcal{L}_{\mathrm{smooth}}$}, sharing $w_{\mathrm{isup}}{=}0.5$, $w_{\mathrm{iaux}}{=}0.2$, with gate weights \textbf{$w_{\mathrm{gdiv}}{=}0.00$ (No gate loss), $0.05$ (Unbounded), and $0.08$ (Bounded 0.55, 0.80, and Per-Pixel 0.55)}. \textbf{HMIR-33M} uses identical loss weights for 20 epochs @ $128{\times}128$ (bs=$2{\times}4$, grad-ckpt, lr=$2{\times}10^{-4}$, s42). \textit{Important caveat:} the gate weight differs between Unbounded (0.05) and Bounded (0.08), so a matched weight sweep remains open (Section~VI).
 
-\textit{Uniform Final-Epoch Selection.} All 15 \textit{L\_RST} runs are evaluated at their exact final \textbf{Epoch~30} ($ep{=}29$), and all 3 HybridMIRNet runs at final \textbf{Epoch~20} (identical to best checkpoint), eliminating mixed selection rules.
+\textit{Uniform Final-Epoch \& Statistical Unit.} All 15 RH-2.9M runs are evaluated at final \textbf{Epoch~30}, and all 3 HMIR-33M runs at final \textbf{Epoch~20} (identical to best). Pairwise comparisons use two-sided Wilcoxon signed-rank tests with family-wise Holm--Bonferroni correction ($p_H$) \textbf{across images} (3-seed mean per image). Because $n{=}3$ seeds is small, image-level $p_H$ values do \textit{not} imply seed-level significance; cross-seed $\pm$std and per-seed numbers are reported explicitly.
 
-\textit{LOL-v2 Synthetic Supporting Lineage (3 seeds).} Pretrained on \textit{LOL\_split/train} (450 pairs, $128{\to}256^2$ 180+120ep, Charb+SSIM, $w_{\mathrm{color}}{=}0$, $w_{\mathrm{gdiv}}{=}0.005$) $\to$ \textit{LOL-v2 Syn} 850/50 ($256^2$ 250+10ep@$2{\times}10^{-5}$) $\to$ $384^2$ DDP (lr=$5{\times}10^{-5}$, EMA=0.995, $w_{\mathrm{isup}}{=}0.1$, $w_{\mathrm{iaux}}{=}0.05$, \textbf{$w_{\mathrm{gdiv}}{=}0.005$, NOT $\mathcal{L}_{\mathrm{btgd}}$}): s42 (109ep), s123 (65ep), s456 (65ep). Companion PDF \textit{Paper\_Focused\_IEEE\_supp.pdf} provides Supp.\ Tables~S1--S7 and Figs.~S1--S2.
-
-\textit{Statistical Unit Note.} Pairwise comparisons use two-sided Wilcoxon signed-rank tests with family-wise Holm--Bonferroni correction ($p_H$) \textbf{across images} (after averaging the 3 training seeds per image). Because $n{=}3$ seeds is small, image-level $p_H$ values do not establish seed-level significance; cross-seed $\pm$std and per-seed noise values (Supp.\ Table~S1) are reported explicitly.
-
-\begin{figure*}[t]\centering
-  \includegraphics[width=0.96\textwidth]{fig_lolv2syn_frontier.png}
-  \caption{Zero-leakage LOL-v2 Synthetic context ($n{=}100$) separating (a) GT-mean PSNR against 2023--2025 literature and (b) standard $1\times$ PSNR vs.\ matched $256{\times}256$ GMACs (log scale), illustrating the $2.7$--$5.9\times$ compute gap vs.\ lighter backbones.}\label{fig:frontier}
-\end{figure*}
+\textit{Companion Supplement.} Per-seed breakdowns, full 20-/24-test tables, and the prolonged-training \textit{LOL-v2 Synthetic} context (excluded here because its $w_{\mathrm{gdiv}}{=}0.005$ checkpoints are $98.9\%$ saturated) appear in \textit{Paper\_Focused\_IEEE\_supp.pdf} (Tables~S1--S7, Figs.~S1--S2).
 
 \begin{table*}[t]\centering
-\caption{Supporting 2022--2025 LOL-v2 Synthetic Benchmark (Standard \& GT-Mean Strictly Separated; $n{=}100$)}\label{tab:sota}\scriptsize
+\caption{Direct LOL-v1 Comparison --- Short-Budget Controlled Split (450/35/15) vs.\ Full-485 Published Baselines}\label{tab:lolv1}\scriptsize
 \begin{tabular}{lccccc}\toprule
-Method (Venue / Source) & Params & GMACs@$256^2$ & Standard (P / S / L) & GT-Mean (P / S) & Protocol / Note\\\midrule
-SNR-Net~\cite{xu2022snrnet} (CVPR'22, pub.) & 4.01M$^*$ & 26.35 & 24.14 / 0.928 / --- & --- & Published arch.\\
-GSAD~\cite{hou2023gsad} (NeurIPS'23, pub.) & --- & --- & --- & 28.67 / 0.944 & GlobalDiff pub.\\
-Retinexformer~\cite{cai2023retinexformer} (ICCV'23, $1{\times}$) & 1.61M & 15.57 & 25.67 / 0.929 / 0.059 & 29.03 / 0.938 & Verified $1{\times}$ eval\\
-Retinexformer~\cite{cai2023retinexformer} ($8{\times}$ TTA) & 1.61M & $15.57{\times}8$ & 25.83 / 0.934 / 0.056 & 29.24 / 0.942 & Verified $8{\times}$ TTA\\
-LYT-Net~\cite{brateanu2025lytnet} (IEEE SPL'25, pub.) & --- & --- & --- & 29.38 / 0.939 & Published GT-mean\\
-DarkIR-m~\cite{feijoo2025darkir} (CVPR'25, pub.) & 3.31M & 7.25 & 25.54 / 0.934 / --- & --- & Published std\\
-HVI-CIDNet~\cite{yan2025hvicidnet} (CVPR'25, pub.) & 1.88M & 7.57 & 25.71 / 0.942 / --- & 29.56 / 0.950 & CIDNet-oP pub.\\
-\textbf{\textit{L\_RST} EMA (3-seed mean, $1{\times}$)$^\dagger$} & \textbf{2.89M} & \textbf{42.75} & \textbf{26.05 / 0.942 / 0.047} & \textbf{29.64 / 0.950} & \textbf{$w_{\mathrm{gdiv}}{=}0.005$}\\
-\textit{L\_RST} Soup (3s$\to$1 model, $1{\times}$)$^\dagger$ & 2.89M & 42.75 & 26.11 / 0.942 / 0.047 & 29.69 / 0.950 & val50 ckpt avg\\
-\textbf{\textit{L\_RST} Soup (3s$\to$1 model, $8{\times}$)$^\dagger$} & \textbf{2.89M} & \textbf{$42.75{\times}8$} & \textbf{26.16 / 0.943 / 0.046} & \textbf{29.71 / 0.952} & \textbf{Single-net $8{\times}$}\\
-\textbf{\textit{L\_RST} Ens3 (3-model RGB, $8{\times}$)$^\dagger$} & \textbf{$3{\times}$2.89M} & \textbf{$3{\times}42.75{\times}8$} & \textbf{26.20 / 0.944 / 0.046} & \textbf{29.75 / 0.952} & \textbf{Ensemble context}\\
-KAN-T~\cite{brateanu2024kant} (ISETC'24, pub.) & --- & --- & --- & 29.77 / 0.949 & Published GT-mean\\
-GLARE~\cite{zhou2024glare} (ECCV'24, pub.) & --- & --- & --- & 29.84 / 0.958 & Codebook pub.\\
-DPEC~\cite{wang2025dpec} (Neurocomp.'25, pub.) & --- & --- & --- & 29.95 / 0.950 & Published GT-mean\\\bottomrule
-\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} $^*$SNR-Net default \texttt{nframes=5} uses 39.12M params; paper reports 4.01M. \texttt{thop} @$256^2$ ($600{\times}400$: 156.6 \textit{L\_RST}). $^\dagger$Supporting context only: trained with unbounded $w_{\mathrm{gdiv}}{=}0.005$ (audited at $H{=}0.0059$--$0.0061$, $98.91$--$98.95\%$ sat; Table~\ref{tab:posthoc}), NOT $\mathcal{L}_{\mathrm{btgd}}$. CWNet~\cite{zhang2025cwnet} (ICCV'25) reports 27.39/0.901 (LOL-v1), 21.65/0.860 (LOL-v2 Real). HybridMIRNet~D (32.56M, 508.3 GMACs) scores 15.62/0.736 (LOL-v1$\to$Syn). 3-seed EMA $8{\times}$ mean (Kaggle T4): 26.10 / 0.943 / 0.046 $|$ GT 29.67 / 0.952.}
+Method (Source / Schedule) & Params & GMACs@$256^2$ & \textit{val35} (P / S / L) & LOL-v1 \textit{eval15} (P / S / L) & Protocol / Split\\\midrule
+SNR-Net~\cite{xu2022snrnet} (40ep, local run) & 4.01M$^*$ & 26.35 & 21.07 / 0.8137 / 0.2797 & 19.60 / 0.7675 / 0.2735 & Same 450/35/15 split\\
+Retinexformer~\cite{cai2023retinexformer} (40ep, local) & 1.61M & 15.57 & 21.68 / 0.8265 / 0.2403 & 20.34 / 0.7856 / 0.2284 & Same 450/35/15 split\\
+HMIR-33M Bounded 0.80 (20ep, s42) & 32.56M & ---$^\dagger$ & 21.63 / 0.8448 / 0.2168 & 19.74 / 0.7947 / 0.2260 & Same 450/35/15 split\\
+RH-2.9M No gate loss (30ep, 3s) & 2.89M & 42.75 & 21.74 / 0.8483 / 0.2069 & 20.44 / 0.8029 / 0.2118 & Same 450/35/15 split\\
+\textbf{RH-2.9M Bounded 0.80 (30ep, 3s)} & \textbf{2.89M} & \textbf{42.75} & \textbf{21.74 / 0.8464 / 0.2073} & \textbf{20.52 / 0.8006 / 0.2129} & \textbf{Same 450/35/15 split}\\
+CWNet~\cite{zhang2025cwnet} (ICCV'25, pub.) & --- & --- & --- & 23.60 / 0.850 / --- & Full-485 published$^\ddagger$\\
+\textbf{Retinexformer~\cite{cai2023retinexformer} (official ckpt)} & \textbf{1.61M} & \textbf{15.57} & \textbf{---} & \textbf{25.15 / 0.8441 / 0.1314} & \textbf{Full-485 long sched.}\\\bottomrule
+\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} $^*$Default \texttt{nframes=5} SNR-Net uses 39.12M params; paper reports 4.01M. $^\dagger$HMIR-33M uses 508.3 GMACs @$600{\times}400$ (RH-2.9M: 156.6). $^\ddagger$CWNet~\cite{zhang2025cwnet} reports 23.60/0.850 on LOL-v1 (rounded from 0.8496); its official repository updates LOL-v2-Real to 21.65/0.8604 (LPIPS 0.0651), replacing the paper's earlier 27.39/0.901 entry. RH-2.9M beats 40ep baselines on the matched short split while trailing full-485 long schedules by 3.08--4.63~dB.}
 \end{tabular}\end{table*}
 
-\section{Experimental Results}
-\subsection{Supporting 2022--2025 Backbone Context (LOL-v2 Syn)}
-Table~\ref{tab:sota} and Fig.~\ref{fig:frontier} separate \textit{Standard} and \textit{GT-Mean} evaluation across 2022--2025 methods on zero-leakage \textit{LOL-v2 Synthetic} ($n{=}100$). Under exact matched $1{\times}$ single-pass inference (3 seeds), \textit{L\_RST} EMA (26.05$\pm$0.03~dB / 0.9416 SSIM / 0.0473 LPIPS; GT-mean 29.64 / 0.9500) beats official Retinexformer~\cite{cai2023retinexformer} on \textbf{4/6 Holm--Bonferroni tests}: SSIM ($9.85\times 10^{-7}$, 77/100), LPIPS ($1.50\times 10^{-6}$, 75/100), GT-PSNR (0.026, 64/100), and GT-SSIM ($1.18\times 10^{-7}$, 82/100); standard PSNR (+0.38~dB, $p_H{=}0.507$) and $\Delta E_{76}$ ($p_H{=}0.507$) are non-significant.
+\begin{figure*}[t]\centering
+  \includegraphics[width=0.96\textwidth]{fig_cross_arch_comparison.png}
+  \caption{Cross-architecture overview on the controlled LOL-v1 450/35/15 split: RH-2.9M (30ep, 3 seeds) vs.\ HMIR-33M (20ep, s42). Unbounded negative-MI gating collapses both backbones ($94.0\%/87.3\%$ near-one-hot); bounded entropy ($H_t{=}0.80$) removes saturation ($0.00\%/0.23\%$) while clean PSNR changes stay within 0.1--0.3~dB.}\label{fig:crossarch}
+\end{figure*}
 
-On GT-mean PSNR, \textit{L\_RST} EMA $1{\times}$ (29.64), single-model 3-seed weight soup $8{\times}$ (29.71 / 0.9518), and 3-model RGB ensemble $8{\times}$ (29.75 / 0.9521) exceed GSAD (28.67), Retinexformer (29.03), LYT-Net (29.38), and HVI-CIDNet (29.56), trailing KAN-T (29.77) by 0.02--0.13~dB, GLARE (29.84) by 0.09--0.20~dB, and DPEC (29.95) by 0.20--0.31~dB. On standard $1{\times}$ PSNR, \textit{L\_RST} (26.05; soup 26.11) leads SNR-Net (24.14), DarkIR-m (25.54), Retinexformer (25.67), and HVI-CIDNet (25.71), while requiring \textbf{2.7--5.9$\times$ more FLOPs} (42.75 GMACs vs.\ 7.25--15.57). All three seeds trained with $w_{\mathrm{gdiv}}{=}0.005$ (\texttt{train\_gate\_reg} $-1.039$ to $-1.040$; $98.9\%$ sat), so Table~\ref{tab:sota} serves solely as backbone context rather than evidence for $\mathcal{L}_{\mathrm{btgd}}$.
+\section{Experimental Results}
+\subsection{LOL-v1 Benchmark Context \& Architecture Budget}
+Table~\ref{tab:lolv1} places our short-budget models directly alongside both same-split baselines and full-485 published leaders---with no omitted comparisons. On the matched 450/35/15 split, RH-2.9M (30ep, 3-seed mean: 20.52~dB / 0.8006 SSIM / 0.2129 LPIPS) outperforms 40ep Retinexformer~\cite{cai2023retinexformer} (20.34 / 0.7856 / 0.2284) and 40ep SNR-Net~\cite{xu2022snrnet} (19.60 / 0.7675 / 0.2735) on all three metrics, while requiring $2.7\times$ more GMACs than Retinexformer (42.75 vs.\ 15.57 @$256^2$). Against full-485 long-schedule models, RH-2.9M trails official Retinexformer (25.15 / 0.8441) by 4.63~dB and ICCV'25 CWNet~\cite{zhang2025cwnet} (23.60 / 0.850) by 3.08~dB.
+
+\textit{Why LOL-v2 Synthetic Is Moved to the Supplement.} Our strongest 3-seed \textit{LOL-v2 Synthetic} model (26.05~dB standard / 29.64~dB GT-mean, $1\times$) was trained with unbounded $w_{\mathrm{gdiv}}{=}0.005$ and audited at \textbf{98.91--98.95\% saturation} ($H{=}0.0059$--$0.0061$). Presenting a saturated run as headline evidence would contradict a paper evaluating saturation fixes; we therefore report it solely in Supp.\ Table~S4 (and note a 10ep post-hoc bounded fine-tune at lr=$2{\times}10^{-5}$ moved $H$ only $0.0058{\to}0.0123$ and saturation $98.96\%{\to}97.80\%$, leaving early-stage training as the practical regime).
 
 \begin{table}[t]\centering
 \caption{Stage-by-Stage Model Breakdown \& MD5 Split Audit}\label{tab:breakdown}\scriptsize
 \begin{tabular}{lccc}\toprule
-Component / Split & HybridMIRNet (D) & \textit{L\_RST} & Ratio / Audit\\\midrule
+Component / Split & HMIR-33M & RH-2.9M & Ratio / Audit\\\midrule
 Stage 1 (Illum.\ + 8 curves) & 74,317 & 44,417 & $1.67\times$ smaller\\
 Stage 2 (Denoising backbone) & 32,212,944 & 2,692,484 & $11.96\times$ smaller\\
 Stage 3 (AFF + SNR fusion) & 198,723 & 112,563 & $1.77\times$ smaller\\
 Stage 4 (Refinement head) & 75,715 & 42,963 & $1.76\times$ smaller\\
 \textbf{Total Parameters} & \textbf{32,561,699} & \textbf{2,892,427} & \textbf{$11.26\times$ smaller}\\
-Compute @$256^2$ (GMACs) & --- & 42.75 & $2.7$--$5.9\times$ vs.\ SOTA\\
+Compute @$256^2$ (GMACs) & --- & 42.75 & $2.7\times$ vs.\ Retinexf.\\
 Compute @$600{\times}400$ (GMACs) & 508.3 & 156.6 & $3.25\times$ lower\\
 LOL-v1 (\textit{our485} / \textit{eval15}) & 450 tr / 35 val & 15 test & 0/15 MD5 overlap\\
 \textbf{LOL-v2 Real vs.\ \textit{our485}} & \textbf{86/100 overlap} & \textbf{\textit{strict-14}} & \textbf{14 zero-overlap}\\
@@ -145,64 +129,60 @@ LOL-v2 Real (internal) & 689 train & 100 test & 0/100 MD5 overlap\\
 LOL-v2 Syn (internal) & 850 tr / 50 val & 100 test & 0/100 MD5 overlap\\\bottomrule
 \end{tabular}\end{table}
 
-\textit{Weight Soup vs.\ Ensemble \& Recipe Distinction.} Averaging weights across the three independently trained EMA checkpoints (\textit{L\_RST Soup}, single 2.89M network) raises \textit{LOL-v2 Syn} $1{\times}$ PSNR from $26.05{\pm}0.03$ to $26.11$~dB (GT-mean 29.69) and $8{\times}$ TTA to $26.16$~dB (GT-mean 29.71) with zero inference overhead. Separately, averaging RGB predictions across all three networks (\textit{Ens3}, $3\times$ compute) reaches 26.15 ($1{\times}$) and 26.20~dB / 29.75 GT-mean ($8{\times}$), still trailing DPEC~\cite{wang2025dpec} by 0.20~dB GT-mean. Note that the Table~\ref{tab:sota} lineage used Charbonnier+SSIM ($w_{\mathrm{color}}{=}0$, $w_{\mathrm{gdiv}}{=}0.005$) rather than the controlled L1+0.25(1$-$SSIM) recipe of Section~IV; matched $\mathcal{L}_{\mathrm{btgd}}$ retraining on \textit{LOL-v2 Syn} and overlap-free \textit{LOL-v2 Real} (689 pairs) are active follow-ups.
-
-\textit{Why Separate Standard \& GT-Mean?} GT-mean rescales prediction luminance per image to match ground-truth mean intensity, masking global exposure bias ($+3.55$ to $+3.64$~dB shift on \textit{LOL-v2 Syn}). Reporting both columns prevents inflating exposure-shifted models against standard pixel-fidelity baselines like DarkIR-m~\cite{feijoo2025darkir} and SNR-Net~\cite{xu2022snrnet}.
+\textit{Summary of the Diagnostic Tension (Fig.~\ref{fig:crossarch}).} Across both architectures, unbounded negative-MI gating produces severe saturation ($94.0\%$ on RH-2.9M, $87.3\%$ on HMIR-33M), whereas $H_t{=}0.80$ removes saturation ($0.00\%$, $0.23\%$). Yet clean accuracy barely shifts (\textit{val35} PSNR within 0.06~dB on RH-2.9M; 0.21~dB on HMIR-33M). The remaining sections test when eliminating saturation helps---and when it unexpectedly backfires.
 
 \begin{table*}[t]\centering
-\caption{Uniform Final-Epoch (Epoch~30) Three-Seed Gate-Entropy Control on \textit{L\_RST} ($128{\times}128$, LOL-split/train)}\label{tab:btgd}\scriptsize
+\caption{Uniform Final-Epoch (Epoch~30) Three-Seed Gate-Entropy Control on RH-2.9M ($128{\times}128$, LOL 450/35/15)}\label{tab:btgd}\scriptsize
 \begin{tabular}{lcccccc}\toprule
 Arm (Ep30, 3 seeds; $w_{\mathrm{gdiv}}$) & \textit{val35} (P / S / L / $\Delta E$) & \textit{eval15} (P / S / L / $\Delta E$) & $H$ [range] & $H_\mu$ & $\max{>}0.95$ & $ws$ std\\\midrule
-IsupOnly (0.00) & 21.74 / 0.8483 / 0.2069 / 11.14 & 20.44 / 0.8029 / 0.2118 / 14.04 & 1.083 [1.061--1.095] & 1.085 & 0.00\% & 0.016 \\
+No gate loss (0.00) & 21.74 / 0.8483 / 0.2069 / 11.14 & 20.44 / 0.8029 / 0.2118 / 14.04 & 1.083 [1.061--1.095] & 1.085 & 0.00\% & 0.016 \\
 Unbounded (0.05) & 21.78 / 0.8416 / 0.2159 / 11.20 & 20.49 / 0.7971 / 0.2188 / 14.06 & 0.034 [0.030--0.039] & 1.095 & 94.02\% & 0.463 \\
-$\mathcal{L}_{\mathrm{btgd}}$ 0.55 (0.08) & 21.80 / 0.8460 / 0.2100 / 11.08 & 20.53 / 0.7997 / 0.2142 / 13.94 & 0.550 [0.549--0.552] & 1.098 & 24.17\% & 0.300 \\
-\textbf{$\mathcal{L}_{\mathrm{btgd}}$ 0.80 (0.08)} & 21.74 / 0.8464 / 0.2073 / 11.15 & 20.52 / 0.8006 / 0.2129 / 13.99 & 0.811 [0.795--0.824] & 1.098 & 0.00\% & 0.215 \\
-\textbf{$\mathcal{L}_{\mathrm{btgd,px}}$ 0.55 (0.08)} & 21.63 / 0.8447 / 0.2121 / 11.30 & 20.51 / 0.7998 / 0.2146 / 14.11 & 0.580 [0.573--0.588] & 1.098 & 0.03\% & 0.300 \\\bottomrule
-\multicolumn{7}{p{0.96\textwidth}}{\textit{Notes:} ALL 15 runs evaluated at exact final Epoch~30 ($ep{=}29$; zero mixed checkpoint selection). Shared loss: L1 + 0.25(1$-$SSIM) + 0.10 $\mathcal{L}_{\mathrm{color}}$ + 0.05 $\mathcal{L}_{\mathrm{smooth}}$, $w_{\mathrm{isup}}{=}0.5$, $w_{\mathrm{iaux}}{=}0.2$ ($L_{\mathrm{std}}$ $0.0004{\to}0.065$). Full per-seed breakdown in companion Supp.\ Table~S1.}
+Mean 0.55 (0.08) & 21.80 / 0.8460 / 0.2100 / 11.08 & 20.53 / 0.7997 / 0.2142 / 13.94 & 0.550 [0.549--0.552] & 1.098 & 24.17\% & 0.300 \\
+\textbf{Mean 0.80 (0.08)} & 21.74 / 0.8464 / 0.2073 / 11.15 & 20.52 / 0.8006 / 0.2129 / 13.99 & 0.811 [0.795--0.824] & 1.098 & 0.00\% & 0.215 \\
+\textbf{Per-Px 0.55 (0.08)} & 21.63 / 0.8447 / 0.2121 / 11.30 & 20.51 / 0.7998 / 0.2146 / 14.11 & 0.580 [0.573--0.588] & 1.098 & 0.03\% & 0.300 \\\bottomrule
+\multicolumn{7}{p{0.96\textwidth}}{\textit{Notes:} ALL 15 runs evaluated at exact final Epoch~30 (zero mixed checkpoint selection). Shared loss: L1 + 0.25(1$-$SSIM) + 0.10 $\mathcal{L}_{\mathrm{color}}$ + 0.05 $\mathcal{L}_{\mathrm{smooth}}$, $w_{\mathrm{isup}}{=}0.5$, $w_{\mathrm{iaux}}{=}0.2$ ($L_{\mathrm{std}}$ $0.0004{\to}0.065$). Note $w_{\mathrm{gdiv}}{=}0.05$ (Unbounded) vs.\ $0.08$ (Bounded) is unmatched; see Section~VI. Per-seed details in Supp.\ Table~S1.}
 \end{tabular}\end{table*}
 
 \begin{figure*}[t]\centering
   \includegraphics[width=0.96\textwidth]{phase2_diag_btgd.png}
-  \caption{(a) Illumination map $L(x)$ distribution (40ep baseline vs.\ Retinex supervision: per-image spatial std $0.0098{\to}0.0468$, $4.8\times$). (b) \textit{L\_RST} spatial gate weight maps (R=Raw, G=Backbone, B=Illum, \textit{eval15} \#780) and \textit{val35} pixel-entropy histograms (s42; peak-\textit{val35} $H_t{=}0.80$ shows 0.796 vs.\ Ep30 0.795).}\label{fig:diag}
+  \caption{(a) Illumination map $L(x)$ distribution (40ep baseline vs.\ Retinex supervision: per-image std $0.0098{\to}0.0468$, $4.8\times$). (b) RH-2.9M spatial gate maps (R=Raw, G=Backbone, B=Illum, \textit{eval15} \#780) and \textit{val35} entropy histograms (s42; peak-\textit{val35} $H_t{=}0.80$ shows 0.796 vs.\ Ep30 0.795).}\label{fig:diag}
 \end{figure*}
 
 \subsection{Gate-Collapse Diagnosis \& Uniform Epoch-30 Control}
-Table~\ref{tab:btgd} and Figs.~\ref{fig:diag}--\ref{fig:htcurve} test Proposition~1 at uniform final Epoch~30. Illumination supervision cures flat $L$ maps (40ep HybridMIRNet: $0.0098{\to}0.0468$, $4.8\times$, Fig.~\ref{fig:diag}(a); 20ep \textit{L\_RST} single-term ablations in Table~\ref{tab:bins}(b): $\mathcal{L}_{\mathrm{isup}}{+}\mathcal{L}_{\mathrm{iaux}}$ accounts for $0.0004{\to}0.0681$ vs.\ $0.0006$ with SNR+attention alone and $0.0005$ with $\mathcal{L}_{\mathrm{gdiv}}$ alone).
+Table~\ref{tab:btgd} and Figs.~\ref{fig:diag}--\ref{fig:htcurve} evaluate Analysis~1 at uniform final Epoch~30. Every seed of unbounded $\mathcal{L}_{\mathrm{gdiv}}$ ($w_{\mathrm{gdiv}}{=}0.05$) collapses to near-binary switching (\textbf{$H{=}$0.030--0.039}, $\max{>}0.95{=}$93.03--94.70\%), reducing mean SSIM ($-0.0067$ \textit{val35}, $-0.0058$ \textit{eval15}) and raising LPIPS ($+0.0090/+0.0070$) relative to no gate loss. Conversely, leaving gates unregularized stays nearly uniform on every seed (\textbf{$H{=}$1.061--1.095}, $0.00\%$ sat, $ws$ std $0.016$).
 
-Every single seed of unbounded $\mathcal{L}_{\mathrm{gdiv}}$ ($w_{\mathrm{gdiv}}{=}0.05$) collapses to binary switching (\textbf{$H{=}$0.030--0.039}, $\max{>}0.95{=}$93.03--94.70\%), lowering mean SSIM ($-0.0067$ \textit{val35}, $-0.0058$ \textit{eval15}) and raising LPIPS ($+0.0090/+0.0070$) vs.\ \textit{IsupOnly}. Conversely, \textit{IsupOnly} remains flat on every seed (\textbf{$H{=}$1.061--1.095}, $0.00\%$ sat, $ws$ std $0.016$).
+Bounded $\mathcal{L}_{\mathrm{btgd}}$ tracks $H_t$ accurately across seeds (Mean~0.55: \textbf{0.549--0.552}; Mean~0.80: \textbf{0.795--0.824}, $H_\mu{=}1.098$). Empirically (Table~\ref{tab:bins}(a)), Mean~0.55 places $16.6\%$ of pixels at $H{<}0.05$ and $24.2\%$ below $H{=}0.23$, whereas Mean~0.80 eliminates near-one-hot pixels ($0.00\%$) and Per-Pixel~0.55 concentrates $98.0\%$ inside $[0.23,0.80)$ at a $-0.11$~dB clean \textit{val35} trade-off. Clean PSNR across all five arms differs by at most $0.17$~dB (\textit{val35}) and $0.09$~dB (\textit{eval15}).
 
-Bounded $\mathcal{L}_{\mathrm{btgd}}$ tracks $H_t$ accurately across all seeds (Mean~0.55: \textbf{0.549--0.552}; Mean~0.80: \textbf{0.795--0.824}, $H_\mu{=}1.098$). At $H_t{=}0.55$ (${<}\ln 2$), empirical \textit{val35} Ep30 entropy bins (8.4M px/seed, Table~\ref{tab:bins}(a)) show $16.6\%$ at $H{<}0.05$, \textbf{$24.2\%$ below $H{=}0.23$} (matching $\max{>}0.95{=}24.17\%$, vs.\ idealized $20.7\%$), $57.7\%$ in $[0.55,0.80)$, and $4.9\%$ ${\ge}1.00$. Raising $H_t{=}0.80$ (${>}\ln 2$) eliminates near-one-hot pixels (\textbf{0.00\%}, 0.00--0.01\%) with smooth three-branch variance ($ws$ std $0.215$); per-pixel $\mathcal{L}_{\mathrm{btgd,px}}$ 0.55 yields \textbf{0.03\%} saturation (0.01--0.07\%) at a $-0.11$~dB clean \textit{val35} trade-off.
+\textit{Illumination Supervision Caveat (Table~\ref{tab:bins}(b)).} Supervising $L$ against a non-flat target naturally raises $L_{\mathrm{std}}$ ($0.0004{\to}0.0681$); this does not by itself prove broad utility. In our single-seed 20ep probe (s42), adding illumination supervision improved PSNR ($+0.26$~dB) and LPIPS ($-0.0128$) while slightly lowering SSIM ($-0.0009$). Multi-seed verification of illumination supervision remains future work.
 
 \begin{table}[t]\centering
-\caption{(a) Ep30 \textit{val35} Entropy Bins \& (b) 20ep Single-Term Ablations}\label{tab:bins}\scriptsize
+\caption{(a) Ep30 \textit{val35} Entropy Bins \& (b) 20ep Single-Term Probe}\label{tab:bins}\scriptsize
 \begin{tabular}{lcccccc}\toprule
 Arm (Ep30, 8.4M px/s) & $H{<}.05$ & $H{<}.23$ & $[.23,.55)$ & $[.55,.80)$ & $[.80,1)$ & ${\ge}1.0$\\\midrule
-IsupOnly & 0.0\% & 0.0\% & 0.0\% & 0.0\% & 0.0\% & 100.0\% \\
+No gate loss & 0.0\% & 0.0\% & 0.0\% & 0.0\% & 0.0\% & 100.0\% \\
 Unbounded & 90.4\% & 94.5\% & 3.2\% & 2.4\% & 0.0\% & 0.0\% \\
 Mean 0.55 & 16.6\% & 24.2\% & 5.8\% & 57.7\% & 7.4\% & 4.9\% \\
 Mean 0.80 & 0.0\% & 0.0\% & 7.7\% & 42.2\% & 30.0\% & 20.1\% \\
 Per-Px 0.55 & 0.0\% & 0.1\% & 41.2\% & 56.8\% & 1.9\% & 0.0\% \\\bottomrule
 \end{tabular}\\[3pt]
 \begin{tabular}{lcccc}\toprule
-20ep \textit{L\_RST} Single-Term Arm & \textit{val35} P / S / L & $L_{\mathrm{std}}$ & $H$ (nats) & $\max{>}0.95$\\\midrule
-CF-0: Base (none) & 21.80 / 0.8385 / 0.2472 & 0.0004 & 0.998 & 0.0\% \\
-CF-1: $+\mathcal{L}_{\mathrm{isup}}{+}\mathcal{L}_{\mathrm{iaux}}$ & 22.06 / 0.8376 / 0.2344 & 0.0681 & 1.097 & 0.0\% \\
-CF-2: +SNR attn only & 21.79 / 0.8399 / 0.2430 & 0.0006 & 1.061 & 0.0\% \\
-CF-3: $+\mathcal{L}_{\mathrm{gdiv}}$ only$^*$ & 22.02 / 0.8425 / 0.2471 & 0.0005 & 0.850 & 0.0\% \\
-CF-4: All terms$^*$ & 21.95 / 0.8348 / 0.2364 & 0.0643 & 1.095 & 0.0\% \\\bottomrule
+20ep RH-2.9M Single-Term (s42) & \textit{val35} P / S / L & $L_{\mathrm{std}}$ & $H$ (nats) & $\max{>}.95$\\\midrule
+0: Base (no extra terms) & 21.80 / 0.8385 / 0.2472 & 0.0004 & 0.998 & 0.0\% \\
+1: +Illum.\ sup. & 22.06 / 0.8376 / 0.2344 & 0.0681 & 1.097 & 0.0\% \\
+2: +SNR attn.\ only & 21.79 / 0.8399 / 0.2430 & 0.0006 & 1.061 & 0.0\% \\
+3: +Unbounded $\mathcal{L}_{\mathrm{gdiv}}^*$ & 22.02 / 0.8425 / 0.2471 & 0.0005 & 0.850 & 0.0\% \\
+4: All terms combined$^*$ & 21.95 / 0.8348 / 0.2364 & 0.0643 & 1.095 & 0.0\% \\\bottomrule
 \end{tabular}\\
-{\tiny\textit{Note:} $^*$Earlier 20ep single-seed s42 probe used a milder $\mathcal{L}_{\mathrm{gdiv}}$ weight ($H{=}0.85/1.095$ vs.\ Table~\ref{tab:btgd} $w_{\mathrm{gdiv}}{=}0.05{\to}H{=}0.034$). CF-1 alone expands $L_{\mathrm{std}}$ $170\times$ ($0.0004{\to}0.0681$), whereas SNR attention (0.0006) and $\mathcal{L}_{\mathrm{gdiv}}$ (0.0005) leave $L$ collapsed.}
+{\tiny\textit{Note:} $^*$Single-seed s42 probe used a milder $\mathcal{L}_{\mathrm{gdiv}}$ weight than Table~\ref{tab:btgd} ($H{=}0.85/1.095$ vs.\ $0.034$ at $w_{\mathrm{gdiv}}{=}0.05$). Table~\ref{tab:bins}(a) reports observed pixel distributions without assuming a bimodal mixture.}
 \end{table}
 
-\textit{Idealized $\{0,\ln 2\}$ Check vs.\ Empirical Distribution.} Proposition~1(iii) predicts $20.7\%$ exact one-hot pixels at $H_t{=}0.55$ under a pure $\{0,\ln 2\}$ mixture. Table~\ref{tab:bins}(a) confirms continuous softmax optimization yields $16.6\%$ near-exact one-hot ($H{<}0.05$) plus $7.6\%$ slightly softened pixels in $[0.05,0.23)$, summing to $24.2\%$ (matching $\max{>}0.95{=}24.17\%$). By contrast, \textit{Per-Px~0.55} concentrates $98.0\%$ of pixels cleanly inside $[0.23,0.80)$ with $0.00\%$ at $H{<}0.05$, directly confirming that penalizing pixel entropy individually suppresses bimodal splitting.
-
 \begin{figure*}[t]\centering
-  \includegraphics[width=0.96\textwidth]{btgd_ht_curve_clean.png}
-  \caption{Uniform Epoch-30 target-entropy control on \textit{L\_RST} (3 seeds: 42/123/456). Unbounded $\mathcal{L}_{\mathrm{gdiv}}$ and \textit{IsupOnly} (no target $H_t$) appear as horizontal reference lines.}\label{fig:htcurve}
+  \includegraphics[width=0.96\textwidth]{btgd_ht_curve_revised.png}
+  \caption{Uniform Epoch-30 target-entropy control on RH-2.9M (3 seeds: 42/123/456). Unbounded and no-gate-loss runs (no target $H_t$) appear as horizontal reference lines.}\label{fig:htcurve}
 \end{figure*}
 
 \begin{table*}[t]\centering
-\caption{\textit{L\_RST} (Epoch~30) Multi-Sigma Gaussian Noise Holm--Bonferroni Wilcoxon --- Untouched \textit{eval15} ($n{=}15$) \& Pooled $n{=}50$}\label{tab:noise}\scriptsize
+\caption{RH-2.9M (Epoch~30) Multi-Sigma Gaussian Noise Holm--Bonferroni Wilcoxon --- Untouched \textit{eval15} ($n{=}15$) \& Pooled $n{=}50$}\label{tab:noise}\scriptsize
 \begin{tabular}{lccccc}\toprule
 $\sigma$ / Ref. & e15 B080 (P/S) & e15 $\Delta P$ ($p_H$) & e15 $\Delta S$ ($p_H$) & n50 $\Delta P$ (wins, $p_H$) & n50 $\Delta S$ (wins, $p_H$)\\\midrule
 $\sigma{=}0.01$ Unbnd. & 20.00 / 0.705 & +0.155 (0.075 ns) & +0.0075 ($1.22\times 10^{-3}$*) & +0.021 (32/50, 0.755 ns) & +0.0063 (48/50, $6.54\times 10^{-9}$*) \\
@@ -210,141 +190,145 @@ $\sigma{=}0.02$ Unbnd. & 18.28 / 0.512 & +0.254 (0.221 ns) & +0.0119 ($1.22\time
 $\sigma{=}0.03$ Unbnd. & 16.46 / 0.359 & +0.383 (0.059 ns) & +0.0148 ($1.22\times 10^{-3}$*) & +0.345 (40/50, $9.57\times 10^{-5}$*) & +0.0134 (44/50, $2.12\times 10^{-10}$*) \\
 $\sigma{=}0.05$ Unbnd. & 14.12 / 0.204 & +0.491 ($3.05\times 10^{-3}$*) & +0.0151 ($1.22\times 10^{-3}$*) & +0.516 (49/50, $8.21\times 10^{-13}$*) & +0.0150 (50/50, $3.55\times 10^{-14}$*) \\
 $\sigma{=}0.08$ Unbnd. & 12.43 / 0.119 & +0.483 ($1.22\times 10^{-3}$*) & +0.0113 ($1.22\times 10^{-3}$*) & +0.500 (50/50, $3.55\times 10^{-14}$*) & +0.0118 (50/50, $3.55\times 10^{-14}$*) \\
-$\sigma{=}0.01$ Isup. & 20.00 / 0.705 & +0.050 (0.991 ns) & -0.0074 ($1.22\times 10^{-3}$*) & -0.077 (18/50, 0.156 ns) & -0.0068 (1/50, $7.99\times 10^{-14}$*) \\
-$\sigma{=}0.02$ Isup. & 18.28 / 0.512 & +0.018 (1.000 ns) & -0.0064 (0.054 ns) & -0.000 (21/50, 0.755 ns) & -0.0041 (16/50, $5.70\times 10^{-3}$*) \\
-$\sigma{=}0.03$ Isup. & 16.46 / 0.359 & +0.163 (0.108 ns) & +0.0002 (1.000 ns) & +0.221 (44/50, $1.04\times 10^{-6}$*) & +0.0023 (31/50, 0.145 ns) \\
-$\sigma{=}0.05$ Isup. & 14.12 / 0.204 & +0.251 (0.048*) & +0.0059 ($1.22\times 10^{-3}$*) & +0.304 (49/50, $2.12\times 10^{-10}$*) & +0.0071 (49/50, $5.68\times 10^{-14}$*) \\
-$\sigma{=}0.08$ Isup. & 12.43 / 0.119 & +0.184 ($2.01\times 10^{-3}$*) & +0.0054 ($1.22\times 10^{-3}$*) & +0.212 (46/50, $1.33\times 10^{-10}$*) & +0.0061 (50/50, $3.55\times 10^{-14}$*) \\\bottomrule
-\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} Image-level paired tests (3-seed mean per image; NOT $n{=}3$ seed-level tests). At $\sigma{=}0.05$, B080 seed std is $\pm 0.21$~dB (e15) / $\pm 0.23$ (n50) vs.\ \textit{IsupOnly} $\pm 0.36/\pm 0.38$ and \textit{Unbnd} $\pm 0.38/\pm 0.49$. Negative $\Delta$ at $\sigma{=}0.01$ (and n50 $\sigma{=}0.02$) SSIM favors \textit{IsupOnly}. Full 20-test table in companion Supp.\ Table~S2.}
+$\sigma{=}0.01$ No-loss & 20.00 / 0.705 & +0.050 (0.991 ns) & -0.0074 ($1.22\times 10^{-3}$*) & -0.077 (18/50, 0.156 ns) & -0.0068 (1/50, $7.99\times 10^{-14}$*) \\
+$\sigma{=}0.02$ No-loss & 18.28 / 0.512 & +0.018 (1.000 ns) & -0.0064 (0.054 ns) & -0.000 (21/50, 0.755 ns) & -0.0041 (16/50, $5.70\times 10^{-3}$*) \\
+$\sigma{=}0.03$ No-loss & 16.46 / 0.359 & +0.163 (0.108 ns) & +0.0002 (1.000 ns) & +0.221 (44/50, $1.04\times 10^{-6}$*) & +0.0023 (31/50, 0.145 ns) \\
+$\sigma{=}0.05$ No-loss & 14.12 / 0.204 & +0.251 (0.048*) & +0.0059 ($1.22\times 10^{-3}$*) & +0.304 (49/50, $2.12\times 10^{-10}$*) & +0.0071 (49/50, $5.68\times 10^{-14}$*) \\
+$\sigma{=}0.08$ No-loss & 12.43 / 0.119 & +0.184 ($2.01\times 10^{-3}$*) & +0.0054 ($1.22\times 10^{-3}$*) & +0.212 (46/50, $1.33\times 10^{-10}$*) & +0.0061 (50/50, $3.55\times 10^{-14}$*) \\\bottomrule
+\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} Image-level paired tests across all five Gaussian $\sigma$ (3-seed mean per image; NOT $n{=}3$ seed-level tests). At $\sigma{=}0.05$, B080 seed std is $\pm 0.21$~dB (e15) / $\pm 0.23$ (n50) vs.\ No-loss $\pm 0.36/\pm 0.38$ and Unbnd $\pm 0.38/\pm 0.49$. Negative $\Delta$ at $\sigma{=}0.01$ (and n50 $\sigma{=}0.02$) SSIM favors No-loss. Full 20-test table in Supp.\ Table~S2.}
 \end{tabular}\end{table*}
 
-\subsection{Sensor-Noise Robustness: Untouched \textit{eval15} \& $n{=}50$}
-Because pooled $n{=}50$ includes \textit{val35} (which monitored validation), Table~\ref{tab:noise} and Fig.~\ref{fig:multinoise} report \textbf{untouched \textit{eval15} ($n{=}15$)} separately alongside $n{=}50$ at uniform Epoch~30 across $\sigma{\in}\{0.01,0.02,0.03,0.05,0.08\}$. On untouched \textit{eval15}, 12/20 image-level Holm--Bonferroni tests survive: \textbf{11 favor $\mathcal{L}_{\mathrm{btgd}}$~0.80} (all $\sigma{=}0.05/0.08$ PSNR/SSIM plus $\sigma{=}0.01$--$0.03$ SSIM vs.\ \textit{Unbounded}; e.g., $\sigma{=}0.05$: $+0.491$~dB vs.\ \textit{Unbounded}, $p_H{=}3.05{\times}10^{-3}$; $+0.251$~dB vs.\ \textit{IsupOnly}, $p_H{=}0.048$, 14/15; SSIM 15/15, $p_H{=}1.22{\times}10^{-3}$), while \textbf{1 favors \textit{IsupOnly}} ($\sigma{=}0.01$ SSIM: $-0.0074$, 0/15, $p_H{=}1.22{\times}10^{-3}$). On pooled $n{=}50$, 15/20 survive: \textbf{13 favor $\mathcal{L}_{\mathrm{btgd}}$~0.80} and \textbf{2 favor \textit{IsupOnly}} ($\sigma{=}0.01$ \& $0.02$ SSIM).
+\subsection{Additive Gaussian Noise: \textit{eval15} \& $n{=}50$}
+Because pooled $n{=}50$ contains \textit{val35}, Table~\ref{tab:noise} and Fig.~\ref{fig:multinoise} report \textbf{untouched \textit{eval15} ($n{=}15$)} separately across all five Gaussian levels $\sigma{\in}\{0.01,0.02,0.03,0.05,0.08\}$. Across all five $\sigma$ on \textit{eval15}, 12/20 image-level Holm--Bonferroni tests survive: \textbf{11 favor Bounded~0.80} (all $\sigma{=}0.05/0.08$ PSNR/SSIM plus $\sigma{=}0.01$--$0.03$ SSIM vs.\ Unbounded; e.g., $\sigma{=}0.05$: $+0.491$~dB vs.\ Unbounded, $p_H{=}3.05{\times}10^{-3}$; $+0.251$~dB vs.\ No-loss, $p_H{=}0.048$, 14/15; SSIM 15/15, $p_H{=}1.22{\times}10^{-3}$), while \textbf{1 favors No-loss} ($\sigma{=}0.01$ SSIM: $-0.0074$, 0/15, $p_H{=}1.22{\times}10^{-3}$). On pooled $n{=}50$, 15/20 survive: \textbf{13 favor Bounded~0.80} and \textbf{2 favor No-loss} ($\sigma{=}0.01$ \& $0.02$ SSIM).
 
-\textit{Cross-seed caveat.} Mean~0.80 attains the lowest seed std at $\sigma{=}0.05$ ($\pm 0.21$~dB \textit{eval15}, $\pm 0.23$~dB $n{=}50$), yet its $+0.25/+0.30$~dB gain over \textit{IsupOnly} stays smaller than \textit{IsupOnly}'s seed std ($\pm 0.36/\pm 0.38$~dB; overlapping \textit{eval15} seed intervals: [13.92--14.33] vs.\ [13.46--14.13]~dB, Supp.\ Table~S1). Gains are thus consistent \textit{across images} at $\sigma{\ge}0.05$ but modest relative to training-seed variance.
+\textit{Cross-seed caveat.} Although Bounded~0.80 achieves the lowest seed std at $\sigma{=}0.05$ ($\pm 0.21$~dB \textit{eval15}, $\pm 0.23$~dB $n{=}50$), its $+0.25/+0.30$~dB gain over No-loss remains smaller than No-loss's own seed std ($\pm 0.36/\pm 0.38$~dB; overlapping \textit{eval15} seeds [13.92--14.33] vs.\ [13.46--14.13]~dB). Gains are therefore consistent across \textit{images} at $\sigma{\ge}0.05$, but modest relative to training-seed noise.
 
 \begin{table}[t]\centering
-\caption{All-5-Arm Heavy-Noise Snapshot at $\sigma{=}0.05$ (\textit{L\_RST} Ep30, 3 Seeds)}\label{tab:s05}\scriptsize
+\caption{All-5-Arm Heavy-Noise Snapshot at $\sigma{=}0.05$ (RH-2.9M Ep30, 3 Seeds)}\label{tab:s05}\scriptsize
 \begin{tabular}{lcccc}\toprule
-Arm (Ep30; sat\%) & e15 P$\pm$std & e15 S/L/$\Delta E$ & n50 P$\pm$std & n50 S/L\\\midrule
-IsupOnly (0.0\%) & 13.87$\pm$0.36 & 0.1986/1.056/30.32 & 13.53$\pm$0.38 & 0.1984/1.073 \\
+Arm (Ep30, 3s; sat\%) & e15 P$\pm$std & e15 S/L/$\Delta E$ & n50 P$\pm$std & n50 S/L\\\midrule
+No-loss (0.0\%) & 13.87$\pm$0.36 & 0.1986/1.056/30.32 & 13.53$\pm$0.38 & 0.1984/1.073 \\
 Unbnd. (94.0\%) & 13.63$\pm$0.38 & 0.1895/1.076/31.28 & 13.32$\pm$0.49 & 0.1904/1.089 \\
 Mean 0.55 (24.2\%) & 14.15$\pm$0.53 & 0.2039/1.042/29.57 & 13.84$\pm$0.59 & 0.2044/1.058 \\
 \textbf{Mean 0.80 (0.0\%)} & 14.12$\pm$0.21 & 0.2045/1.044/29.51 & 13.84$\pm$0.23 & 0.2055/1.059 \\
 Per-Px 0.55 (0.03\%) & 13.80$\pm$0.48 & 0.1963/1.056/30.37 & 13.49$\pm$0.61 & 0.1971/1.070 \\\bottomrule
 \end{tabular}\\
-{\tiny\textit{Per-seed eval15 $\sigma{=}0.05$ PSNR [s42,s123,s456]:} IsupOnly [13.46,14.13,14.03]; Unbnd [14.07,13.41,13.41]; Mean 0.55 [13.97,14.74,13.74]; Mean 0.80 [14.33,14.11,13.92]; Per-Px 0.55 [13.78,13.34,14.29].}
+{\tiny\textit{Per-seed eval15 $\sigma{=}0.05$ PSNR [s42,s123,s456]:} No-loss [13.46,14.13,14.03]; Unbnd [14.07,13.41,13.41]; Mean 0.55 [13.97,14.74,13.74]; Mean 0.80 [14.33,14.11,13.92]; Per-Px 0.55 [13.78,13.34,14.29].}
 \end{table}
 
-\textit{Why All Five Arms Matter.} Comparing only \textit{Mean~0.80} against \textit{Unbounded} would hide two nuanced trade-offs visible in Table~\ref{tab:s05}: (1)~\textbf{Mean~0.55} slightly edges Mean~0.80 on mean PSNR/LPIPS at $\sigma{=}0.05$ (14.15 vs.\ 14.12~dB \textit{eval15}; 13.842 vs.\ 13.836~dB $n{=}50$) while retaining $24.2\%$ saturation and $2.5\times$ larger seed variance ($\pm 0.53$ vs.\ $\pm 0.21$~dB \textit{eval15}; $\pm 0.59$ vs.\ $\pm 0.23$~dB $n{=}50$); (2)~\textbf{Per-Px~0.55} eliminates saturation ($0.03\%$) but drops $-0.32$~dB below Mean~0.80 at $\sigma{=}0.05$ (13.80 vs.\ 14.12~dB), matching \textit{IsupOnly}. Thus, Mean~0.80 offers the most consistent stability-vs.-saturation Pareto point across $\sigma{=}0.05$--$0.08$ among the tested targets, though not the highest single-seed peak (14.74~dB, Mean~0.55 s123).
+\textit{All-Five-Arm Trade-Offs.} Mean~0.55 slightly edges Mean~0.80 on mean PSNR at $\sigma{=}0.05$ (14.15 vs.\ 14.12~dB \textit{eval15}; 13.842 vs.\ 13.836~dB $n{=}50$) but keeps $24.2\%$ saturation, a \textbf{$2.5\times$ larger seed std} (\textbf{$6.5\times$ larger variance}: $\pm 0.53$ vs.\ $\pm 0.21$~dB \textit{eval15}). Per-Px~0.55 removes saturation ($0.03\%$) but drops $-0.32$~dB below Mean~0.80 (13.80 vs.\ 14.12~dB). Mean~0.80 thus balances low saturation with tight cross-seed stability---though not the highest single-seed peak (14.74~dB, Mean~0.55 s123).
 
-\textit{Mild-Noise Trade-Off.} At $\sigma{=}0.01$ (near-clean input), \textit{IsupOnly}'s uniform averaging slightly smooths weak noise, beating Mean~0.80 on SSIM ($-0.0074$ \textit{eval15}, 0/15, $p_H{=}1.22{\times}10^{-3}$). This mirrors the clean HybridMIRNet SSIM/LPIPS pattern in Section~V-D.
+\textit{Mild-Noise Pattern.} At $\sigma{=}0.01$, unregularized averaging slightly smooths weak noise, beating Mean~0.80 on SSIM ($-0.0074$ \textit{eval15}, 0/15, $p_H{=}1.22{\times}10^{-3}$).
 
 \begin{figure*}[t]\centering
-  \includegraphics[width=0.96\textwidth]{fig_multinoise_n50.png}
-  \caption{\textit{L\_RST} (uniform Epoch~30, 3-seed mean; shaded $\pm 1$ seed std for Mean~0.80 vs.\ Unbounded) across $\sigma{\in}\{0.01..0.08\}$ on untouched \textit{eval15} ($n{=}15$) and pooled $n{=}50$. Blue stars: B080$>$IsupOnly; grey stars: IsupOnly$>$B080 ($\sigma{=}0.01/0.02$ SSIM).}\label{fig:multinoise}
+  \includegraphics[width=0.96\textwidth]{fig_multinoise_revised.png}
+  \caption{RH-2.9M (Epoch~30, 3-seed mean; shaded $\pm 1$ seed std for Bounded~0.80 vs.\ Unbounded) across Gaussian $\sigma{\in}\{0.01..0.08\}$. Blue stars: Bounded~0.80$>$No-loss; grey stars: No-loss$>$Bounded~0.80 ($\sigma{=}0.01/0.02$ SSIM).}\label{fig:multinoise}
 \end{figure*}
 
 \begin{table*}[t]\centering
-\caption{HybridMIRNet 32.56M Clean Splits \& Internal Gate Statistics (Uniform Epoch~20, s42; \textit{val35} $L_{\mathrm{std}}{=}0.064$)}\label{tab:hmirclean}\scriptsize
+\caption{HybridMIRNet 32.56M (HMIR-33M) Clean Splits \& Gate Statistics (Epoch~20, s42; \textit{val35} $L_{\mathrm{std}}{=}0.064$)}\label{tab:hmirclean}\scriptsize
 \begin{tabular}{lcccccc}\toprule
-HybridMIRNet 32.56M (Ep20, s42; $w_{\mathrm{gdiv}}$) & \textit{val35} (P / S / L / $\Delta E$) & \textit{eval15} (P / S / L / $\Delta E$) & $H$ (/1.099) & $H_\mu$ & $\max{>}0.95$ (v/e) & $ws$ std\\\midrule
-HMIR IsupOnly (0.00) & 21.42 / 0.8464 / 0.2095 / 12.08 & 19.45 / 0.7946 / 0.2280 / 16.07 & 1.085 & 1.097 & 0.00\% / 0.00\% & 0.047 \\
-HMIR Unbounded (0.05) & 21.44 / 0.8284 / 0.2378 / 12.01 & 19.72 / 0.7850 / 0.2414 / 15.57 & 0.071 & 1.091 & 87.31\% / 88.59\% & 0.453 \\
-\textbf{HMIR $\mathcal{L}_{\mathrm{btgd}}$ 0.80 (0.08)} & 21.63 / 0.8448 / 0.2168 / 11.86 & 19.74 / 0.7947 / 0.2260 / 15.65 & 0.904 & 1.097 & 0.23\% / 0.07\% & 0.180 \\\bottomrule\end{tabular}\end{table*}
+HMIR-33M (Ep20, s42; $w_{\mathrm{gdiv}}$) & \textit{val35} (P / S / L / $\Delta E$) & \textit{eval15} (P / S / L / $\Delta E$) & $H$ (/1.099) & $H_\mu$ & $\max{>}0.95$ (v/e) & $ws$ std\\\midrule
+No gate loss (0.00) & 21.42 / 0.8464 / 0.2095 / 12.08 & 19.45 / 0.7946 / 0.2280 / 16.07 & 1.085 & 1.097 & 0.00\% / 0.00\% & 0.047 \\
+Unbounded (0.05) & 21.44 / 0.8284 / 0.2378 / 12.01 & 19.72 / 0.7850 / 0.2414 / 15.57 & 0.071 & 1.091 & 87.31\% / 88.59\% & 0.453 \\
+\textbf{Bounded 0.80 (0.08)} & 21.63 / 0.8448 / 0.2168 / 11.86 & 19.74 / 0.7947 / 0.2260 / 15.65 & 0.904 & 1.097 & 0.23\% / 0.07\% & 0.180 \\\bottomrule\end{tabular}\end{table*}
 
 \begin{table*}[t]\centering
-\caption{HybridMIRNet 32.56M Dedicated Multi-Sigma Noise Evaluation ($n{=}50$ \& Untouched \textit{eval15} $n{=}15$; 24-Test Holm--Bonferroni)}\label{tab:hmirnoise}\scriptsize
+\caption{HMIR-33M Multi-Sigma Gaussian Noise ($n{=}50$ \& Untouched \textit{eval15} $n{=}15$; 24-Test Holm--Bonferroni)}\label{tab:hmirnoise}\scriptsize
 \begin{tabular}{lccccc}\toprule
-Noise $\sigma$ / Split & IsupOnly (P / S / L) & Unbounded (P / S / L) & $\mathcal{L}_{\mathrm{btgd}}$ 0.80 (P / S / L) & B080 vs.\ Unbnd.\ ($p_H$) & B080 vs.\ Isup.\ ($p_H$)\\\midrule
-$\sigma{=}0.0$ (n=50) & 20.83 / 0.831 / 0.215 & 20.92 / 0.815 / 0.239 & 21.06 / 0.830 / 0.220 & B$>$U S ($1.78\times 10^{-13}$*) & B$>$I P ($6.83\times 10^{-4}$*) \\
-$\sigma{=}0.01$ (n=50) & 20.34 / 0.737 / 0.342 & 20.51 / 0.715 / 0.369 & 20.53 / 0.733 / 0.351 & B$>$U S ($8.09\times 10^{-12}$*) & B$>$I P ($1.62\times 10^{-3}$*) \\
-$\sigma{=}0.03$ (n=50) & 18.39 / 0.434 / 0.666 & 18.95 / 0.456 / 0.617 & 18.53 / 0.444 / 0.648 & U$>$B S ($8.50\times 10^{-9}$*) & B$>$I S ($3.03\times 10^{-9}$*) \\
-$\sigma{=}0.05$ (n=50) & 16.65 / 0.280 / 0.885 & 17.46 / 0.317 / 0.771 & 16.75 / 0.295 / 0.855 & U$>$B S ($4.26\times 10^{-14}$*) & B$>$I S ($4.26\times 10^{-14}$*) \\
-$\sigma{=}0.0$ (e15) & 19.45 / 0.795 / 0.228 & 19.72 / 0.785 / 0.241 & 19.74 / 0.795 / 0.226 & B$>$U S ($5.49\times 10^{-3}$*) & B$>$I P (0.070 ns) \\
-$\sigma{=}0.01$ (e15) & 19.17 / 0.721 / 0.338 & 19.45 / 0.703 / 0.359 & 19.42 / 0.717 / 0.344 & B$>$U S ($5.49\times 10^{-3}$*) & B$>$I P (0.074 ns) \\
-$\sigma{=}0.03$ (e15) & 17.77 / 0.429 / 0.656 & 18.21 / 0.452 / 0.609 & 17.96 / 0.437 / 0.640 & U$>$B S (0.014*) & B$>$I S (0.125 ns) \\
-$\sigma{=}0.05$ (e15) & 16.22 / 0.274 / 0.878 & 16.88 / 0.311 / 0.769 & 16.39 / 0.288 / 0.850 & U$>$B S ($1.46\times 10^{-3}$*) & B$>$I S ($1.46\times 10^{-3}$*) \\\bottomrule
-\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} Dedicated noise table (image-level Wilcoxon). Heavy-noise reversal: \textit{HMIR\_Unbounded} beats B080 at $\sigma{=}0.03/0.05$ (U$>$B$^*$). Full 24-test results in companion Supp.\ Table~S3.}
+Noise $\sigma$ / Split & No gate loss (P/S/L) & Unbounded (P/S/L) & Bounded 0.80 (P/S/L) & B080 vs.\ Unbnd.\ ($p_H$) & B080 vs.\ No-loss ($p_H$)\\\midrule
+$\sigma{=}0.0$ (n=50) & 20.83 / 0.831 / 0.215 & 20.92 / 0.815 / 0.239 & 21.06 / 0.830 / 0.220 & B$>$U S ($1.78\times 10^{-13}$*) & B$>$N P ($6.83\times 10^{-4}$*) \\
+$\sigma{=}0.01$ (n=50) & 20.34 / 0.737 / 0.342 & 20.51 / 0.715 / 0.369 & 20.53 / 0.733 / 0.351 & B$>$U S ($8.09\times 10^{-12}$*) & B$>$N P ($1.62\times 10^{-3}$*) \\
+$\sigma{=}0.03$ (n=50) & 18.39 / 0.434 / 0.666 & 18.95 / 0.456 / 0.617 & 18.53 / 0.444 / 0.648 & U$>$B S ($8.50\times 10^{-9}$*) & B$>$N S ($3.03\times 10^{-9}$*) \\
+$\sigma{=}0.05$ (n=50) & 16.65 / 0.280 / 0.885 & 17.46 / 0.317 / 0.771 & 16.75 / 0.295 / 0.855 & U$>$B S ($4.26\times 10^{-14}$*) & B$>$N S ($4.26\times 10^{-14}$*) \\
+$\sigma{=}0.0$ (e15) & 19.45 / 0.795 / 0.228 & 19.72 / 0.785 / 0.241 & 19.74 / 0.795 / 0.226 & B$>$U S ($5.49\times 10^{-3}$*) & B$>$N P (0.070 ns) \\
+$\sigma{=}0.01$ (e15) & 19.17 / 0.721 / 0.338 & 19.45 / 0.703 / 0.359 & 19.42 / 0.717 / 0.344 & B$>$U S ($5.49\times 10^{-3}$*) & B$>$N P (0.074 ns) \\
+$\sigma{=}0.03$ (e15) & 17.77 / 0.429 / 0.656 & 18.21 / 0.452 / 0.609 & 17.96 / 0.437 / 0.640 & U$>$B S (0.014*) & B$>$N S (0.125 ns) \\
+$\sigma{=}0.05$ (e15) & 16.22 / 0.274 / 0.878 & 16.88 / 0.311 / 0.769 & 16.39 / 0.288 / 0.850 & U$>$B S ($1.46\times 10^{-3}$*) & B$>$N S ($1.46\times 10^{-3}$*) \\\bottomrule
+\multicolumn{6}{p{0.96\textwidth}}{\textit{Notes:} Heavy-noise reversal: Unbounded beats Bounded~0.80 at $\sigma{=}0.03/0.05$ on both splits (U$>$B$^*$). Full 24-test table in Supp.\ Table~S3.}
 \end{tabular}\end{table*}
 
-\subsection{Cross-Architecture Replication on 32.56M HybridMIRNet}
-Tables~\ref{tab:hmirclean}--\ref{tab:hmirnoise} and Fig.~\ref{fig:crossarch} replicate all three arms on 32.56M HybridMIRNet CNN (Epoch~20, s42; identical $w_{\mathrm{gdiv}}{=}0/0.05/0.08$). \textit{HMIR\_Unbounded} collapses \textbf{87.31\% (\textit{val35}) / 88.59\% (\textit{eval15})} of pixels ($H{=}0.071$, $-0.0180$ \textit{val35} SSIM, $+0.0283$ LPIPS). \textit{HMIR\_Bounded080} cuts saturation $380\times/1,266\times$ (\textbf{0.23\% / 0.07\%}, $H{=}0.904$, $ws$ std $0.180$), achieves best clean \textit{val35} PSNR (21.63) and $\Delta E_{76}$ (11.86), and edges \textit{IsupOnly} on clean \textit{eval15} (19.74/0.7947/0.2260 vs.\ 19.45/0.7946/0.2280).
+\subsection{32.56M CNN \& Realistic Poisson-Gaussian Noise}
+Tables~\ref{tab:hmirclean}--\ref{tab:hmirnoise} replicate three arms on 32.56M HMIR-33M CNN (Epoch~20, s42). Unbounded gating collapses \textbf{87.31\% (\textit{val35}) / 88.59\% (\textit{eval15})} of pixels ($H{=}0.071$); Bounded~0.80 cuts saturation to \textbf{0.23\% / 0.07\%} ($H{=}0.904$). Yet on clean \textit{val35}, No-gate-loss beats Bounded~0.80 on SSIM (0.8464 vs.\ 0.8448) and LPIPS (0.2095 vs.\ 0.2168), and on $\sigma{=}0.01$ LPIPS ($n{=}50$: 0.342 vs.\ 0.351, $p_H{=}1.60{\times}10^{-3*}$).
 
-\textbf{Mixed outcomes vs.\ \textit{IsupOnly}.} \textit{HMIR\_IsupOnly} beats \textit{HMIR\_Bounded080} on \textbf{clean \textit{val35} SSIM (0.8464 vs.\ 0.8448), \textit{val35} LPIPS (0.2095 vs.\ 0.2168), and $\sigma{=}0.01$ SSIM/LPIPS} ($n{=}50$ SSIM 0.737 vs.\ 0.733, $p_H{=}0.254$ ns; $n{=}50$ LPIPS 0.342 vs.\ 0.351, $p_H{=}1.60{\times}10^{-3}$* favoring \textit{IsupOnly}; \textit{eval15} SSIM 0.721 vs.\ 0.717, ns). Conversely, \textit{HMIR\_Bounded080} leads $\sigma{=}0.03$--$0.05$ SSIM/LPIPS vs.\ \textit{IsupOnly} (15/15 \textit{eval15} \& 50/50 $n{=}50$ at $\sigma{=}0.05$, $p_H{\le}1.46{\times}10^{-3}$).
+\textbf{Heavy-noise reversal replicates on realistic noise (Table~\ref{tab:pg} \& Fig.~\ref{fig:pg}).} Under additive Gaussian $\sigma{=}0.05$ (Table~\ref{tab:hmirnoise}), Unbounded beats Bounded~0.80 by $+0.49$~dB (\textit{eval15}: 16.88 vs.\ 16.39, 0/15 SSIM, $p_H{=}1.46{\times}10^{-3}$). Adding realistic heteroscedastic Poisson-Gaussian noise $y{=}\mathrm{clip}(\mathrm{Poisson}(x/a){\cdot}a{+}\mathcal{N}(0,b^2),0,1)$ confirms the exact same architecture split: on \textbf{RH-2.9M} (3 seeds), Bounded~0.80 beats Unbounded across all three regimes (PG-High: \textbf{15.07$\pm$0.03 vs.\ 14.66$\pm$0.30~dB}, 13/15, $p_H{=}0.014^*$; SSIM/LPIPS 15/15, $p_H{=}1.10{\times}10^{-3*}$), with $19\times$ tighter seed std than No-loss ($\pm 0.03$ vs.\ $\pm 0.56$~dB). On \textbf{HMIR-33M} (s42), Unbounded again \textit{reverses} to beat Bounded~0.80 at PG-Med and PG-High ($+0.52$~dB PSNR, 0/15 SSIM $p_H{=}1.10{\times}10^{-3*}$, 0/15 LPIPS $p_H{=}9.80{\times}10^{-3*}$).
+
+\textit{Measured Stage-2 branch mass (\textit{val35}, clean$\to\sigma{=}0.05$).} On RH-2.9M, Stage-2 mass shifts $0.30{\to}0.35$ (No-loss), $0.31{\to}0.29$ (Unbounded), and $0.33{\to}0.33$ (Bounded~0.80). On HMIR-33M, Unbounded surges $0.390{\to}0.471$ ($+0.082$) while Bounded~0.80 ($0.359{\to}0.264$) and No-loss ($0.347{\to}0.264$) drop. While tempting to interpret as denoiser routing, Section~V-E tests this causally.
 
 \begin{table}[t]\centering
-\caption{Clean$\to$Heavy-Noise Branch-Mass Routing (\textit{val35}, 8.4M px; R=Raw, B=Backbone, I=Illum)}\label{tab:routing}\scriptsize
+\caption{Realistic Poisson-Gaussian Noise (\textit{eval15}; 18-Test Holm)}\label{tab:pg}\scriptsize
 \begin{tabular}{lcccc}\toprule
-Model / Arm & $\sigma{=}0.00$ (R/B/I) & $\sigma{=}0.05$ (R/B/I) & $\Delta$B (mass) & sat\% ($0{\to}.05$)\\\midrule
-L\_RST IsupOnly & 0.36/0.30/0.34 & 0.35/0.35/0.30 & +0.048 & 0.0$\to$0.0\% \\
-L\_RST Unbnd. & 0.37/0.31/0.32 & 0.26/0.29/0.45 & -0.017 & 94.0$\to$90.4\% \\
-L\_RST B080 & 0.33/0.33/0.34 & 0.27/0.33/0.39 & +0.007 & 0.0$\to$0.0\% \\
-HMIR IsupOnly & 0.30/0.35/0.35 & 0.28/0.26/0.46 & -0.083 & 0.0$\to$0.0\% \\
-\textbf{HMIR Unbnd.} & 0.32/0.39/0.29 & 0.24/0.47/0.29 & +0.082 & 87.3$\to$83.2\% \\
-HMIR B080 & 0.31/0.36/0.33 & 0.37/0.26/0.37 & -0.096 & 0.2$\to$0.1\% \\\bottomrule
+Model / PG Regime & No-loss (P/S) & Unbnd.\ (P/S) & B080 (P/S) & B080 vs.\ Unbnd.\ ($p_H$)\\\midrule
+RH-2.9M Low & 19.86/0.671 & 19.73/0.652 & 19.90/0.662 & B$>$U S ($1.10\times 10^{-3}$*) \\
+RH-2.9M Med & 17.67/0.431 & 17.38/0.414 & 17.71/0.426 & B$>$U S ($1.10\times 10^{-3}$*) \\
+RH-2.9M High & 14.90/0.248 & 14.66/0.239 & 15.07/0.252 & B$>$U S ($1.10\times 10^{-3}$*) \\
+HMIR-33M Low & 19.10/0.687 & 19.40/0.670 & 19.35/0.679 & B$>$U S (0.151 ns) \\
+HMIR-33M Med & 18.23/0.484 & 18.69/0.500 & 18.44/0.488 & U$>$B S (0.031*) \\
+HMIR-33M High & 16.85/0.321 & 17.54/0.357 & 17.02/0.335 & U$>$B S ($1.10\times 10^{-3}$*) \\\bottomrule
 \end{tabular}\\
-{\tiny\textit{Note:} Mean softmax branch weights ($\sum{=}1$). $\sigma{=}0.00$ \textit{L\_RST} uses uniform Ep30 3-seed \textit{val35} means (matching Table~\ref{tab:btgd}); $\sigma{=}0.05$ \& HMIR measured on s42. Fig.~\ref{fig:shift} visualizes $\Delta$B and the $1.79\times$ CNN denoiser ratio.}
+{\tiny\textit{Note:} Low: $(a{=}.002,b{=}.008)$; Med: $(.008,.015)$; High: $(.020,.025)$. RH-2.9M PG-High seed std: No-loss $\pm 0.56$, Unbnd $\pm 0.30$, Mean 0.55 $\pm 0.42$ (15.28~dB), B080 $\pm 0.03$ (15.07~dB), Per-Px 0.55 $\pm 0.41$ (14.92~dB).}
 \end{table}
 
-\textit{Why CNN Differs from Restormer Under Heavy Noise.} When $\sigma{=}0.05$ degrades the raw branch, \textit{HMIR\_Unbounded} (free to saturate hard) routes \textbf{+0.082} extra mass to its 32.21M CNN denoiser ($0.390{\to}\mathbf{0.471}$), whereas both \textit{HMIR\_Bounded080} ($0.359{\to}0.264$) and \textit{HMIR\_IsupOnly} ($0.347{\to}0.264$) are pushed toward raw/illumination streams---giving \textit{HMIR\_Unbounded} \textbf{1.79$\times$ higher denoiser routing}. On compact \textit{L\_RST} (2.69M Stage~2), Stage-2 mass barely shifts (0.29--0.33), so avoiding hard one-hot mistakes yields net gains instead. These measurements are single-seed on HybridMIRNet (s42); multi-seed CNN replication remains future work.
+\textit{Consistency Across Noise Physics.} Notice how the cross-backbone split holds identically under both synthetic Gaussian and heteroscedastic shot+read noise: bounded entropy stabilizes RH-2.9M (beating Unbounded on SSIM/LPIPS at all three PG levels, 15/15 images), whereas Unbounded dominates the 32.56M CNN under strong noise (PG-Med \& PG-High). Note that RH-2.9M Mean~0.55 again achieves a slightly higher PG-High mean (15.28~dB) with $14\times$ higher seed std ($\pm 0.42$ vs.\ $\pm 0.03$~dB).
 
 \begin{figure*}[t]\centering
-  \includegraphics[width=0.96\textwidth]{fig_cross_arch_comparison.png}
-  \caption{Cross-architecture comparison on \textit{LOL\_split/train}: \textit{L\_RST} (2.89M Restormer, Ep30 3-seed) vs.\ HybridMIRNet (32.56M CNN, Ep20 s42).}\label{fig:crossarch}
+  \includegraphics[width=0.96\textwidth]{fig_pg_noise_eval15.png}
+  \caption{Realistic Poisson-Gaussian (shot + read) sensor noise on untouched \textit{eval15}: (a) RH-2.9M (3-seed $\pm$ std) favors Bounded~0.80 over Unbounded across all regimes; (b) HMIR-33M (s42) replicates the reversal at PG-Med and PG-High ($+0.52$~dB).}\label{fig:pg}
 \end{figure*}
 \begin{figure*}[t]\centering
-  \includegraphics[width=0.96\textwidth]{fig_hmir_noise_shift.png}
-  \caption{Measured gate-routing shift (\textit{val35}, 8.4M px) from clean ($\sigma{=}0.00$) to heavy noise ($\sigma{=}0.05$): (a) $\Delta$ mean gate weight per branch; (b) Stage-2 backbone mass showing \textit{HMIR\_Unbounded} surges $0.39{\to}0.47$ ($1.79\times$ higher denoiser routing than B080/\textit{IsupOnly} at $0.26$).}\label{fig:shift}
+  \includegraphics[width=0.96\textwidth]{fig_causal_intervention.png}
+  \caption{Causal forced-gate intervention on \textit{eval15} at $\sigma{=}0.05$ (forward hook overriding spatial gate logits). Hard-gated Unbounded keeps every individual branch strong (0.78~dB spread on HMIR-33M, 0.53~dB on RH-2.9M) and stays above Bounded/No-loss even under forced uniform gates, refuting the pure denoiser-routing hypothesis.}\label{fig:intv}
 \end{figure*}
 
 \begin{table*}[t]\centering
-\caption{Three-Seed LOL-v2 Synthetic Gate Audit \& Post-Hoc $\mathcal{L}_{\mathrm{btgd}}$ 10-Epoch A/B ($n{=}100$, $1{\times}$)}\label{tab:posthoc}\scriptsize
+\caption{Causal Forced-Gate Intervention (\textit{eval15}, $\sigma{=}0.05$ PSNR [dB]; Spread = Unrounded Max $-$ Min Single-Branch)}\label{tab:intv}\scriptsize
 \begin{tabular}{lcccccc}\toprule
-LOL-v2 Syn Model ($n{=}100$, $1{\times}$) & Clean P / S / L & Gauss $\sigma{=}0.05$ P / S & $H$ (/1.099) & $H_\mu$ & $\max{>}0.95$ & $L_{\mathrm{std}}$\\\midrule
-s42 EMA ($384^2$, $w_{\mathrm{gdiv}}{=}0.005$) & 26.05 / 0.9431 / 0.0459 & --- & 0.0061 & 1.0977 & 98.92\% & 0.263\\
-s123 EMA ($384^2$, $w_{\mathrm{gdiv}}{=}0.005$) & 26.02 / 0.9413 / 0.0477 & --- & 0.0061 & 1.0971 & 98.91\% & 0.263\\
-s456 EMA ($384^2$, $w_{\mathrm{gdiv}}{=}0.005$) & 26.09 / 0.9405 / 0.0484 & --- & 0.0059 & 1.0958 & 98.95\% & 0.262\\
-A/B Ctrl: $w_{\mathrm{gdiv}}{=}0.005$ (10ep, $256^2$) & 25.76 / 0.9389 / 0.0499 & 14.43 / 0.3259 & 0.0058 & 1.0936 & 98.96\% & 0.260\\
-\textbf{A/B Treat: $\mathcal{L}_{\mathrm{btgd}}$ 0.80 (10ep, ep10)} & \textbf{25.80 / 0.9387 / 0.0502} & \textbf{14.48 / 0.3291} & \textbf{0.0123} & \textbf{1.0966} & \textbf{97.80\%} & \textbf{0.261}\\\bottomrule
-\end{tabular}\end{table*}
+Model / Arm (\textit{eval15}, $\sigma{=}0.05$) & Learned & Uniform & Raw (1,0,0) & Back.\ (0,1,0) & Illum.\ (0,0,1) & Spread\\\midrule
+HMIR-33M No gate loss & 16.22 & 16.24 & 15.26 & 10.27 & 13.12 & 4.99 dB \\
+HMIR-33M Bounded 0.80 & 16.39 & 16.24 & 16.05 & 15.00 & 12.36 & 3.70 dB \\
+\textbf{HMIR-33M Unbounded} & 16.88 & 16.63 & 16.88 & 16.49 & 16.11 & 0.78 dB \\
+RH-2.9M No gate loss (s42) & 13.46 & 13.45 & 13.84 & 11.39 & 13.11 & 2.45 dB \\
+RH-2.9M Bounded 0.80 (s42) & 14.33 & 14.17 & 14.36 & 13.23 & 13.82 & 1.13 dB \\
+\textbf{RH-2.9M Unbounded (s42)} & 14.07 & 13.93 & 13.61 & 13.62 & 14.14 & 0.53 dB \\\bottomrule\end{tabular}\end{table*}
 
 \begin{table*}[t]\centering
-\caption{Controlled 15-Epoch Three-Seed Architectural Ablations (Pre-CF Baseline; Holm--Bonferroni)}\label{tab:archabl}\scriptsize
+\caption{Controlled 15-Epoch Three-Seed Architectural Ablations (Pre-Fix Baseline; Holm--Bonferroni)}\label{tab:archabl}\scriptsize
 \begin{tabular}{lcccc}\toprule
-Config (15ep @ 128, 3 seeds: 42/123/456) & \textit{val35} (P / S / L) & \textit{eval15} (P / S / L) & Seed Spread & vs.\ D (\textit{val35} LPIPS $p_H$)\\\midrule
-B: MIRNet backbone only & 20.96 / 0.832 / 0.275 & 19.26 / 0.780 / 0.288 & --- & $8.15{\times}10^{-10}$* (34/35)\\
-C: Sequential (no AFF) & 20.37 / 0.822 / 0.250 & 19.18 / 0.781 / 0.261 & 2.19 dB range & unstable baseline\\
-\textbf{D: Full Hybrid (with AFF)} & \textbf{20.99 / 0.836 / 0.225} & \textbf{19.23 / 0.789 / 0.244} & --- & --- (reference)\\
-E: Curve-free + AFF & 21.23 / 0.837 / 0.234 & 19.30 / 0.788 / 0.249 & $\pm 0.14$ dB std & $1.27{\times}10^{-3}$* (26/35)\\
-F: Uniform 1/3 Avg.\ fusion & 20.16 / 0.829 / 0.230 & 18.60 / 0.784 / 0.251 & $\pm 0.56$ dB std & $1.64{\times}10^{-4}$* (29/35)\\
-G: $1{\times}1$ Concat fusion & 19.95 / 0.826 / 0.237 & 18.70 / 0.783 / 0.255 & $\pm 0.64$ dB std & $1.15{\times}10^{-8}$* (34/35)\\\bottomrule
-\multicolumn{5}{p{0.96\textwidth}}{\textit{Notes:} D vs.\ B PSNR $+0.04$~dB ($p_H{=}0.942$, ns); D beats F/G PSNR by $+0.83/+1.04$~dB (F: 27/35, $p_H{=}1.04{\times}10^{-4*}$; G: 31/35, $p_H{=}1.92{\times}10^{-6*}$). Fig.~S1 \& full recipes in companion Supp.}
+Architecture Control (15ep @ 128, 3 seeds) & \textit{val35} (P / S / L) & \textit{eval15} (P / S / L) & Seed Spread & vs.\ Full Hybrid (\textit{val35} LPIPS $p_H$)\\\midrule
+Backbone only (single stream) & 20.96 / 0.832 / 0.275 & 19.26 / 0.780 / 0.288 & --- & $8.15{\times}10^{-10*}$ (34/35)\\
+Sequential (no adaptive fusion) & 20.37 / 0.822 / 0.250 & 19.18 / 0.781 / 0.261 & 2.19 dB range & unstable baseline\\
+\textbf{Full Hybrid (3-branch AFF)} & \textbf{20.99 / 0.836 / 0.225} & \textbf{19.23 / 0.789 / 0.244} & --- & --- (reference)\\
+Curve-free + AFF & 21.23 / 0.837 / 0.234 & 19.30 / 0.788 / 0.249 & $\pm 0.14$ dB std & $1.27{\times}10^{-3*}$ (26/35)\\
+Uniform 1/3 avg.\ fusion & 20.16 / 0.829 / 0.230 & 18.60 / 0.784 / 0.251 & $\pm 0.56$ dB std & $1.64{\times}10^{-4*}$ (29/35)\\
+$1{\times}1$ concat fusion & 19.95 / 0.826 / 0.237 & 18.70 / 0.783 / 0.255 & $\pm 0.64$ dB std & $1.15{\times}10^{-8*}$ (34/35)\\\bottomrule
+\multicolumn{5}{p{0.96\textwidth}}{\textit{Notes:} Full Hybrid vs.\ Backbone-only PSNR $+0.04$~dB ($p_H{=}0.942$, ns); beats Uniform 1/3 and $1{\times}1$ concat PSNR by $+0.83/+1.04$~dB ($p_H{\le}1.04{\times}10^{-4*}$). See Supp.\ Fig.~S1.}
 \end{tabular}\end{table*}
 
-\subsection{Reversal Mechanism, Post-Hoc Probe \& Controls}
-\textbf{Heavy-noise CNN reversal (Fig.~\ref{fig:shift} \& Table~\ref{tab:routing}).} At $\sigma{=}0.03$--$0.05$ on both \textit{eval15} and $n{=}50$, \textit{HMIR\_Unbounded} beats \textit{HMIR\_Bounded080} ($\sigma{=}0.05$ \textit{eval15}: 16.88/0.311/0.769 vs.\ 16.39/0.288/0.850, 0/15, $p_H{=}1.46{\times}10^{-3}$). Even though \textit{HMIR\_Unbounded} remains $83.2\%$ saturated at $\sigma{=}0.05$ (Table~\ref{tab:routing}), hard switching onto the 32.21M denoiser avoids blending raw noise into restored features. By contrast, \textit{L\_RST}'s smaller 2.69M Stage-2 backbone keeps balanced 0.29--0.33 routing across arms.
+\subsection{Causal Gate Intervention Refutes Denoiser-Routing Claim}
+Because HMIR-33M Unbounded shifted Stage-2 mass from $0.39{\to}0.47$ under heavy noise, it was tempting to attribute its $+0.49$~dB lead purely to routing noisy pixels into the 32.21M denoiser. Table~\ref{tab:intv} and Fig.~\ref{fig:intv} test that claim causally by hooking the spatial-gate layer and forcing fixed weights at inference on \textit{eval15} ($\sigma{=}0.05$). \textbf{The routing hypothesis is refuted:} (1)~forcing HMIR-33M Unbounded to \textit{uniform} (1/3,1/3,1/3) weights yields \textbf{16.63~dB}---only $-0.25$~dB below its learned gate and still $+0.39$~dB above both Bounded~0.80 and No-gate-loss (16.24~dB); (2)~forcing \textit{pure backbone} (0,1,0) actually performs \textit{worse} than pure raw (16.49 vs.\ 16.88~dB).
 
-\textit{Post-Hoc Probe (Table~\ref{tab:posthoc}) \& Controls (Table~\ref{tab:archabl}).} All three \textit{LOL-v2 Syn} checkpoints ($w_{\mathrm{gdiv}}{=}0.005$) collapsed identically ($98.91$--$98.95\%$ sat, $H{=}0.0059$--$0.0061$, $L_{\mathrm{std}}{=}0.262$--$0.263$). A single 10ep post-hoc $\mathcal{L}_{\mathrm{btgd}}$ fine-tune (lr=$2{\times}10^{-5}$) doubled $H$ ($0.0058{\to}0.0123$) and trimmed saturation modestly ($98.96\%{\to}97.80\%$), preserving clean PSNR ($+0.04$~dB) and $\sigma{=}0.05$ PSNR ($+0.05$~dB). This suggests gentle post-hoc schedules do not substantially reverse hardened gates; enabling $\mathcal{L}_{\mathrm{btgd}}$ from training start is preferable, though stronger/longer post-hoc schedules were not tested. Pre-CF 15ep controls (Table~\ref{tab:archabl}) confirm adaptive AFF beats uniform 1/3 and $1{\times}1$ concat ($+0.83/+1.04$~dB, $p_H{\le}1.04{\times}10^{-4}$) while tying backbone-only B PSNR ($p_H{=}0.942$).
+\textit{Training-Time Branch Independence \& Architectural Controls.} Across \textit{both} backbones, the causal pattern is monotonic in gate sharpness: \textbf{single-branch spread} at $\sigma{=}0.05$ falls from \textbf{4.99~dB} (No-loss: 10.27--15.26, a $-5.95$~dB collapse on pure backbone!) $\to$ \textbf{3.70~dB} (Bounded~0.80) $\to$ \textbf{0.78~dB} (Unbounded) on HMIR-33M, and from \textbf{2.45~dB} $\to$ \textbf{1.13~dB} $\to$ \textbf{0.53~dB} on RH-2.9M. Hard one-hot gating forces each individual branch to become standalone-predictive during training, reducing fragile co-adaptation.
+
+\textit{Why Multi-Stream Fusion If PSNR Ties Backbone-Only?} In Table~\ref{tab:archabl}, Full Hybrid ties single-stream backbone-only on PSNR ($+0.04$~dB, $p_H{=}0.942$, ns) but lowers LPIPS substantially ($0.275{\to}0.225$, 34/35, $p_H{=}8.15{\times}10^{-10*}$), raises \textit{eval15} SSIM ($0.780{\to}0.789$), and beats uniform 1/3 and $1{\times}1$ concat by $+0.83/+1.04$~dB. Its measured benefit is perceptual/structural quality rather than raw PSNR.
 
 \begin{figure*}[t]\centering
   \includegraphics[width=0.96\textwidth]{fig05_qualitative_clean.png}
-  \caption{Zoomed qualitative comparisons on LOL \textit{eval15} (\#146, \#780) and zero-overlap LOL-v2 \textit{strict-14} (\#00705): Raw Input, HybridMIRNet (32.56M), \textit{L\_RST} (2.89M), official Retinexformer (LOL-v1), and reference Ground Truth.}\label{fig:qual}
+  \caption{Zoomed qualitative comparisons on LOL \textit{eval15} (\#146, \#780) and zero-overlap LOL-v2 \textit{strict-14} (\#00705): Raw Input, HMIR-33M, RH-2.9M, official Retinexformer (LOL-v1), and reference Ground Truth.}\label{fig:qual}
 \end{figure*}
 
 \section{Discussion and Limitations}
-\textbf{Takeaway \& adaptive-$H_t$ hypothesis.} Illumination supervision fixes flat $L$ maps ($4.8\times$ std); unbounded negative-MI gating collapses both Transformers ($94.0$--$98.9\%$) and CNNs ($87.3$--$88.6\%$); bounded entropy $\mathcal{L}_{\mathrm{btgd}}$ ($H_t{=}0.80$) prevents saturation ($0.00$--$0.23\%$), lowers cross-seed variance, and improves moderate-to-high noise robustness on \textit{L\_RST}. Coupled with the CNN denoiser-routing reversal (Fig.~\ref{fig:shift}), these results motivate \textit{input-adaptive, noise-conditioned entropy targets} (high $H_t$ on clean/textured scenes; sharper denoiser routing at high $\sigma$) as a principled next step.
+\textbf{Takeaway: When Fixing Gate Collapse Helps---and Hurts.} Our evidence does \textit{not} support the blanket rule that gate saturation is always harmful. On the compact Transformer hybrid (RH-2.9M), bounded entropy ($H_t{=}0.80$) eliminates saturation, lowers cross-seed variance sharply under heavy Gaussian ($\pm 0.21$ vs.\ $\pm 0.36$~dB) and Poisson-Gaussian ($\pm 0.03$ vs.\ $\pm 0.56$~dB) noise, and wins image-level tests over Unbounded across $\sigma{=}0.05$--$0.08$ and PG-Low/Med/High. On the 32.56M CNN (HMIR-33M), however, Unbounded hard gating wins heavy Gaussian ($+0.49$~dB) and PG-High ($+0.52$~dB) noise---not via inference-time denoiser routing, but via training-time branch independence (Fig.~\ref{fig:intv}). A natural follow-up is \textit{noise-aware or branch-dropout regularization} that retains standalone branch robustness without forcing near-binary switching on clean pixels.
 
-\textbf{Limitations.} (1)~\textit{Backbone \& noise dependence:} \textit{HMIR\_Unbounded} beats $\mathcal{L}_{\mathrm{btgd}}$ at $\sigma{=}0.03$--$0.05$ (Table~\ref{tab:hmirnoise}), and \textit{IsupOnly} wins $\sigma{=}0.01$--$0.02$ SSIM on \textit{L\_RST} and clean \textit{val35} SSIM/LPIPS on HybridMIRNet. (2)~\textit{Image- vs.\ seed-level power:} tests pair images across 3-seed means; $+0.25$~dB at $\sigma{=}0.05$ is smaller than \textit{IsupOnly} seed std ($\pm 0.36$~dB), and HybridMIRNet used one seed (s42). (3)~\textit{Post-hoc scope:} Table~\ref{tab:sota} used $w_{\mathrm{gdiv}}{=}0.005$; only one 10ep post-hoc schedule was tested. (4)~\textit{Small strict-14 ($n{=}14$):} full training on overlap-free \textit{LOL-v2 Real} (689 pairs) remains future work. (5)~\textit{Compute gap:} \textit{L\_RST} uses $2.7$--$5.9\times$ more GMACs than~\cite{cai2023retinexformer,yan2025hvicidnet,feijoo2025darkir}. (6)~\textit{Short-budget LOL-v1:} trails long-schedule Transformers and ICCV'25 CWNet~\cite{zhang2025cwnet}; \textit{LOL-v2 Syn} ensemble trails DPEC~\cite{wang2025dpec} by 0.20~dB GT-mean.
+\textbf{Limitations.} (1)~\textit{Unmatched gate weights:} Unbounded used $w_{\mathrm{gdiv}}{=}0.05$ while Bounded used $0.08$; a matched sweep across multiple weights and 3--4 $H_t$ values is needed to remove this confound. (2)~\textit{Single-seed CNN \& illumination probe:} HMIR-33M and the Table~\ref{tab:bins}(b) single-term probe used one seed (s42); multi-seed CNN replication is needed to confirm seed-level significance of the reversal. (3)~\textit{Modest effect sizes \& statistical unit:} Wilcoxon tests pair images (3-seed means), not seeds ($n{=}3$); clean PSNR shifts are ${\le}0.1$~dB, and RH-2.9M's $+0.25$~dB $\sigma{=}0.05$ gain is smaller than No-loss seed std ($\pm 0.36$~dB). (4)~\textit{No real-camera noisy test set:} Poisson-Gaussian improves realism over Gaussian but remains synthetic; real raw-noisy benchmarks (e.g., SID) are untested. (5)~\textit{Short-budget LOL-v1 \& compute:} RH-2.9M trails full-485 Retinexformer/CWNet (Table~\ref{tab:lolv1}) and uses $2.7\times$ more GMACs than Retinexformer. (6)~\textit{Prolonged-training saturation:} our \textit{LOL-v2 Synthetic} context (Supp.\ Table~S4) remains $98.9\%$ saturated; retraining overlap-free \textit{LOL-v2 Real} (689 pairs) and \textit{Synthetic} with bounded entropy is ongoing.
 
 \section{Conclusion}
-We diagnosed illumination-map collapse and fusion-gate saturation under uniform final-epoch protocols. Proposition~1 proves unbounded $\mathcal{L}_{\mathrm{gdiv}}$ places its unique optimum at balanced one-hot gates and establishes optimum-manifold existence for bounded entropy targets. $\mathcal{L}_{\mathrm{btgd}}$ ($H_t{=}0.80$) cuts saturation from $94.0\%{\to}0.00\%$ on \textit{L\_RST} (15 Ep30 runs) and $87.3\%{\to}0.23\%$ on HybridMIRNet CNN (Ep20), improving moderate-to-high noise robustness on \textit{L\_RST} (11/20 untouched \textit{eval15}, 13/20 $n{=}50$) while transparently characterizing mild-noise \textit{IsupOnly} wins, seed-level variance, and the $1.79\times$ CNN denoiser-routing reversal.
+Connecting negative mutual-information gating to RIM, IMSAT, and MoE routing, we audited illumination and fusion-gate collapse under uniform final-epoch protocols, realistic Poisson-Gaussian noise, and causal forced-gate interventions. Bounded target-entropy regularization ($H_t{=}0.80$) removes saturation ($94.0\%{\to}0.00\%$ on RH-2.9M; $87.3\%{\to}0.23\%$ on HMIR-33M) and stabilizes the compact Transformer hybrid under heavy Gaussian and shot+read noise. Equally important, clean and mild-noise gains are absent or reversed, and unbounded hard gating outperforms bounded entropy on the 32.56M CNN under heavy noise because it acts as training-time branch-independence regularization---refuting our earlier denoiser-routing claim. Future work should separate branch-dropout robustness from gate-entropy control across matched weight sweeps and multi-seed CNN runs.
 
 \section*{Acknowledgment \& AI Tool Disclosure}
 \ifblind
-\textbf{Use of AI Tools.} \textit{Google Gemini / Antigravity} assisted with drafting/editing prose, PDF/\LaTeX{} formatting, and plotting/evaluation scripts. \textit{Anthropic Claude} provided simulated peer-review critique of earlier drafts. All designs, runs, math checks, and claims were verified by the authors.
+\textbf{Use of AI Tools.} \textit{Google Gemini / Antigravity} assisted with prose editing, PDF/\LaTeX{} formatting, and evaluation/plotting scripts. \textit{Anthropic Claude} provided simulated peer-review critique of earlier drafts. All experiments, code, equations, and claims were verified by the authors.
 \else
-\textbf{Acknowledgment.} Compute was provided by CSE Dept., IIIT Sonepat, India. \textbf{Use of AI Tools.} \textit{Google Gemini / Antigravity} assisted with drafting/editing prose, PDF/\LaTeX{} formatting, and plotting/evaluation scripts. \textit{Anthropic Claude} provided simulated peer-review critique of earlier drafts. All designs, runs, math checks, and claims were verified by the authors.
+\textbf{Acknowledgment.} Compute was provided by CSE Dept., IIIT Sonepat, India. \textbf{Use of AI Tools.} \textit{Google Gemini / Antigravity} assisted with prose editing, PDF/\LaTeX{} formatting, and evaluation/plotting scripts. \textit{Anthropic Claude} provided simulated peer-review critique of earlier drafts. All experiments, code, equations, and claims were verified by the authors.
 \fi
 
 \bibliographystyle{IEEEtran}

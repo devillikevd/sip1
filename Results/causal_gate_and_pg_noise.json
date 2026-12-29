@@ -1,0 +1,977 @@
+{
+  "pg_regimes": {
+    "PG_low": {
+      "shot_scale_a": 0.002,
+      "read_std_b": 0.008
+    },
+    "PG_med": {
+      "shot_scale_a": 0.008,
+      "read_std_b": 0.015
+    },
+    "PG_high": {
+      "shot_scale_a": 0.02,
+      "read_std_b": 0.025
+    }
+  },
+  "intervention_eval15": {
+    "hmir_ep20_s42": {
+      "HMIR_IsupOnly": {
+        "clean": {
+          "natural": {
+            "psnr": 19.4489,
+            "ssim": 0.7946,
+            "ws_mean": [
+              0.3057,
+              0.3448,
+              0.3495
+            ]
+          },
+          "force_raw": {
+            "psnr": 19.3247,
+            "ssim": 0.6926
+          },
+          "force_backbone": {
+            "psnr": 14.1359,
+            "ssim": 0.5214
+          },
+          "force_illum": {
+            "psnr": 15.0174,
+            "ssim": 0.5649
+          },
+          "force_uniform": {
+            "psnr": 19.345,
+            "ssim": 0.7887
+          },
+          "force_half_bb": {
+            "psnr": 18.1848,
+            "ssim": 0.7697
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 16.2209,
+            "ssim": 0.2735,
+            "ws_mean": [
+              0.2782,
+              0.2619,
+              0.4599
+            ]
+          },
+          "force_raw": {
+            "psnr": 15.2574,
+            "ssim": 0.187
+          },
+          "force_backbone": {
+            "psnr": 10.2707,
+            "ssim": 0.1143
+          },
+          "force_illum": {
+            "psnr": 13.1234,
+            "ssim": 0.1815
+          },
+          "force_uniform": {
+            "psnr": 16.2383,
+            "ssim": 0.2986
+          },
+          "force_half_bb": {
+            "psnr": 15.0696,
+            "ssim": 0.3082
+          }
+        }
+      },
+      "HMIR_Unbounded": {
+        "clean": {
+          "natural": {
+            "psnr": 19.7198,
+            "ssim": 0.785,
+            "ws_mean": [
+              0.3767,
+              0.369,
+              0.2543
+            ]
+          },
+          "force_raw": {
+            "psnr": 19.4456,
+            "ssim": 0.7714
+          },
+          "force_backbone": {
+            "psnr": 18.2899,
+            "ssim": 0.7689
+          },
+          "force_illum": {
+            "psnr": 18.5701,
+            "ssim": 0.7735
+          },
+          "force_uniform": {
+            "psnr": 19.0902,
+            "ssim": 0.7785
+          },
+          "force_half_bb": {
+            "psnr": 18.9163,
+            "ssim": 0.778
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 16.8758,
+            "ssim": 0.3112,
+            "ws_mean": [
+              0.2706,
+              0.4425,
+              0.2869
+            ]
+          },
+          "force_raw": {
+            "psnr": 16.8844,
+            "ssim": 0.3044
+          },
+          "force_backbone": {
+            "psnr": 16.4891,
+            "ssim": 0.3534
+          },
+          "force_illum": {
+            "psnr": 16.1087,
+            "ssim": 0.3289
+          },
+          "force_uniform": {
+            "psnr": 16.6264,
+            "ssim": 0.3361
+          },
+          "force_half_bb": {
+            "psnr": 16.6218,
+            "ssim": 0.3441
+          }
+        }
+      },
+      "HMIR_Bounded080": {
+        "clean": {
+          "natural": {
+            "psnr": 19.741,
+            "ssim": 0.7947,
+            "ws_mean": [
+              0.3405,
+              0.3352,
+              0.3243
+            ]
+          },
+          "force_raw": {
+            "psnr": 19.7352,
+            "ssim": 0.7506
+          },
+          "force_backbone": {
+            "psnr": 16.6195,
+            "ssim": 0.6891
+          },
+          "force_illum": {
+            "psnr": 14.8903,
+            "ssim": 0.5952
+          },
+          "force_uniform": {
+            "psnr": 19.0885,
+            "ssim": 0.7788
+          },
+          "force_half_bb": {
+            "psnr": 18.628,
+            "ssim": 0.7778
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 16.3936,
+            "ssim": 0.2878,
+            "ws_mean": [
+              0.3821,
+              0.2537,
+              0.3642
+            ]
+          },
+          "force_raw": {
+            "psnr": 16.0543,
+            "ssim": 0.24
+          },
+          "force_backbone": {
+            "psnr": 15.0,
+            "ssim": 0.3295
+          },
+          "force_illum": {
+            "psnr": 12.3562,
+            "ssim": 0.2046
+          },
+          "force_uniform": {
+            "psnr": 16.2432,
+            "ssim": 0.3186
+          },
+          "force_half_bb": {
+            "psnr": 16.1283,
+            "ssim": 0.3526
+          }
+        }
+      }
+    },
+    "lrst_ep30_s42": {
+      "IsupOnly": {
+        "clean": {
+          "natural": {
+            "psnr": 20.4067,
+            "ssim": 0.8035,
+            "ws_mean": [
+              0.3512,
+              0.3583,
+              0.2905
+            ]
+          },
+          "force_raw": {
+            "psnr": 18.7867,
+            "ssim": 0.7303
+          },
+          "force_backbone": {
+            "psnr": 19.0288,
+            "ssim": 0.6413
+          },
+          "force_illum": {
+            "psnr": 20.0491,
+            "ssim": 0.7564
+          },
+          "force_uniform": {
+            "psnr": 20.4317,
+            "ssim": 0.802
+          },
+          "force_half_bb": {
+            "psnr": 20.367,
+            "ssim": 0.7923
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 13.4618,
+            "ssim": 0.1873,
+            "ws_mean": [
+              0.3533,
+              0.3484,
+              0.2983
+            ]
+          },
+          "force_raw": {
+            "psnr": 13.8352,
+            "ssim": 0.1532
+          },
+          "force_backbone": {
+            "psnr": 11.3855,
+            "ssim": 0.1688
+          },
+          "force_illum": {
+            "psnr": 13.1073,
+            "ssim": 0.1546
+          },
+          "force_uniform": {
+            "psnr": 13.4468,
+            "ssim": 0.1855
+          },
+          "force_half_bb": {
+            "psnr": 13.1495,
+            "ssim": 0.1982
+          }
+        }
+      },
+      "Unbounded": {
+        "clean": {
+          "natural": {
+            "psnr": 20.3608,
+            "ssim": 0.7965,
+            "ws_mean": [
+              0.359,
+              0.3861,
+              0.2549
+            ]
+          },
+          "force_raw": {
+            "psnr": 19.7342,
+            "ssim": 0.7919
+          },
+          "force_backbone": {
+            "psnr": 20.151,
+            "ssim": 0.7724
+          },
+          "force_illum": {
+            "psnr": 20.1486,
+            "ssim": 0.7935
+          },
+          "force_uniform": {
+            "psnr": 20.1487,
+            "ssim": 0.7935
+          },
+          "force_half_bb": {
+            "psnr": 20.1896,
+            "ssim": 0.7906
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 14.0745,
+            "ssim": 0.1902,
+            "ws_mean": [
+              0.235,
+              0.346,
+              0.4191
+            ]
+          },
+          "force_raw": {
+            "psnr": 13.6126,
+            "ssim": 0.1821
+          },
+          "force_backbone": {
+            "psnr": 13.6212,
+            "ssim": 0.1926
+          },
+          "force_illum": {
+            "psnr": 14.1433,
+            "ssim": 0.1916
+          },
+          "force_uniform": {
+            "psnr": 13.9316,
+            "ssim": 0.1939
+          },
+          "force_half_bb": {
+            "psnr": 13.8931,
+            "ssim": 0.1952
+          }
+        }
+      },
+      "Bounded080": {
+        "clean": {
+          "natural": {
+            "psnr": 20.4927,
+            "ssim": 0.8006,
+            "ws_mean": [
+              0.3402,
+              0.3172,
+              0.3426
+            ]
+          },
+          "force_raw": {
+            "psnr": 19.7982,
+            "ssim": 0.7581
+          },
+          "force_backbone": {
+            "psnr": 19.7645,
+            "ssim": 0.7329
+          },
+          "force_illum": {
+            "psnr": 20.1529,
+            "ssim": 0.7831
+          },
+          "force_uniform": {
+            "psnr": 20.5162,
+            "ssim": 0.7998
+          },
+          "force_half_bb": {
+            "psnr": 20.5019,
+            "ssim": 0.7968
+          }
+        },
+        "gauss_0.05": {
+          "natural": {
+            "psnr": 14.334,
+            "ssim": 0.2106,
+            "ws_mean": [
+              0.2917,
+              0.3384,
+              0.3699
+            ]
+          },
+          "force_raw": {
+            "psnr": 14.3597,
+            "ssim": 0.1699
+          },
+          "force_backbone": {
+            "psnr": 13.2286,
+            "ssim": 0.2043
+          },
+          "force_illum": {
+            "psnr": 13.8189,
+            "ssim": 0.1878
+          },
+          "force_uniform": {
+            "psnr": 14.1726,
+            "ssim": 0.2078
+          },
+          "force_half_bb": {
+            "psnr": 14.0663,
+            "ssim": 0.2167
+          }
+        }
+      }
+    }
+  },
+  "lrst_ep30_pg_eval15": {
+    "summary": {
+      "IsupOnly": {
+        "PG_low": {
+          "psnr": 19.8622,
+          "psnr_std": 0.1117,
+          "psnr_seeds": [
+            19.75,
+            19.97,
+            19.86
+          ],
+          "ssim": 0.6712,
+          "lpips": 0.3665
+        },
+        "PG_med": {
+          "psnr": 17.6711,
+          "psnr_std": 0.6287,
+          "psnr_seeds": [
+            16.95,
+            18.02,
+            18.04
+          ],
+          "ssim": 0.4313,
+          "lpips": 0.6284
+        },
+        "PG_high": {
+          "psnr": 14.8968,
+          "psnr_std": 0.564,
+          "psnr_seeds": [
+            14.25,
+            15.27,
+            15.18
+          ],
+          "ssim": 0.2482,
+          "lpips": 0.9307
+        }
+      },
+      "Unbounded": {
+        "PG_low": {
+          "psnr": 19.7251,
+          "psnr_std": 0.0844,
+          "psnr_seeds": [
+            19.65,
+            19.81,
+            19.72
+          ],
+          "ssim": 0.6524,
+          "lpips": 0.3827
+        },
+        "PG_med": {
+          "psnr": 17.3778,
+          "psnr_std": 0.0285,
+          "psnr_seeds": [
+            17.35,
+            17.39,
+            17.4
+          ],
+          "ssim": 0.414,
+          "lpips": 0.6466
+        },
+        "PG_high": {
+          "psnr": 14.6607,
+          "psnr_std": 0.3006,
+          "psnr_seeds": [
+            15.0,
+            14.44,
+            14.54
+          ],
+          "ssim": 0.239,
+          "lpips": 0.9481
+        }
+      },
+      "Bounded055": {
+        "PG_low": {
+          "psnr": 19.9015,
+          "psnr_std": 0.2039,
+          "psnr_seeds": [
+            19.67,
+            20.0,
+            20.03
+          ],
+          "ssim": 0.6627,
+          "lpips": 0.3713
+        },
+        "PG_med": {
+          "psnr": 17.9697,
+          "psnr_std": 0.4034,
+          "psnr_seeds": [
+            17.5,
+            18.22,
+            18.18
+          ],
+          "ssim": 0.4309,
+          "lpips": 0.6231
+        },
+        "PG_high": {
+          "psnr": 15.2844,
+          "psnr_std": 0.4236,
+          "psnr_seeds": [
+            14.91,
+            15.75,
+            15.19
+          ],
+          "ssim": 0.2548,
+          "lpips": 0.913
+        }
+      },
+      "Bounded080": {
+        "PG_low": {
+          "psnr": 19.9042,
+          "psnr_std": 0.1857,
+          "psnr_seeds": [
+            19.74,
+            20.1,
+            19.87
+          ],
+          "ssim": 0.6621,
+          "lpips": 0.374
+        },
+        "PG_med": {
+          "psnr": 17.7123,
+          "psnr_std": 0.2311,
+          "psnr_seeds": [
+            17.45,
+            17.85,
+            17.84
+          ],
+          "ssim": 0.4263,
+          "lpips": 0.6302
+        },
+        "PG_high": {
+          "psnr": 15.0685,
+          "psnr_std": 0.0292,
+          "psnr_seeds": [
+            15.09,
+            15.08,
+            15.04
+          ],
+          "ssim": 0.2515,
+          "lpips": 0.9199
+        }
+      },
+      "PerPixel055": {
+        "PG_low": {
+          "psnr": 19.8122,
+          "psnr_std": 0.2062,
+          "psnr_seeds": [
+            19.59,
+            19.99,
+            19.86
+          ],
+          "ssim": 0.6615,
+          "lpips": 0.3714
+        },
+        "PG_med": {
+          "psnr": 17.6294,
+          "psnr_std": 0.5663,
+          "psnr_seeds": [
+            16.98,
+            17.86,
+            18.05
+          ],
+          "ssim": 0.4255,
+          "lpips": 0.6278
+        },
+        "PG_high": {
+          "psnr": 14.917,
+          "psnr_std": 0.4096,
+          "psnr_seeds": [
+            14.61,
+            14.76,
+            15.38
+          ],
+          "ssim": 0.2472,
+          "lpips": 0.9271
+        }
+      }
+    },
+    "wilcoxon_holm_18": [
+      {
+        "test": "B080 vs Unbounded PG_low PSNR",
+        "diff": 0.1791,
+        "wins": "13/15",
+        "p_two": 0.01806640625,
+        "p_holm": 0.09033203125,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs Unbounded PG_low SSIM",
+        "diff": 0.0098,
+        "wins": "15/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_low LPIPS",
+        "diff": -0.0086,
+        "wins": "15/15",
+        "p_two": 0.0006533107814151376,
+        "p_holm": 0.007186418595566514,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_med PSNR",
+        "diff": 0.3345,
+        "wins": "13/15",
+        "p_two": 0.01025390625,
+        "p_holm": 0.0615234375,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs Unbounded PG_med SSIM",
+        "diff": 0.0123,
+        "wins": "15/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_med LPIPS",
+        "diff": -0.0165,
+        "wins": "15/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_high PSNR",
+        "diff": 0.4078,
+        "wins": "13/15",
+        "p_two": 0.00152587890625,
+        "p_holm": 0.01373291015625,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_high SSIM",
+        "diff": 0.0125,
+        "wins": "15/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs Unbounded PG_high LPIPS",
+        "diff": -0.0282,
+        "wins": "15/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs IsupOnly PG_low PSNR",
+        "diff": 0.042,
+        "wins": "9/15",
+        "p_two": 0.52447509765625,
+        "p_holm": 0.6055908203125,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs IsupOnly PG_low SSIM",
+        "diff": -0.0091,
+        "wins": "0/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs IsupOnly PG_low LPIPS",
+        "diff": 0.0076,
+        "wins": "2/15",
+        "p_two": 0.00030517578125,
+        "p_holm": 0.003662109375,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs IsupOnly PG_med PSNR",
+        "diff": 0.0413,
+        "wins": "9/15",
+        "p_two": 0.30279541015625,
+        "p_holm": 0.6055908203125,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs IsupOnly PG_med SSIM",
+        "diff": -0.0049,
+        "wins": "3/15",
+        "p_two": 0.04791259765625,
+        "p_holm": 0.191650390625,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs IsupOnly PG_med LPIPS",
+        "diff": 0.0018,
+        "wins": "4/15",
+        "p_two": 0.1876220703125,
+        "p_holm": 0.5628662109375,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs IsupOnly PG_high PSNR",
+        "diff": 0.1717,
+        "wins": "14/15",
+        "p_two": 0.00836181640625,
+        "p_holm": 0.05853271484375,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs IsupOnly PG_high SSIM",
+        "diff": 0.0034,
+        "wins": "12/15",
+        "p_two": 0.00201416015625,
+        "p_holm": 0.01611328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs IsupOnly PG_high LPIPS",
+        "diff": -0.0108,
+        "wins": "13/15",
+        "p_two": 0.0008544921875,
+        "p_holm": 0.008544921875,
+        "sig_005": true
+      }
+    ]
+  },
+  "hmir_ep20_pg_eval15": {
+    "summary": {
+      "HMIR_IsupOnly": {
+        "PG_low": {
+          "psnr": 19.1016,
+          "ssim": 0.6872,
+          "lpips": 0.3777,
+          "ws_mean": [
+            0.3022,
+            0.3313,
+            0.3665
+          ]
+        },
+        "PG_med": {
+          "psnr": 18.235,
+          "ssim": 0.4842,
+          "lpips": 0.5787,
+          "ws_mean": [
+            0.2938,
+            0.3058,
+            0.4003
+          ]
+        },
+        "PG_high": {
+          "psnr": 16.8496,
+          "ssim": 0.3208,
+          "lpips": 0.7819,
+          "ws_mean": [
+            0.2823,
+            0.2773,
+            0.4404
+          ]
+        }
+      },
+      "HMIR_Unbounded": {
+        "PG_low": {
+          "psnr": 19.3984,
+          "ssim": 0.6696,
+          "lpips": 0.3924,
+          "ws_mean": [
+            0.3595,
+            0.3866,
+            0.2539
+          ]
+        },
+        "PG_med": {
+          "psnr": 18.6871,
+          "ssim": 0.4996,
+          "lpips": 0.5527,
+          "ws_mean": [
+            0.329,
+            0.4126,
+            0.2584
+          ]
+        },
+        "PG_high": {
+          "psnr": 17.5367,
+          "ssim": 0.3567,
+          "lpips": 0.7033,
+          "ws_mean": [
+            0.2902,
+            0.4339,
+            0.276
+          ]
+        }
+      },
+      "HMIR_Bounded080": {
+        "PG_low": {
+          "psnr": 19.3495,
+          "ssim": 0.6794,
+          "lpips": 0.3858,
+          "ws_mean": [
+            0.3444,
+            0.3237,
+            0.332
+          ]
+        },
+        "PG_med": {
+          "psnr": 18.4391,
+          "ssim": 0.4881,
+          "lpips": 0.5739,
+          "ws_mean": [
+            0.3559,
+            0.3012,
+            0.3429
+          ]
+        },
+        "PG_high": {
+          "psnr": 17.0153,
+          "ssim": 0.3347,
+          "lpips": 0.761,
+          "ws_mean": [
+            0.3703,
+            0.2755,
+            0.3542
+          ]
+        }
+      }
+    },
+    "wilcoxon_holm_18": [
+      {
+        "test": "B080 vs HMIR_Unbounded PG_low PSNR",
+        "diff": -0.0489,
+        "wins": "6/15",
+        "p_two": 0.52447509765625,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_low SSIM",
+        "diff": 0.0097,
+        "wins": "10/15",
+        "p_two": 0.01507568359375,
+        "p_holm": 0.1507568359375,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_low LPIPS",
+        "diff": -0.0066,
+        "wins": "10/15",
+        "p_two": 0.30279541015625,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_med PSNR",
+        "diff": -0.2479,
+        "wins": "5/15",
+        "p_two": 0.27685546875,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_med SSIM",
+        "diff": -0.0115,
+        "wins": "3/15",
+        "p_two": 0.00262451171875,
+        "p_holm": 0.031494140625,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_med LPIPS",
+        "diff": 0.0212,
+        "wins": "2/15",
+        "p_two": 0.00042724609375,
+        "p_holm": 0.00726318359375,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_high PSNR",
+        "diff": -0.5215,
+        "wins": "5/15",
+        "p_two": 0.083251953125,
+        "p_holm": 0.666015625,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_high SSIM",
+        "diff": -0.0219,
+        "wins": "0/15",
+        "p_two": 6.103515625e-05,
+        "p_holm": 0.0010986328125,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_Unbounded PG_high LPIPS",
+        "diff": 0.0578,
+        "wins": "0/15",
+        "p_two": 0.0006533107814151376,
+        "p_holm": 0.009799661721227064,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_low PSNR",
+        "diff": 0.2479,
+        "wins": "11/15",
+        "p_two": 0.00537109375,
+        "p_holm": 0.05908203125,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_low SSIM",
+        "diff": -0.0078,
+        "wins": "6/15",
+        "p_two": 0.0946044921875,
+        "p_holm": 0.666015625,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_low LPIPS",
+        "diff": 0.0081,
+        "wins": "6/15",
+        "p_two": 0.1688232421875,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_med PSNR",
+        "diff": 0.2041,
+        "wins": "13/15",
+        "p_two": 0.0006103515625,
+        "p_holm": 0.009765625,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_med SSIM",
+        "diff": 0.0039,
+        "wins": "9/15",
+        "p_two": 0.20118883972057566,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_med LPIPS",
+        "diff": -0.0047,
+        "wins": "10/15",
+        "p_two": 0.1876220703125,
+        "p_holm": 1.0,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_high PSNR",
+        "diff": 0.1656,
+        "wins": "12/15",
+        "p_two": 0.03533935546875,
+        "p_holm": 0.31805419921875,
+        "sig_005": false
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_high SSIM",
+        "diff": 0.0139,
+        "wins": "15/15",
+        "p_two": 0.0006533107814151376,
+        "p_holm": 0.009799661721227064,
+        "sig_005": true
+      },
+      {
+        "test": "B080 vs HMIR_IsupOnly PG_high LPIPS",
+        "diff": -0.0209,
+        "wins": "14/15",
+        "p_two": 0.000803313257091444,
+        "p_holm": 0.010443072342188772,
+        "sig_005": true
+      }
+    ]
+  }
+}

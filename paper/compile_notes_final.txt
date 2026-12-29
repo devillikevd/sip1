@@ -1,22 +1,18 @@
-Overleaf / IEEEtran Compilation Notes — Flagship 8-Page Paper_FINAL_IEEE
-========================================================================
+Overleaf / IEEEtran Compilation Notes — Revised 8-Page Paper_FINAL_IEEE (v3)
+=============================================================================
 1. Upload to Overleaf (compiler: pdfLaTeX):
    - paper/main_final.tex
-   - paper/references.bib  (all 22 cited entries verified in strict [1..22] order)
+   - paper/references.bib  (22 verified citations [1..22] incl. RIM/IMSAT/MoE/Switch)
    - paper_figures/focused/fig01_arch_simple.png
-   - paper_figures/focused/fig_lolv2syn_frontier.png
-   - Results/phase2_diag_btgd.png
-   - paper_figures/focused/btgd_ht_curve_clean.png
-   - paper_figures/focused/fig_multinoise_n50.png
    - paper_figures/focused/fig_cross_arch_comparison.png
-   - paper_figures/focused/fig_hmir_noise_shift.png
+   - Results/phase2_diag_btgd.png
+   - paper_figures/focused/btgd_ht_curve_revised.png
+   - paper_figures/focused/fig_multinoise_revised.png
+   - paper_figures/focused/fig_pg_noise_eval15.png
+   - paper_figures/focused/fig_causal_intervention.png
    - paper_figures/focused/fig05_qualitative_clean.png
 2. Toggle line 5: \blindtrue (double-blind review) / \blindfalse (camera-ready).
 3. Companion Supplementary PDFs (Tables S1-S7, Figs. S1-S2):
    - Paper_Focused_IEEE_supp.pdf / Paper_Focused_IEEE_supp_blind.pdf
-4. Strict 6-page alternative (untouched):
-   - Paper_Focused_IEEE.pdf / Paper_Focused_IEEE_blind.pdf / paper/main.tex
-5. Pre-submission checklist:
-   - Compile main_final.tex on Overleaf & confirm exact page limit of target IEEE venue.
-   - Run iThenticate similarity check & faculty advisor review.
-   - Optional: merge completed Kaggle 2xT4 runs (LOL-v2 Syn L_btgd & LOL-v2 Real 689).
+4. Make GitHub repo public (or replace URL with anonymous Zenodo archive) before camera-ready.
+5. Note: remove/replace earlier PDFs on Overleaf with the 8 figures listed above.
