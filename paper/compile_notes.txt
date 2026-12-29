@@ -3,25 +3,23 @@ Overleaf / IEEEtran Compilation Notes for paper/main.tex
 
 1. Upload to Overleaf (recommended, since local TeX Live is not installed):
    - Create a blank Overleaf project using compiler: pdfLaTeX
-   - Upload:
+   - Upload to the Overleaf project root:
        * paper/main.tex
        * paper/references.bib
-       * paper_figures/ieee_v2/fig02_arch_master.png
+       * paper_figures/focused/fig02_arch_master_clean.png
        * Results/phase2_diag_btgd.png
        * Results/btgd_ht_curve_3seed.png
-       * paper_figures/ieee_v2/fig11_ablation_dual_split.png
+       * paper_figures/focused/fig11_ablation_clean.png
        * Results/day8_qualitative_sota.png
-   (All PNGs placed at the Overleaf project root next to main.tex and references.bib.)
 
 2. Double-blind vs Camera-ready toggle:
    - Line 4 of paper/main.tex:
-       \blindtrue   -> anonymizes authors, email, IIIT Sonepat, GitHub URL, acknowledgment
+       \blindtrue   -> strips author names, email, IIIT Sonepat, GitHub URL, acknowledgment
        \blindfalse  -> camera-ready version
 
-3. Pre-submission checklist (IEEE policy):
-   - Fill Table IV (tab:hmir) from Results/hybridmirnet_32m_btgd.json once local run finishes.
-   - Update Table I (tab:sota) 2-seed -> 3-seed row once Kaggle s456 finishes and
-     scripts/eval_syn_multiseed_wilcoxon.py is re-run.
-   - Run conference similarity check (e.g., IEEE CrossCheck / iThenticate).
-   - Verify exact IEEE PDF eXpress compliance (all fonts embedded, no Type 3, A4/Letter per venue).
-   - Have faculty advisor review prior to final submission.
+3. Pre-submission checklist:
+   - Fill Table IV (tab:hmir) from Results/hybridmirnet_32m_btgd.json once task-5144 finishes.
+   - Run scripts/eval_btgd_multinoise_and_syn_audit.py once GPU is free to add n=50 multi-sigma
+     Wilcoxon tests (sigma=0.01, 0.02, 0.03, 0.05, 0.08), LOL-v2 Syn gate audit, & branch knockout.
+   - Update Table I (tab:sota) 2-seed -> 3-seed once Kaggle s456 completes.
+   - Run venue similarity check (iThenticate / CrossCheck) and faculty advisor review.

@@ -1,14 +1,14 @@
-"""Build Paper_Focused_IEEE.pdf: Laser-Focused IEEE Conference Manuscript.
+"""Build Paper_Focused_IEEE.pdf: Laser-Focused, Audit-Clean 6-Page IEEE Conference Manuscript.
 
-Clean non-overlapping IEEE A4 two-column layout with dedicated full-width top bands
-for large multi-panel figures (Fig. 1-5) and readable unified tables (Tables I-V).
-- Single cohesive thesis: diagnosing and fixing illumination-map & fusion-gate collapse
-  in multi-stream low-light enhancement (no unrelated post-processing or detection sprawl).
-- Standard IEEE A4 conference margins (top 0.72 in, bottom 0.78 in, L/R 0.625 in).
-- 100% embedded TrueType Times New Roman + Segoe UI Symbol (IEEE PDF eXpress safe).
-- Dynamic loading from verified JSON artifacts (auto-updates Table IV & LOL-v2 Syn seeds).
-- Matched 256x256 GMACs across all methods in Table I.
-- Strict citation order [1..18], Proposition 1, AI-tool disclosure, --double-blind flag.
+Addresses every reviewer critique:
+  - Official IEEE A4 conference style: clean headers/footers (NO custom running header or page numbers).
+  - 400-DPI Computer-Modern LaTeX-mathtext equations (eq1-eq4) + complete Proof of Proposition 1.
+  - Exact factual honesty: zero overclaims ('guarantees'->'favors', exact noise PSNR/seed variance,
+    LOL-v2 Syn w_gdiv=0.005 lineage disclosed, L_gdiv attributed to our own initial formulation).
+  - Clean Fig. 1 (12.15 GMACs @ 600x400) & 2-panel Fig. 4 (zero overlapping LOL-v2 Real bars).
+  - Unrelated L_MIR / legacy 130ep / ISP / DCDM / ExDark / Streamlit material removed.
+  - Truthful IEEE AI-tool disclosure; --double-blind removes ALL identity & acknowledgment.
+  - Dynamic JSON loading (auto-fills Table IV, Table III multi-noise Wilcoxon, & LOL-v2 Syn 3-seed).
 """
 import argparse
 import hashlib
@@ -43,7 +43,6 @@ from reportlab.platypus import (
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
-# Register embedded TrueType fonts (IEEE PDF eXpress compliant)
 _FONTS_DIR = r"C:\Windows\Fonts"
 for alias, fn in [
     ("Times-Roman", "times.ttf"),
@@ -63,7 +62,7 @@ pdfmetrics.registerFontFamily(
 pdfmetrics.registerFont(TTFont("MathSym", os.path.join(_FONTS_DIR, "seguisym.ttf")))
 _rlc.canvas_basefontname = "Times-Roman"
 
-# Standard IEEE A4 Conference geometry (7.018 in content width, 3.409 in column width)
+# Standard IEEE A4 Conference geometry (no custom headers/footers)
 PAGE_W, PAGE_H = A4
 MARGIN_L = MARGIN_R = 0.625 * inch
 MARGIN_T = 0.72 * inch
@@ -77,34 +76,43 @@ BAND_GAP = 0.14 * inch
 NAVY = colors.HexColor("#0F294A")
 SLATE = colors.HexColor("#F1F5F9")
 ZEBRA = colors.HexColor("#F8FAFC")
-BORDER = colors.HexColor("#CBD5E1")
 INK = colors.HexColor("#111827")
 MUTED = colors.HexColor("#475569")
 
 S_TITLE = ParagraphStyle("Title", fontName="Times-Bold", fontSize=15.5, leading=18.2, alignment=TA_CENTER, textColor=INK, spaceAfter=4)
 S_AUTH = ParagraphStyle("Auth", fontName="Times-Roman", fontSize=10.2, leading=12.4, alignment=TA_CENTER, textColor=INK, spaceAfter=2)
 S_AFF = ParagraphStyle("Aff", fontName="Times-Italic", fontSize=8.3, leading=10.1, alignment=TA_CENTER, textColor=MUTED, spaceAfter=2)
-S_ABS = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.7, leading=10.5, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=3.2)
-S_H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=9.7, leading=11.7, alignment=TA_CENTER, textColor=NAVY, spaceBefore=6.5, spaceAfter=2.8, keepWithNext=True)
-S_H2 = ParagraphStyle("H2", fontName="Times-BoldItalic", fontSize=9.0, leading=10.8, alignment=TA_LEFT, textColor=INK, spaceBefore=4.8, spaceAfter=2.0, keepWithNext=True)
-S_BODY = ParagraphStyle("Body", fontName="Times-Roman", fontSize=8.9, leading=10.9, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=2.9)
-S_BUL = ParagraphStyle("Bul", fontName="Times-Roman", fontSize=8.75, leading=10.65, alignment=TA_JUSTIFY, textColor=INK, leftIndent=11, firstLineIndent=-7, spaceAfter=2.0)
-S_PROP = ParagraphStyle("Prop", fontName="Times-Roman", fontSize=8.35, leading=10.25, alignment=TA_JUSTIFY, textColor=INK, leftIndent=2, rightIndent=2)
-S_TCAP = ParagraphStyle("TCap", fontName="Times-Bold", fontSize=7.7, leading=9.2, alignment=TA_CENTER, textColor=NAVY, spaceBefore=2.0, spaceAfter=2.0, keepWithNext=True)
-S_TNOTE = ParagraphStyle("TNote", fontName="Times-Italic", fontSize=6.8, leading=8.1, alignment=TA_LEFT, textColor=MUTED, spaceBefore=1.6, spaceAfter=2.5)
-S_FCAP = ParagraphStyle("FCap", fontName="Times-Roman", fontSize=7.6, leading=9.2, alignment=TA_JUSTIFY, textColor=INK, spaceBefore=2.2, spaceAfter=2.0)
+S_ABS = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.6, leading=10.4, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=3.0)
+S_H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=9.6, leading=11.6, alignment=TA_CENTER, textColor=NAVY, spaceBefore=6.0, spaceAfter=2.6, keepWithNext=True)
+S_H2 = ParagraphStyle("H2", fontName="Times-BoldItalic", fontSize=8.9, leading=10.7, alignment=TA_LEFT, textColor=INK, spaceBefore=4.4, spaceAfter=1.8, keepWithNext=True)
+S_BODY = ParagraphStyle("Body", fontName="Times-Roman", fontSize=8.75, leading=10.35, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=2.15)
+S_BUL = ParagraphStyle("Bul", fontName="Times-Roman", fontSize=8.55, leading=10.1, alignment=TA_JUSTIFY, textColor=INK, leftIndent=11, firstLineIndent=-7, spaceAfter=1.6)
+S_PROP = ParagraphStyle("Prop", fontName="Times-Roman", fontSize=7.45, leading=8.8, alignment=TA_JUSTIFY, textColor=INK, leftIndent=2, rightIndent=2)
+S_TCAP = ParagraphStyle("TCap", fontName="Times-Bold", fontSize=7.65, leading=9.15, alignment=TA_CENTER, textColor=NAVY, spaceBefore=2.0, spaceAfter=2.0, keepWithNext=True)
+S_TNOTE = ParagraphStyle("TNote", fontName="Times-Italic", fontSize=6.75, leading=8.0, alignment=TA_LEFT, textColor=MUTED, spaceBefore=1.5, spaceAfter=2.4)
+S_FCAP = ParagraphStyle("FCap", fontName="Times-Roman", fontSize=7.55, leading=9.1, alignment=TA_JUSTIFY, textColor=INK, spaceBefore=2.0, spaceAfter=2.0)
 S_REF = ParagraphStyle("Ref", fontName="Times-Roman", fontSize=7.35, leading=8.85, alignment=TA_JUSTIFY, textColor=INK, leftIndent=13, firstLineIndent=-13, spaceAfter=1.2)
 
 
 def _sym(t: str) -> str:
-    return t.replace("∈", '<font name="MathSym">∈</font>')
+    for ch in ("∈", "□", "⇒", "≥", "≤"):
+        t = t.replace(ch, f'<font name="MathSym">{ch}</font>')
+    return t
+
+
+def _fmt_p(p: float) -> str:
+    if p < 1e-3:
+        m, e = f"{p:.2e}".split("e")
+        sup = str(int(e)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+        return f"{m}×10{sup}"
+    return f"{p:.3f}"
 
 
 def _opt_img(rel_path: str) -> str:
     cache_dir = os.path.join(ROOT, ".cache_paper2_imgs")
     os.makedirs(cache_dir, exist_ok=True)
     st = os.stat(rel_path)
-    key = hashlib.md5(f"f2:{rel_path}:{st.st_size}:{st.st_mtime_ns}".encode()).hexdigest()[:12]
+    key = hashlib.md5(f"f3:{rel_path}:{st.st_size}:{st.st_mtime_ns}".encode()).hexdigest()[:12]
     out_j = os.path.join(cache_dir, key + ".jpg")
     if not os.path.isfile(out_j):
         with PILImage.open(rel_path) as im:
@@ -112,7 +120,7 @@ def _opt_img(rel_path: str) -> str:
             if im.width > 1800:
                 nh = int(im.height * (1800.0 / im.width))
                 im = im.resize((1800, nh), PILImage.LANCZOS)
-            im.save(out_j, format="JPEG", quality=90, optimize=True)
+            im.save(out_j, format="JPEG", quality=92, optimize=True)
     return out_j
 
 
@@ -129,7 +137,31 @@ def fig_box(rel_path: str, caption: str, width: float, max_h: float):
     return KeepTogether([img, Paragraph(_sym(caption), S_FCAP)])
 
 
-def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.8, vpad=2.0, align_cols=None):
+def eq_img_row(rel_path: str, num: int, max_w: float = COL_W - 0.34 * inch, max_h: float = 0.56 * inch):
+    """Embed crisp 400-DPI LaTeX-mathtext PNG equation beside right-aligned (num)."""
+    with PILImage.open(rel_path) as im:
+        iw, ih = im.size
+    w = max_w
+    h = w * (ih / float(iw))
+    if h > max_h:
+        w = w * (max_h / h)
+        h = max_h
+    img = RLImage(rel_path, width=w, height=h)
+    img.hAlign = "CENTER"
+    sn = ParagraphStyle("EqN", fontName="Times-Roman", fontSize=8.3, leading=10.0, alignment=TA_RIGHT, textColor=INK)
+    t = Table([[img, Paragraph(f"({num})", sn)]], colWidths=[COL_W - 0.30 * inch, 0.30 * inch])
+    t.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return t
+
+
+def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.6, vpad=1.8, align_cols=None):
     bold_rows = set(bold_rows or [])
     t = Table(data, colWidths=col_widths, repeatRows=1)
     st = [
@@ -137,13 +169,13 @@ def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.8, vpad=2.0, align_co
         ("TEXTCOLOR", (0, 0), (-1, 0), NAVY),
         ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
         ("FONTSIZE", (0, 0), (-1, 0), font_size),
-        ("LEADING", (0, 0), (-1, 0), font_size + 1.6),
+        ("LEADING", (0, 0), (-1, 0), font_size + 1.5),
         ("LINEABOVE", (0, 0), (-1, 0), 1.0, NAVY),
         ("LINEBELOW", (0, 0), (-1, 0), 0.7, NAVY),
         ("LINEBELOW", (0, -1), (-1, -1), 1.0, NAVY),
         ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
         ("FONTSIZE", (0, 1), (-1, -1), font_size),
-        ("LEADING", (0, 1), (-1, -1), font_size + 1.5),
+        ("LEADING", (0, 1), (-1, -1), font_size + 1.4),
         ("TEXTCOLOR", (0, 1), (-1, -1), INK),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 3.0),
@@ -171,26 +203,12 @@ def prop_box(text: str):
         ("BACKGROUND", (0, 0), (-1, -1), ZEBRA),
         ("BOX", (0, 0), (-1, -1), 0.65, NAVY),
         ("LINEBEFORE", (0, 0), (0, -1), 2.2, NAVY),
-        ("TOPPADDING", (0, 0), (-1, -1), 4.0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.0),
-        ("LEFTPADDING", (0, 0), (-1, -1), 5.5),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 5.5),
-    ]))
-    return KeepTogether([Spacer(1, 3.0), t, Spacer(1, 3.5)])
-
-
-def eq_row(eq_text: str, num: int):
-    st = ParagraphStyle("EqTxt", fontName="Times-Italic", fontSize=8.0, leading=10.0, alignment=TA_CENTER, textColor=INK)
-    sn = ParagraphStyle("EqN", fontName="Times-Roman", fontSize=8.2, leading=10.0, alignment=TA_RIGHT, textColor=INK)
-    t = Table([[Paragraph(_sym(eq_text), st), Paragraph(f"({num})", sn)]], colWidths=[COL_W - 0.32 * inch, 0.32 * inch])
-    t.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 2.5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5.0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5.0),
     ]))
-    return t
+    return KeepTogether([Spacer(1, 2.5), t, Spacer(1, 2.8)])
 
 
 def load_json(rel):
@@ -225,51 +243,42 @@ def _measure_h(flowables, w):
 def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     out_path = os.path.join(ROOT, out_name)
 
-    def draw_header_footer(canvas, doc):
-        canvas.saveState()
-        canvas.setFont("Times-Roman", 7.2)
-        canvas.setFillColor(MUTED)
-        if doc.page > 1:
-            canvas.drawString(MARGIN_L, PAGE_H - 0.48 * inch, "ILLUMINATION-MAP AND FUSION-GATE COLLAPSE IN MULTI-STREAM LOW-LIGHT ENHANCEMENT")
-            canvas.drawRightString(PAGE_W - MARGIN_R, PAGE_H - 0.48 * inch, f"Page {doc.page}")
-            canvas.setStrokeColor(BORDER)
-            canvas.setLineWidth(0.45)
-            canvas.line(MARGIN_L, PAGE_H - 0.54 * inch, PAGE_W - MARGIN_R, PAGE_H - 0.54 * inch)
-        canvas.setStrokeColor(BORDER)
-        canvas.setLineWidth(0.35)
-        canvas.line(MARGIN_L, 0.52 * inch, PAGE_W - MARGIN_R, 0.52 * inch)
-        canvas.drawCentredString(PAGE_W / 2.0, 0.38 * inch, f"— {doc.page} —")
-        canvas.restoreState()
+    def blank_page(canvas, doc):
+        # Official IEEEtran conference format: NO custom running headers, rules, or page numbers
+        pass
 
     HDR_H = 1.24 * inch
 
     def draw_p1_rule(canvas, doc):
-        draw_header_footer(canvas, doc)
         canvas.saveState()
         canvas.setStrokeColor(NAVY)
-        canvas.setLineWidth(1.2)
+        canvas.setLineWidth(1.0)
         canvas.line(MARGIN_L, PAGE_H - MARGIN_T - HDR_H + 0.06 * inch, PAGE_W - MARGIN_R, PAGE_H - MARGIN_T - HDR_H + 0.06 * inch)
         canvas.restoreState()
 
-    # Load verified artifacts dynamically
     bt_a = load_json("Results/btgd_gate_ablation.json")
     bt_f = load_json("Results/btgd_followup_sweep.json")
     bt_p = load_json("Results/btgd_perpixel_ablation.json")
     tr_r = load_json("Results/btgd_transfer_robustness_3seed.json")
+    mn_r = load_json("Results/btgd_multinoise_n50_wilcoxon.json")
     syn = load_json("Results/lolv2syn_multiseed_1x_audit.json")
     mtta = load_json("Results/matched_tta_comparison.json")
     hmir = load_json("Results/hybridmirnet_32m_btgd.json")
+    hmir_done = bool(hmir and all(k in hmir for k in ("HMIR_IsupOnly", "HMIR_Unbounded", "HMIR_Bounded080")))
 
-    # Pre-build wide float bands so frame heights are EXACT (zero overflow, zero wasted gap)
+    # Clean assets (12.15 GMACs Fig 1, 2-panel overlap-free Fig 4)
+    fig1_path = "paper_figures/focused/fig02_arch_master_clean.png"
+    fig4_path = "paper_figures/focused/fig11_ablation_clean.png"
+
     fig1_band = [
         fig_box(
-            "paper_figures/ieee_v2/fig02_arch_master.png",
-            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M MIRNet CNN backbone) and compact L_RST (2.89M Restormer U-Net): dilated quadratic curve conditioning (thop 600×400 = 12.15 GMACs; diagram inset shows legacy 17.06 GMACs estimate), multi-scale restoration backbone, spatio-channel Adaptive Feature Fusion (AFF) with SNR prior, and bounded residual refinement.",
-            width=CONTENT_W, max_h=3.00 * inch,
+            fig1_path,
+            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M MIRNet CNN backbone) and compact L_RST (2.89M Restormer U-Net): dilated quadratic curve conditioning (thop 600×400 = 12.15 GMACs), multi-scale restoration backbone, spatio-channel Adaptive Feature Fusion (AFF) with SNR prior, and bounded residual refinement.",
+            width=CONTENT_W, max_h=2.36 * inch,
         ),
     ]
 
-    # Table I: Unified Efficiency (all GMACs matched @ 256x256!) & LOL-v2 Syn
+    # Table I (clean: L_MIR dropped to stay focused!)
     s_l = syn["models_1x"]
     ema_p = float(np.mean([s_l[k]["standard"]["psnr"] for k in syn["seeds"]]))
     ema_s = float(np.mean([s_l[k]["standard"]["ssim"] for k in syn["seeds"]]))
@@ -281,19 +290,18 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     lrst8 = mtta["lolv2_syn"]["L_RST_Syn384_Ep40_Raw"]["8x"]
 
     t1_data = [
-        ["Method (Venue / Source)", "Params", "GMACs @256²", "LOL-v2 Syn (PSNR / SSIM / LPIPS)", "GT-PSNR", "Protocol / Note"],
+        ["Method (Venue / Source)", "Params", "GMACs @256²", "LOL-v2 Syn (PSNR / SSIM / LPIPS)", "GT-PSNR", "Gate Loss / Note"],
         ["SNR-Net [11] (CVPR'22, pub.)", "4.01M*", "26.35", "24.14 / 0.928 / —", "—", "Published arch."],
         ["Retinexformer [12] (ICCV'23, off. 1×)", "1.61M", "15.57", "25.67 / 0.929 / 0.059", "29.03", "Verified 1× eval"],
         ["Retinexformer [12] (off. 8× TTA)", "1.61M", "15.57×8", f"{rf8['standard']['psnr']:.2f} / {rf8['standard']['ssim']:.3f} / {rf8['standard']['lpips']:.3f}", f"{rf8['gt_mean']['psnr']:.2f}", "Verified 8× TTA"],
         ["DarkIR-m [15] (CVPR'25, pub.)", "3.31M", "7.25", "25.54 / 0.934 / —", "—", "Published value"],
         ["HVI-CIDNet [14] (CVPR'25, pub.)", "1.88M", "7.57", "25.71 / 0.942 / —", "29.56", "CIDNet-oP pub."],
-        [f"L_RST EMA (ours, {n_s}-seed, 1×)", "2.89M", "42.75†", f"{ema_p:.2f} / {ema_s:.3f} / {ema_lp:.3f}", f"{ema_gp:.2f}", "val50-selected"],
-        ["L_RST s42 Raw (ours, 8× TTA)", "2.89M", "42.75×8†", f"{lrst8['standard']['psnr']:.2f} / {lrst8['standard']['ssim']:.3f} / {lrst8['standard']['lpips']:.3f}", f"{lrst8['gt_mean']['psnr']:.2f}", "val50-selected"],
-        ["L_MIR (ours, distilled, 1×)", "5.48M", "89.23†", "22.31 / 0.904 / 0.096", "—", "LOL-v2 Syn tr."],
+        [f"L_RST EMA (ours, {n_s}-seed, 1×)‡", "2.89M", "42.75†", f"{ema_p:.2f} / {ema_s:.3f} / {ema_lp:.3f}", f"{ema_gp:.2f}", "val50; w_gdiv=0.005"],
+        ["L_RST s42 Raw (ours, 8× TTA)‡", "2.89M", "42.75×8†", f"{lrst8['standard']['psnr']:.2f} / {lrst8['standard']['ssim']:.3f} / {lrst8['standard']['lpips']:.3f}", f"{lrst8['gt_mean']['psnr']:.2f}", "val50; w_gdiv=0.005"],
         ["HybridMIRNet D (ours, 1×)", "32.56M", "508.34†", "15.62 / 0.736 / 0.255", "—", "LOL-v1→Syn"],
     ]
 
-    # Table II: 15-Run 3-Seed Gate-Entropy Control (L_RST)
+    # Table II (15-run 3-seed gate-entropy control on L_RST)
     def g_stats(rows, sp, k):
         vs = [r[sp][k] for r in rows]
         return float(np.mean(vs)), float(np.std(vs, ddof=1))
@@ -321,19 +329,19 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         ])
 
     tbl12_band = [
-        Paragraph("TABLE I: Unified Efficiency (Matched 256×256 GMACs) and Zero-Leakage LOL-v2 Synthetic Accuracy", S_TCAP),
-        ieee_tbl(t1_data, [2.05 * inch, 0.58 * inch, 0.78 * inch, 1.78 * inch, 0.68 * inch, 1.15 * inch], bold_rows=[6, 7], font_size=6.55, vpad=1.75),
-        Paragraph("*SNR-Net repo default nframes=5 uses 39.12M params; paper reports 4.01M. †Measured by thop at 256×256 (matching DarkIR/HVI/RF paper resolution); full 600×400 thop counts are 156.6 (L_RST), 326.8 (L_MIR), and 1,861.6 (D) GMACs. CWNet [16] (ICCV'25) reports 27.39/0.901 on LOL-v1 and 21.65/0.860 on LOL-v2 Real (LOL-v2 Syn not uniformly tabulated). L_RST leads SSIM/GT-PSNR among listed methods, while Retinexformer, DarkIR-m, and HVI-CIDNet use fewer FLOPs.", S_TNOTE),
+        Paragraph("TABLE I: Supporting Multi-Stream Backbone Benchmark (Matched 256×256 GMACs, Zero-Leakage LOL-v2 Synthetic)", S_TCAP),
+        ieee_tbl(t1_data, [2.02 * inch, 0.56 * inch, 0.78 * inch, 1.76 * inch, 0.66 * inch, 1.24 * inch], bold_rows=[6, 7], font_size=6.5, vpad=1.7),
+        Paragraph("*SNR-Net repo default nframes=5 uses 39.12M params; paper reports 4.01M. †thop at 256×256 (matching DarkIR/HVI/RF resolution); 600×400 counts are 156.6 (L_RST) and 1,861.6 (D) GMACs. ‡Supporting context only: trained with our earlier unbounded w_gdiv=0.005 (NOT L_btgd); see Section IV for exact pre-training lineage. CWNet [16] (ICCV'25) reports 27.39/0.901 on LOL-v1 and 21.65/0.860 on LOL-v2 Real.", S_TNOTE),
         Spacer(1, 5),
         Paragraph("TABLE II: Matched Three-Seed Gate-Entropy Control on L_RST (30 Epochs @ 128×128, LOL-split/train)", S_TCAP),
-        ieee_tbl(t2_rows, [1.58 * inch, 1.56 * inch, 1.56 * inch, 0.62 * inch, 0.48 * inch, 0.64 * inch, 0.58 * inch], bold_rows=[4, 5], font_size=6.55, vpad=1.75),
-        Paragraph("All arms share identical w_isup=0.5, w_iaux=0.2 (restoring val35 L std 0.0004→0.065). *s456 uses converged ep. 30 (peak-PSNR selected noisy ep. 10: 21.90 dB / 0.824 SSIM / H=1.087, 0.0% sat). Per-pixel 0.55 drops eval15 max>0.95 to 0.01%.", S_TNOTE),
+        ieee_tbl(t2_rows, [1.58 * inch, 1.56 * inch, 1.56 * inch, 0.62 * inch, 0.48 * inch, 0.64 * inch, 0.58 * inch], bold_rows=[4, 5], font_size=6.5, vpad=1.7),
+        Paragraph("All arms share identical w_isup=0.5, w_iaux=0.2 (restoring val35 L std 0.0004→0.065). *s456 uses converged ep. 30 (peak-PSNR selected noisy ep. 10: 21.90 dB / 0.824 SSIM / H=1.087, 0.0% sat). Per-pixel 0.55 reaches 0.01% max>0.95 on eval15.", S_TNOTE),
     ]
 
     fig23_band = [
         fig_box(
             "Results/phase2_diag_btgd.png",
-            "Fig. 2. (a) Illumination map L(x) distribution (40-epoch baseline vs. Retinex supervision: per-image spatial std 0.0098→0.0468, 4.8×). (b) L_RST spatial gate weight maps (R=Raw, G=Backbone, B=Illum, eval15 #780) and val35 pixel-entropy histograms (s42): IsupOnly collapses to flat grey; unbounded L_gdiv posterizes binary; mean H_t=0.55 splits bimodally at {0, ln 2}; mean H_t=0.80 yields continuous three-branch routing.",
+            "Fig. 2. (a) Illumination map L(x) distribution (40-epoch baseline vs. Retinex supervision: per-image spatial std 0.0098→0.0468, 4.8×). (b) L_RST spatial gate weight maps (R=Raw, G=Backbone, B=Illum, eval15 #780) and val35 pixel-entropy histograms (s42): IsupOnly stays nearly flat grey; unbounded L_gdiv posterizes toward binary; mean H_t=0.55 splits bimodally near {0, ln 2}; mean H_t=0.80 yields continuous three-branch routing.",
             width=CONTENT_W, max_h=2.55 * inch,
         ),
         Spacer(1, 6),
@@ -344,7 +352,6 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         ),
     ]
 
-    # Tables III, IV, V (full width, super readable!)
     tr = tr_r["summary_3seed"]
     t3_rows = [["Arm (30ep, 3 seeds)", "strict-14 (P / S / L)", "LOL-v2 Syn (P / S)", "eval15 Gauss σ=0.05 (P±std / S / L / ΔE)", "eval15 Dark ×0.5 (P / S)"]]
     for key, lbl in [
@@ -377,7 +384,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
                 f"{rv['L_std']:.4f}", f"{rv['pixel_ent']:.3f}", f"{rv['pct_max_gt_095']:.2f}%", f"{ws:.3f}",
             ])
         else:
-            t4_rows.append([lbl, "running", "running", "—", "—", "—", "—"])
+            t4_rows.append([lbl, "in progress", "in progress", "—", "—", "—", "—"])
 
     t5_rows = [
         ["Config (15ep @ 128, 3 seeds: 42/123/456)", "val35 (P / S / L)", "eval15 (P / S / L)", "Seed Spread", "vs. D (val35 LPIPS p_H)"],
@@ -389,42 +396,45 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         ["G: 1×1 Concat fusion", "19.95 / 0.826 / 0.237", "18.70 / 0.783 / 0.255", "±0.64 dB std", "1.15×10⁻⁸ * (34/35)"],
     ]
 
+    t3_note = (
+        "Fixed-seed Gaussian noise (σ=0.05) and 0.5× darkening on eval15 (n=15). Per-Px 0.55 edges Gauss PSNR (14.31 vs. 14.30 dB, 2.3× higher seed std), "
+        "while Mean 0.80 leads SSIM (0.2070), LPIPS (1.0419), ΔE₇₆ (29.08), and has the lowest seed std (±0.35 dB). "
+        "One IsupOnly seed (14.62 dB) exceeds all three Mean 0.80 seeds (13.92–14.61 dB); treat +0.23 dB vs. IsupOnly strictly as a slight trend."
+    )
     tbl345_band = [
         Paragraph("TABLE III: Three-Seed Transfer and Corruption Robustness (All Trained on LOL-split/train, 30 Epochs)", S_TCAP),
-        ieee_tbl(t3_rows, [1.34 * inch, 1.24 * inch, 0.94 * inch, 2.34 * inch, 1.16 * inch], bold_rows=[4], font_size=6.5, vpad=1.65),
-        Paragraph("Fixed-seed Gaussian sensor noise (σ=0.05) and 0.5× darkening applied to eval15 inputs only. Mean 0.80 leads all four noise metrics with the lowest cross-seed std (±0.35 dB vs. ±0.68 dB Unbounded).", S_TNOTE),
+        ieee_tbl(t3_rows, [1.34 * inch, 1.24 * inch, 0.94 * inch, 2.34 * inch, 1.16 * inch], bold_rows=[4], font_size=6.45, vpad=1.6),
+        Paragraph(t3_note, S_TNOTE),
         Spacer(1, 5),
-        Paragraph("TABLE IV: Cross-Architecture Validation on Full 32.56M HybridMIRNet CNN (20 Epochs @ 128×128, s42)", S_TCAP),
-        ieee_tbl(t4_rows, [1.86 * inch, 1.26 * inch, 1.26 * inch, 0.66 * inch, 0.66 * inch, 0.68 * inch, 0.64 * inch], bold_rows=[3], font_size=6.5, vpad=1.65),
-        Paragraph("Tests exact same illumination supervision and L_btgd terms on the 11.3× larger MIRNet CNN backbone (Config D, lr=2e-4, batch 2×4, grad-checkpointing) on LOL-split/train→val35.", S_TNOTE),
+        Paragraph("TABLE IV: Cross-Architecture Check on Full 32.56M HybridMIRNet CNN (20 Epochs @ 128×128, s42)", S_TCAP),
+        ieee_tbl(t4_rows, [1.86 * inch, 1.26 * inch, 1.26 * inch, 0.66 * inch, 0.66 * inch, 0.68 * inch, 0.64 * inch], bold_rows=[3], font_size=6.45, vpad=1.6),
+        Paragraph("Tests identical illumination supervision and L_btgd terms on the 11.3× larger MIRNet CNN backbone (Config D, lr=2e-4, batch 2×4, grad-checkpointing) on LOL-split/train→val35.", S_TNOTE),
         Spacer(1, 5),
         Paragraph("TABLE V: Controlled 15-Epoch Three-Seed Architectural Ablations (Pre-CF Baseline; Holm-Bonferroni Tests)", S_TCAP),
-        ieee_tbl(t5_rows, [1.88 * inch, 1.24 * inch, 1.24 * inch, 0.96 * inch, 1.70 * inch], bold_rows=[3], font_size=6.5, vpad=1.65),
+        ieee_tbl(t5_rows, [1.88 * inch, 1.24 * inch, 1.24 * inch, 0.96 * inch, 1.70 * inch], bold_rows=[3], font_size=6.45, vpad=1.6),
         Paragraph("Two-sided Holm-Bonferroni p_H on 3-seed image-averaged n=35 val35 pairs. D vs. B PSNR p_H=0.942 (ns); D beats F/G PSNR by +0.83/+1.04 dB (p_H≤1.04×10⁻⁴).", S_TNOTE),
     ]
 
     fig45_band = [
         fig_box(
-            "paper_figures/ieee_v2/fig11_ablation_dual_split.png",
-            "Fig. 4. Controlled 15-epoch three-seed ablations (B–G): (a) PSNR and (b) LPIPS on val35/eval15 showing adaptive AFF outperforms uniform 1/3 and 1×1 concat fusion; (c) cross-dataset LOL-v2 transfer (pre-overlap audit note: interpret real-world transfer strictly on strict-14 in Table III).",
-            width=CONTENT_W, max_h=2.35 * inch,
+            fig4_path,
+            "Fig. 4. Controlled 15-epoch three-seed ablations (B–G): (a) PSNR and (b) LPIPS on val35 and eval15 showing adaptive AFF outperforms uniform 1/3 averaging and 1×1 concatenation. Overlap-affected LOL-v2 Real bars are intentionally excluded; unbiased transfer is reported on strict-14 in Table III.",
+            width=CONTENT_W, max_h=2.55 * inch,
         ),
         Spacer(1, 6),
         fig_box(
             "Results/day8_qualitative_sota.png",
-            "Fig. 5. Zoomed qualitative comparisons on LOL eval15 (#146, #780) and strictly unseen LOL-v2 strict-14 (00705.png): Raw input, Clean D (32.56M), L_MIR (5.48M), L_RST (2.89M), official Retinexformer, and reference GT.",
-            width=CONTENT_W, max_h=3.15 * inch,
+            "Fig. 5. Zoomed qualitative comparisons on LOL eval15 (#146, #780) and strictly unseen LOL-v2 strict-14 (00705.png): Raw input, Clean D (32.56M), L_MIR (5.48M, visual reference), L_RST (2.89M), official Retinexformer, and reference GT.",
+            width=CONTENT_W, max_h=3.05 * inch,
         ),
     ]
 
-    # Measure exact band heights + small breathing cushion
     h_fig1 = _measure_h(fig1_band, CONTENT_W) + 0.10 * inch
     h_t12 = _measure_h(tbl12_band, CONTENT_W) + 0.10 * inch
     h_f23 = _measure_h(fig23_band, CONTENT_W) + 0.10 * inch
     h_t345 = _measure_h(tbl345_band, CONTENT_W) + 0.10 * inch
     h_f45 = _measure_h(fig45_band, CONTENT_W) + 0.10 * inch
 
-    # Frames for Page 1
     f_hdr = Frame(MARGIN_L, PAGE_H - MARGIN_T - HDR_H, CONTENT_W, HDR_H, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=4, id="hdr")
     f_p1l = Frame(MARGIN_L, MARGIN_B, COL_W, FULL_H - HDR_H, leftPadding=0, rightPadding=0, topPadding=6, bottomPadding=0, id="p1l")
     f_p1r = Frame(MARGIN_L + COL_W + GUTTER, MARGIN_B, COL_W, FULL_H - HDR_H, leftPadding=0, rightPadding=0, topPadding=6, bottomPadding=0, id="p1r")
@@ -438,12 +448,12 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     )
     doc.addPageTemplates([
         PageTemplate("P1", [f_hdr, f_p1l, f_p1r], onPage=draw_p1_rule),
-        _make_topwide_tpl("P2_FIG1", h_fig1, draw_header_footer),
-        _make_topwide_tpl("P3_TBL12", h_t12, draw_header_footer),
-        _make_topwide_tpl("P4_FIG23", h_f23, draw_header_footer),
-        _make_topwide_tpl("P5_TBL345", h_t345, draw_header_footer),
-        _make_topwide_tpl("P6_FIG45", h_f45, draw_header_footer),
-        PageTemplate("P7", [f_l, f_r], onPage=draw_header_footer),
+        _make_topwide_tpl("P2_FIG1", h_fig1, blank_page),
+        _make_topwide_tpl("P3_TBL12", h_t12, blank_page),
+        _make_topwide_tpl("P4_FIG23", h_f23, blank_page),
+        _make_topwide_tpl("P5_TBL345", h_t345, blank_page),
+        _make_topwide_tpl("P6_FIG45", h_f45, blank_page),
+        PageTemplate("P7", [f_l, f_r], onPage=blank_page),
     ])
 
     tt = {t["test"]: t for t in syn["wilcoxon_holm_ema_vs_rf"]}
@@ -463,7 +473,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     ))
     if double_blind:
         story.append(Paragraph("Anonymous Authors", S_AUTH))
-        story.append(Paragraph("Paper under double-blind review (identity, institution, email, and repository URL withheld)", S_AFF))
+        story.append(Paragraph("Double-blind review submission", S_AFF))
     else:
         story.append(Paragraph("Vyom Dubey, Vijendra, and Gautam", S_AUTH))
         story.append(Paragraph(
@@ -473,12 +483,18 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         ))
     story.append(FrameBreak())
 
+    abs_hmir = (
+        "and verified cross-architecture on 32.56M HybridMIRNet. "
+        if hmir_done else
+        "with ongoing cross-architecture verification on 32.56M HybridMIRNet. "
+    )
     story.append(Paragraph(
-        "<b><i>Abstract</i>—Multi-stream Retinex enhancement networks frequently suffer two silent failure modes: "
-        "auxiliary illumination maps collapse to flat scalars, and adaptive fusion gates either remain uniform or saturate into near-binary switches under mutual-information diversity penalties. "
-        "We diagnose both pathologies formally and prove why unbounded negative mutual-information gating guarantees one-hot saturation. "
-        "We introduce a bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) alongside explicit Retinex illumination supervision, validated across 15 matched three-seed runs on lightweight Restormer-hybrid <i>L_RST</i> (2.89M) and tested cross-architecture on 32.56M HybridMIRNet. "
-        "Illumination supervision expands per-image spatial variance 4.8×, while setting target entropy above ln 2 yields 0.0% gate saturation across all three seeds and improves Gaussian sensor-noise robustness by +0.63 dB over unbounded gating with the lowest cross-seed variance.</b>",
+        "<b><i>Abstract</i>—Multi-stream Retinex enhancement networks frequently exhibit two silent internal failure modes: "
+        "auxiliary illumination maps collapse to flat scalars, and adaptive fusion gates either stay nearly uniform or saturate into near-binary switches under negative mutual-information diversity penalties. "
+        "We diagnose both pathologies formally and prove that unbounded mutual-information gating places its unique global minimum at one-hot gates, biasing optimization toward saturation. "
+        "We introduce a bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) alongside explicit Retinex illumination supervision, evaluated across 15 matched three-seed runs on lightweight Restormer-hybrid <i>L_RST</i> (2.89M) "
+        + abs_hmir +
+        "Illumination supervision expands per-image spatial variance 4.8×, while setting target entropy above ln 2 yields 0.0% gate saturation across all three seeds and avoids the severe saturation-induced noise drop of unbounded gating with comparable clean fidelity.</b>",
         S_ABS,
     ))
     story.append(Paragraph(
@@ -495,16 +511,16 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     ))
     story.append(Paragraph(
         "First, learned illumination maps <i>L</i> collapse to nearly constant scalars, depriving downstream gating and curve modulation of spatial structure. "
-        "Second, standard mutual-information gate diversity penalties (<i>L</i><sub>gdiv</sub>) push softmax branch weights to near-binary one-hot extremes, routing noisy shadow pixels entirely into a single stream and amplifying sensor noise.",
+        "Second, our initial negative mutual-information gate diversity loss (<i>L</i><sub>gdiv</sub>) places its optimum at near-binary one-hot branch weights, biasing optimization toward hard switching that can amplify raw-branch sensor noise.",
         S_BODY,
     ))
     story.append(Paragraph(
-        "Rather than bundling unrelated post-processing, weight-merging, or downstream detection pipelines, this paper focuses strictly on diagnosing, proving, and fixing these internal collapse mechanisms under leakage-free evaluation protocols. Our contributions are threefold:",
+        "Rather than bundling unrelated post-processing, weight-merging, or downstream detection pipelines, this diagnostic study focuses strictly on analyzing and controlling these internal collapse mechanisms under leakage-free evaluation protocols. Our contributions are threefold:",
         S_BODY,
     ))
-    story.append(Paragraph("• <b>Collapse diagnosis and Proposition 1:</b> We prove analytically that unbounded <i>L</i><sub>gdiv</sub> attains its unique global minimum at 1/3-balanced one-hot gates, and derive the exact bimodal saturation bound 1−<i>H</i><sub>t</sub>/ln 2 for mean-entropy targeting.", S_BUL))
-    story.append(Paragraph("• <b>Bounded target-entropy gate control (<i>L</i><sub>btgd</sub>):</b> Replacing unbounded <i>L</i><sub>gdiv</sub> with quadratic target-entropy control eliminates saturation when <i>H</i><sub>t</sub>&gt;ln 2, verified across 15 matched three-seed runs (including a causal per-pixel variant <i>L</i><sub>btgd,px</sub>) and tested cross-architecture on 32.56M HybridMIRNet.", S_BUL))
-    story.append(Paragraph("• <b>Honest leakage-free benchmarking &amp; noise robustness:</b> We audit train/test MD5 overlap, report unified 256×256 efficiency–accuracy tables including 2025 baselines, and evaluate clean, transfer, and sensor-noise settings—showing <i>L</i><sub>btgd</sub> yields measurable robustness gains while tying <i>IsupOnly</i> on clean in-domain fidelity.", S_BUL))
+    story.append(Paragraph("• <b>Collapse diagnosis and Proposition 1 (with proof):</b> We prove that unbounded <i>L</i><sub>gdiv</sub> attains its unique global minimum at 1/3-balanced one-hot gates (favoring saturation), and derive the exact bimodal saturation bound 1−<i>H</i><sub>t</sub>/ln 2 for mean-entropy targeting.", S_BUL))
+    story.append(Paragraph("• <b>Bounded target-entropy gate control (<i>L</i><sub>btgd</sub>):</b> Replacing unbounded <i>L</i><sub>gdiv</sub> with quadratic target-entropy control eliminates saturation empirically when <i>H</i><sub>t</sub>&gt;ln 2 across 15 matched three-seed runs on <i>L_RST</i>, including a causal per-pixel probe (<i>L</i><sub>btgd,px</sub>).", S_BUL))
+    story.append(Paragraph("• <b>Honest leakage-free auditing:</b> We audit train/test MD5 overlap, report unified 256×256 efficiency–accuracy tables including 2025 baselines, and evaluate clean, transfer, and sensor-noise regimes transparently—treating clean parity with <i>IsupOnly</i> and small noise margins honestly as diagnostic findings.", S_BUL))
 
     story.append(Paragraph("II. RELATED WORK", S_H1))
     story.append(Paragraph(
@@ -513,7 +529,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Transformers, State-Space, and 2025–26 Restoration Backbones.</i> MIRNet [3] and MIRNet-v2 [10] exchange multi-resolution context via dual attention, whereas Restormer [4] models global channel dependencies efficiently. "
+        "<i>Transformers, State-Space, and 2025–26 Backbones.</i> MIRNet [3] and MIRNet-v2 [10] exchange multi-resolution context via dual attention, whereas Restormer [4] models global channel dependencies efficiently. "
         "Domain-specific networks pair physical priors with modern backbones: SNR-Net [11] incorporates signal-to-noise priors, Retinexformer [12] embeds illumination-guided attention in a one-stage Transformer, and RetinexMamba [13] substitutes linear-complexity state-space blocks. "
         "Recent 2025 advances decouple color and intensity in HVI space (HVI-CIDNet [14]), combine multi-task restoration efficiently (DarkIR [15], 3.31M), or apply causal wavelet decomposition (CWNet [16]). "
         "Unpaired and generative baselines [17], [18] expand zero-reference applicability.",
@@ -530,8 +546,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     story.append(Paragraph(
         _sym("We study two distinct multi-stream architectures sharing identical four-stage Retinex conditioning and adaptive three-branch fusion (Fig. 1): "
              "<b>HybridMIRNet</b> (32.56M parameters, Config D), pairing dilated quadratic curves with a multi-scale residual CNN backbone [3]; and "
-             "<b>L_RST</b> (2,892,427 parameters, 11.3× smaller), substituting a lightweight three-scale Restormer U-Net [4] (channel width <i>dim</i>=48, blocks (2, 3, 4), attention heads (2, 4, 8), MDTA+GDFN blocks). "
-             "We also report distilled compact <b>L_MIR</b> (5.48M) for short-budget context."),
+             "<b>L_RST</b> (2,892,427 parameters, 11.3× smaller), substituting a lightweight three-scale Restormer U-Net [4] (channel width <i>dim</i>=48, blocks (2, 3, 4), attention heads (2, 4, 8), MDTA+GDFN blocks)."),
         S_BODY,
     ))
     story.append(Paragraph(
@@ -542,7 +557,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         S_BODY,
     ))
 
-    # ================== PAGE 2: FIG 1 + METHOD B/C + PROP 1 + SETUP ==================
+    # ================== PAGE 2: FIG 1 + LATEX EQNS + PROP 1 + PROOF + SETUP ==================
     story.append(NextPageTemplate("P2_FIG1"))
     story.append(PageBreak())
     story.extend(fig1_band)
@@ -554,8 +569,8 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
         "We add a self-consistent Retinex illumination loss and an auxiliary curve-output anchor:",
         S_BODY,
     ))
-    story.append(eq_row("L_isup = || L − clamp( B_9(max_c I) / (B_9(max_c I_gt) + 0.05), 0.02, 1 ) ||_1", 1))
-    story.append(eq_row("L_iaux = || I_il − I_gt ||_1 ,    M_snr = s / (s + 1)", 2))
+    story.append(eq_img_row("paper_figures/focused/eq1_isup.png", 1, max_h=0.42 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq2_iaux_snr.png", 2, max_h=0.33 * inch))
     story.append(Paragraph(
         "where <i>B</i><sub>9</sub> denotes a 9×9 reflect-padded box blur and <i>s</i> = <i>B</i><sub>5</sub>(<i>Y</i>)/(|<i>Y</i>−<i>B</i><sub>5</sub>(<i>Y</i>)|+10<sup>−3</sup>) estimates local signal-to-noise ratio appended to the AFF gate input.",
         S_BODY,
@@ -563,41 +578,45 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
 
     story.append(Paragraph("<i>C. Gate-Collapse Mechanism and Bounded Entropy Fix</i>", S_H2))
     story.append(Paragraph(
-        "To discourage uniform 1/3–1/3–1/3 gate averaging, prior mutual-information regularization minimizes negative MI <i>L</i><sub>gdiv</sub> = <i>E<sub>p</sub></i>[<i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)] − <i>H</i>(<i>μ<sub>W</sub></i>), where <i>μ<sub>W</sub></i> is the spatial-batch mean branch vector and <i>H</i>(·) is Shannon entropy in nats. "
-        "We instead propose bounded target-entropy regularization (<i>L</i><sub>btgd</sub>) and its per-pixel causal probe (<i>L</i><sub>btgd,px</sub>):",
+        "To discourage uniform 1/3–1/3–1/3 gate averaging, our initial formulation applied an unbounded negative mutual-information diversity loss <i>L</i><sub>gdiv</sub> = <i>E<sub>p</sub></i>[<i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)] − <i>H</i>(<i>μ<sub>W</sub></i>), where <i>μ<sub>W</sub></i> is the spatial-batch mean branch vector and <i>H</i>(·) is Shannon entropy in nats. "
+        "We replace it with bounded target-entropy regularization (<i>L</i><sub>btgd</sub>) and its per-pixel causal probe (<i>L</i><sub>btgd,px</sub>):",
         S_BODY,
     ))
-    story.append(eq_row("L_btgd = ( E_p[H(W_s|p)] − H_t )^2 − H(μ_W)", 3))
-    story.append(eq_row("L_btgd,px = E_p[ ( H(W_s|p) − H_t )^2 ] − H(μ_W)", 4))
+    story.append(eq_img_row("paper_figures/focused/eq3_btgd.png", 3, max_h=0.32 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq4_btgd_px.png", 4, max_h=0.32 * inch))
 
     story.append(prop_box(
         "<b>Proposition 1 (One-Hot Optimum &amp; Bimodal Bound).</b> For <i>K</i>=3 softmax branches:<br/>"
-        "<i>(i)</i> Unbounded <i>L</i><sub>gdiv</sub> attains its unique global minimum −ln 3 = −1.099 strictly at 1/3-balanced one-hot gates (<i>H</i>=0, <i>μ<sub>W</sub></i>=1/3), strictly below 2-way 50/50 (−0.406) and uniform (0.000). Gradient descent therefore drives gates toward binary switching.<br/>"
+        "<i>(i)</i> Unbounded <i>L</i><sub>gdiv</sub> attains its unique global minimum −ln 3 ≈ −1.099 strictly at 1/3-balanced one-hot gates (<i>H</i>=0, <i>μ<sub>W</sub></i>=1/3), strictly below 2-way 50/50 (−0.406) and uniform (0.000), favoring binary switching.<br/>"
         "<i>(ii)</i> Bounded <i>L</i><sub>btgd</sub> attains −ln 3 on the interior manifold <i>E<sub>p</sub></i>[<i>H</i>]=<i>H</i><sub>t</sub>, <i>μ<sub>W</sub></i>=1/3, raising one-hot above the optimum (−0.796 at <i>H</i><sub>t</sub>=0.55; −0.459 at 0.80).<br/>"
-        "<i>(iii)</i> Under mean-entropy <i>L</i><sub>btgd</sub>, any {0, ln 2} bimodal mixture contains at most 1−<i>H</i><sub>t</sub>/ln 2 one-hot pixels (20.7% at <i>H</i><sub>t</sub>=0.55). Choosing <i>H</i><sub>t</sub> &gt; ln 2 = 0.693 forbids {0, ln 2} mixtures (note {0, ln 3} remains feasible in theory, yet empirically drives saturation to 0.0%). Per-pixel <i>L</i><sub>btgd,px</sub> penalizes every pixel directly, eliminating {0, ln 2} mixing even below ln 2."
+        "<i>(iii)</i> Under mean-entropy <i>L</i><sub>btgd</sub>, any {0, ln 2} bimodal mixture contains at most 1−<i>H</i><sub>t</sub>/ln 2 one-hot pixels (20.7% at <i>H</i><sub>t</sub>=0.55). Choosing <i>H</i><sub>t</sub>&gt;ln 2 forbids {0, ln 2} mixtures (note {0, ln 3} remains feasible in theory, yet empirically yields 0.0% saturation). Per-pixel <i>L</i><sub>btgd,px</sub> penalizes every pixel directly, eliminating {0, ln 2} mixing even below ln 2.<br/>"
+        "<b>Proof.</b> <i>(i)</i> Since <i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)≥0 with equality iff <i>W<sub>s</sub></i>(<i>p</i>) is one-hot, and <i>H</i>(<i>μ<sub>W</sub></i>)≤ln 3 with equality iff <i>μ<sub>W</sub></i>=(1/3, 1/3, 1/3) (Gibbs' inequality), we have <i>L</i><sub>gdiv</sub>≥−ln 3 with equality iff every pixel is one-hot and branch frequencies equal 1/3. Any non-degenerate smoothing strictly raises <i>E<sub>p</sub></i>[<i>H</i>]&gt;0. "
+        "<i>(ii)</i> Both (<i>E<sub>p</sub></i>[<i>H</i>]−<i>H</i><sub>t</sub>)<sup>2</sup>≥0 and −<i>H</i>(<i>μ<sub>W</sub></i>)≥−ln 3 are simultaneously minimized at <i>E<sub>p</sub></i>[<i>H</i>]=<i>H</i><sub>t</sub> and <i>μ<sub>W</sub></i>=1/3; at one-hot gates, <i>L</i><sub>btgd</sub>=<i>H</i><sub>t</sub><sup>2</sup>−ln 3&gt;−ln 3 for all <i>H</i><sub>t</sub>&gt;0. "
+        "<i>(iii)</i> For a fraction <i>α</i> of one-hot pixels (<i>H</i>=0) and 1−<i>α</i> of 2-way uniform pixels (<i>H</i>=ln 2), matching mean entropy gives (1−<i>α</i>)ln 2 = <i>H</i><sub>t</sub> ⇒ <i>α</i> = 1−<i>H</i><sub>t</sub>/ln 2 (≤0 when <i>H</i><sub>t</sub>&gt;ln 2). "
+        "For <i>L</i><sub>btgd,px</sub>, both <i>H</i>=0 and <i>H</i>=ln 2 incur strictly positive squared penalties when 0&lt;<i>H</i><sub>t</sub>&lt;ln 2, uniquely favoring interior pixels with <i>H</i>(<i>p</i>)=<i>H</i><sub>t</sub>. □"
     ))
 
     story.append(Paragraph("IV. EXPERIMENTAL SETUP AND PROTOCOLS", S_H1))
     story.append(Paragraph(
         "<i>Datasets and MD5 Leakage Audit.</i> On <b>LOL-v1</b>, we hold out 35 pairs from <i>our485</i> as validation (<i>val35</i>; 450 train) and evaluate on <i>eval15</i> solely after freezing hyperparameters. "
-        "MD5 auditing reveals that 86/100 <i>LOL-v2 Real</i> test pairs share exact input or ground-truth files with LOL-v1 <i>our485</i>; we therefore isolate the <b>14 zero-overlap pairs (<i>strict-14</i>)</b> for unbiased cross-dataset transfer and note its small sample size. "
-        "Internally, <i>LOL-v2 Real</i> Train (689) and Test (100) have <b>0/100</b> overlapping files, as does <i>LOL-v2 Synthetic</i> (900 Train / 100 Test; we split 850 train / 50 fixed-seed <i>val50</i>).",
+        "MD5 auditing reveals that 86/100 <i>LOL-v2 Real</i> test pairs share exact input or ground-truth files with LOL-v1 <i>our485</i>; we therefore isolate the <b>14 zero-overlap pairs (<i>strict-14</i>)</b> for unbiased transfer and note its small sample size. "
+        "Internally, <i>LOL-v2 Real</i> Train (689) and Test (100) have <b>0/100</b> overlap, as does <i>LOL-v2 Synthetic</i> (900 Train / 100 Test; split 850 train / 50 fixed-seed <i>val50</i>).",
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Controlled Gate-Ablation Recipe.</i> All 15 controlled gate-entropy runs train <i>L_RST</i> for <b>30 epochs</b> at 128×128 random crops (batch 4, grad-accum 2, AdamW lr=3×10<sup>−4</sup>, cosine decay to 10<sup>−6</sup>, 2-epoch warmup, AMP FP16) with Charbonnier+SSIM, <i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2, and three fixed seeds {42, 123, 456}. "
-        "Cross-architecture validation trains 32.56M <b>HybridMIRNet</b> Config D for 20 epochs @ 128×128 (batch 2, grad-accum 4, gradient checkpointing, lr=2×10<sup>−4</sup>, seed 42) on the identical split.",
+        "<i>Controlled Gate-Ablation Recipe.</i> All 15 controlled gate-entropy runs train <i>L_RST</i> for <b>30 epochs</b> at 128×128 crops (batch 4, grad-accum 2, AdamW lr=3×10<sup>−4</sup>, cosine decay to 10<sup>−6</sup>, 2-epoch warmup, AMP FP16) with Charbonnier+SSIM, <i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2, and seeds {42, 123, 456}. "
+        "Cross-architecture checking trains 32.56M <b>HybridMIRNet</b> Config D for 20 epochs @ 128×128 (batch 2, grad-accum 4, gradient checkpointing, lr=2×10<sup>−4</sup>, seed 42) on the identical split.",
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>In-Domain LOL-v2 Synthetic Recipe.</i> <i>L_RST</i> fine-tunes at 384×384 zero-crop patches (batch 2×2 DDP on 2×T4, 65–80 epochs, lr=5×10<sup>−5</sup>, 3-epoch warmup, Charbonnier + 0.25 SSIM, <i>w</i><sub>color</sub>=0, 90° rotations, <i>w</i><sub>isup</sub>=0.1, <i>w</i><sub>iaux</sub>=0.05, <i>w</i><sub>gdiv</sub>=0.005, EMA=0.995, strictly selected on <i>val50</i>). "
-        "All pairwise comparisons use <b>two-sided Wilcoxon signed-rank tests with family-wise Holm-Bonferroni correction (<i>p</i><sub>H</sub>)</b>. "
-        "Unrelated post-processing, weight-merging, test-monitored, and downstream detection runs are excluded from this paper's claims.",
+        "<i>Supporting LOL-v2 Synthetic Lineage (Explicit Disclosure).</i> Prior to <i>LOL-v2 Synthetic</i> fine-tuning, <i>L_RST</i> was pretrained on LOL-v1 <i>LOL_split/train</i> (450 pairs, zero <i>eval15</i> or <i>LOL-v2 Syn</i> data) at 128→256² with Charbonnier+SSIM and <i>w</i><sub>color</sub>=0, then fine-tuned on <i>LOL-v2 Syn</i> 850/50 at 256² (250ep, lr=2×10<sup>−4</sup>) and polished locally. "
+        "Final 384×384 zero-crop DDP runs (batch 2×2 on 2×T4, 65–120ep, lr=5×10<sup>−5</sup>, EMA=0.995, selected strictly on <i>val50</i>) used <i>w</i><sub>isup</sub>=0.1, <i>w</i><sub>iaux</sub>=0.05, and <b>our earlier <i>w</i><sub>gdiv</sub>=0.005 (NOT <i>L</i><sub>btgd</sub>)</b>. "
+        "Table I is therefore supporting backbone context, not empirical proof of <i>L</i><sub>btgd</sub>.",
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Internal Diagnostic Metrics.</i> Alongside PSNR, SSIM, AlexNet LPIPS, and CIELAB ΔE<sub>76</sub>, we log four internal health statistics over evaluation pixels: "
-        "illumination spatial std <i>L</i><sub>std</sub> (collapsed if ≈0), mean pixel gate entropy <i>H</i> = <i>E<sub>p</sub></i>[<i>H</i>(<i>W<sub>s</sub></i>|<i>p</i>)] (nats, max ln 3 = 1.099), global mean-branch entropy <i>H<sub>μ</sub></i> = <i>H</i>(<i>μ<sub>W</sub></i>), one-hot saturation fraction (max<sub>b</sub> <i>W<sub>s,b</sub></i> &gt; 0.95), and average per-branch spatial std (<i>ws</i> std).",
+        "<i>Metrics and Statistics.</i> Alongside PSNR, SSIM, AlexNet LPIPS, and CIELAB ΔE<sub>76</sub>, we log illumination std <i>L</i><sub>std</sub>, mean pixel entropy <i>H</i>, global branch entropy <i>H<sub>μ</sub></i>, saturation fraction (max<sub>b</sub> <i>W<sub>s,b</sub></i>&gt;0.95), and mean branch spatial std (<i>ws</i> std). "
+        "Pairwise tests use two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (<i>p</i><sub>H</sub>).",
         S_BODY,
     ))
 
@@ -608,100 +627,87 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     story.append(FrameBreak())
 
     story.append(Paragraph("V. EXPERIMENTAL RESULTS", S_H1))
-    story.append(Paragraph("<i>A. Zero-Leakage Multi-Seed LOL-v2 Synthetic Comparison</i>", S_H2))
+    story.append(Paragraph("<i>A. Supporting Multi-Stream Backbone Context (LOL-v2 Syn)</i>", S_H2))
     story.append(Paragraph(
         f"Table I places compact <i>L_RST</i> (2.89M) alongside official Retinexformer [12] and published 2025 architectures [14], [15] on the matched 256×256 GMAC scale. "
-        f"We report efficiency transparently: Retinexformer (15.57 GMACs), DarkIR-m (7.25 GMACs), and HVI-CIDNet (7.57 GMACs) are substantially lighter in FLOPs than <i>L_RST</i> (42.75 GMACs). "
-        f"In accuracy, <i>L_RST</i> EMA ({n_s}-seed 1× mean: {ema_p:.2f} dB / {ema_s:.4f} SSIM / {ema_lp:.4f} LPIPS) exceeds published DarkIR-m (25.54 / 0.934) and HVI-CIDNet (25.71 / 0.942, GT-PSNR 29.56 vs. {ema_gp:.2f}).",
+        f"Efficiency is reported transparently: Retinexformer (15.57 GMACs), DarkIR-m (7.25 GMACs), and HVI-CIDNet (7.57 GMACs) are lighter in FLOPs than <i>L_RST</i> (42.75 GMACs). "
+        f"In restoration accuracy, <i>L_RST</i> EMA ({n_s}-seed 1× mean: {ema_p:.2f} dB / {ema_s:.4f} SSIM / {ema_lp:.4f} LPIPS) exceeds published DarkIR-m (25.54 / 0.934) and HVI-CIDNet (25.71 / 0.942, GT-PSNR 29.56 vs. {ema_gp:.2f}).",
         S_BODY,
     ))
-    def _fmt_p(p: float) -> str:
-        if p < 1e-3:
-            m, e = f"{p:.2e}".split("e")
-            ei = int(e)
-            sup = str(ei).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-            return f"{m}×10{sup}"
-        return f"{p:.3f}"
-
     story.append(Paragraph(
         f"Under exact matched 1× single-pass inference (<i>n</i>=100, {n_s} seeds), <i>L_RST</i> EMA beats official Retinexformer on <b>4/6 Holm-Bonferroni tests</b>: "
         f"SSIM ({k_s['ours']:.4f} vs. {k_s['ref']:.4f}, <i>p</i><sub>H</sub>={_fmt_p(k_s['p_holm'])}, {k_s['wins']}), "
         f"LPIPS ({k_l['ours']:.4f} vs. {k_l['ref']:.4f}, <i>p</i><sub>H</sub>={_fmt_p(k_l['p_holm'])}, {k_l['wins']}), "
         f"GT-PSNR ({k_gp['ours']:.2f} vs. {k_gp['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_gp['p_holm'])}, {k_gp['wins']}), and "
         f"GT-SSIM ({k_gs['ours']:.4f} vs. {k_gs['ref']:.4f}, <i>p</i><sub>H</sub>={_fmt_p(k_gs['p_holm'])}, {k_gs['wins']}). "
-        f"Standard PSNR (+{k_p['ours']-k_p['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_p['p_holm'])}, ns, {k_p['wins']}) and ΔE<sub>76</sub> (<i>p</i><sub>H</sub>={_fmt_p(k_de['p_holm'])}, ns, {k_de['wins']}) favor <i>L_RST</i> nominally without statistical significance.",
+        f"Standard PSNR (+{k_p['ours']-k_p['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_p['p_holm'])}, ns, {k_p['wins']}) and ΔE<sub>76</sub> (<i>p</i><sub>H</sub>={_fmt_p(k_de['p_holm'])}, ns, {k_de['wins']}) are non-significant. "
+        "We reiterate that these checkpoints used <i>w</i><sub>gdiv</sub>=0.005 rather than <i>L</i><sub>btgd</sub>; they establish backbone competence prior to our controlled entropy ablations.",
         S_BODY,
     ))
 
     story.append(Paragraph("<i>B. Gate-Collapse Diagnosis and 15-Run Entropy Control</i>", S_H2))
     story.append(Paragraph(
-        "Table II and Figs. 2–3 confirm Proposition 1 quantitatively across 15 matched three-seed runs. "
+        "Table II and Figs. 2–3 test Proposition 1 empirically across 15 matched three-seed runs. "
         "First, illumination supervision alone cures flat <i>L</i> maps: on 40-epoch HybridMIRNet, per-image spatial std expands 4.8× (0.0098→0.0468, Fig. 2(a)). "
-        "On 20-epoch single-term ablations on <i>L_RST</i> (s42), <i>L</i><sub>isup</sub>+<i>L</i><sub>iaux</sub> accounts for the entire variance recovery (0.0004→0.0681), whereas adding SNR+attention without illumination supervision leaves <i>L</i> flat (0.0006).",
+        "On 20-epoch single-term ablations on <i>L_RST</i> (s42), <i>L</i><sub>isup</sub>+<i>L</i><sub>iaux</sub> accounts for the full variance recovery (0.0004→0.0681), whereas adding SNR+attention without illumination supervision leaves <i>L</i> flat (0.0006).",
         S_BODY,
     ))
     story.append(Paragraph(
-        "Second, unbounded <i>L</i><sub>gdiv</sub> reliably collapses to near-binary one-hot switches on every seed (<i>H</i>=0.033, 94.0% max&gt;0.95, Fig. 2(b)), degrading SSIM (−0.0094 on <i>val35</i>) and LPIPS (+0.0086) relative to <i>IsupOnly</i>. "
-        "Conversely, omitting gate diversity entirely (<i>IsupOnly</i>) leaves weights essentially flat (<i>H</i>=1.083/1.099, <i>ws</i> std 0.016)—confirming both ends of the collapse spectrum occur empirically.",
+        "Second, unbounded <i>L</i><sub>gdiv</sub> collapses consistently to near-binary one-hot switches on every seed (<i>H</i>=0.033, 94.0% max&gt;0.95, Fig. 2(b)), degrading SSIM (−0.0094 on <i>val35</i>) and LPIPS (+0.0086) relative to <i>IsupOnly</i>. "
+        "Conversely, omitting gate diversity entirely (<i>IsupOnly</i>) leaves weights essentially flat (<i>H</i>=1.083/1.099, <i>ws</i> std 0.016)—confirming both ends of the collapse spectrum arise in practice.",
         S_BODY,
     ))
     story.append(Paragraph(
         "Third, bounded <i>L</i><sub>btgd</sub> tracks the chosen target <i>H</i><sub>t</sub> accurately (Fig. 3(a)) while keeping global branch balance near optimal (<i>H<sub>μ</sub></i>=1.095–1.098 vs. ln 3=1.099). "
-        "At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), empirical saturation (23.5%) closely matches Proposition 1's bimodal bound (20.7%) and Fig. 2(b) reveals the exact predicted {0, ln 2} bimodal entropy spike. "
-        "Raising <i>H</i><sub>t</sub>=0.80 (&gt;ln 2) yields <b>0.00% saturation on all three seeds</b> with smooth semantic routing (<i>ws</i> std 0.209 vs. 0.016 flat). "
-        "Per-pixel <i>L</i><sub>btgd,px</sub> (0.55) causally validates the bimodal mechanism by crushing saturation 783× (23.5%→0.03% <i>val35</i>, 0.01% <i>eval15</i>), though rigid per-pixel locking trades ~0.18 dB clean PSNR relative to flexible mean-entropy <i>L</i><sub>btgd</sub>.",
+        "At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), empirical saturation (23.5%) closely matches Proposition 1's bimodal bound (20.7%) and Fig. 2(b) exhibits the predicted {0, ln 2} bimodal entropy spike. "
+        "Raising <i>H</i><sub>t</sub>=0.80 (&gt;ln 2) yields <b>0.00% saturation on all three seeds</b> with smooth routing (<i>ws</i> std 0.209 vs. 0.016 flat). "
+        "Per-pixel <i>L</i><sub>btgd,px</sub> (0.55) causally confirms the bimodal mechanism by crushing saturation 783× (23.5%→0.03% <i>val35</i>, 0.01% <i>eval15</i>), trading ~0.18 dB clean PSNR relative to flexible mean-entropy <i>L</i><sub>btgd</sub>.",
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Checkpoint-Selection Note.</i> On seed 456 of <i>H</i><sub>t</sub>=0.80, peak-PSNR early stopping picked a transient noisy Epoch 10 spike (21.90 dB / 0.824 SSIM / <i>H</i>=1.087) before the gate regularizer converged; Table II transparently uses converged Epoch 30 (<i>H</i>=0.814, 0.0% sat), matching seeds 42 and 123.",
+        "<i>Checkpoint-Selection Note.</i> On seed 456 of <i>H</i><sub>t</sub>=0.80, peak-PSNR selection picked a transient noisy Epoch 10 spike (21.90 dB / 0.824 SSIM / <i>H</i>=1.087) before entropy converged; Table II reports converged Epoch 30 (<i>H</i>=0.814, 0.0% sat), matching seeds 42 and 123.",
         S_BODY,
     ))
 
-    # ================== PAGE 4: FIG 2 & 3 + RESULTS C & D ==================
+    # ================== PAGE 4: FIG 2 & 3 + RESULTS C, D, E ==================
     story.append(NextPageTemplate("P4_FIG23"))
     story.append(PageBreak())
     story.extend(fig23_band)
     story.append(FrameBreak())
 
-    story.append(Paragraph("<i>C. Does Bounded Entropy Help? Transfer and Noise Robustness</i>", S_H2))
+    story.append(Paragraph("<i>C. Transfer and Sensor-Noise Robustness (Honest Assessment)</i>", S_H2))
     story.append(Paragraph(
-        "Table III addresses the crucial reviewer question honestly: beyond aesthetic gate maps, does bounded entropy deliver tangible downstream benefit? "
+        "Table III evaluates whether bounded entropy provides downstream benefit beyond healthier gate maps. "
         "On <b>clean</b> in-domain splits (Table II), <i>L</i><sub>btgd</sub> and <i>IsupOnly</i> perform closely (within 0.11 dB; overlapping error bars in Fig. 3(c)). "
-        "On clean cross-dataset transfer, <i>L</i><sub>btgd</sub> (0.55) marginally edges <i>strict-14</i> SSIM (0.7999 vs. 0.7985) and <i>LOL-v2 Syn</i> PSNR (17.49 vs. 17.39), whereas <i>IsupOnly</i> marginally leads <i>strict-14</i> LPIPS (0.2319 vs. 0.2360) and 0.5× darkening SSIM (0.7806 vs. 0.7726).",
+        "On clean cross-dataset transfer, Mean 0.55 edges <i>strict-14</i> SSIM (0.7999 vs. 0.7985) and <i>LOL-v2 Syn</i> PSNR (17.49 vs. 17.39), whereas <i>IsupOnly</i> slightly leads <i>strict-14</i> LPIPS (0.2319 vs. 0.2360) and 0.5× darkening SSIM (0.7806 vs. 0.7726).",
         S_BODY,
     ))
     story.append(Paragraph(
-        "Under <b>Gaussian sensor noise (σ=0.05)</b>, however, a clear monotonic separation emerges: binary hard-switching (<i>Unbounded</i>, 94.0% sat) amplifies noisy raw-branch pixels and drops to 13.67 dB / 0.1832 SSIM / 1.0901 LPIPS (ΔE<sub>76</sub>=31.41), while uniform <i>IsupOnly</i> averages 1/3 raw noise everywhere (14.07 dB / 0.1976 SSIM / 1.0599 LPIPS). "
-        "Non-saturated <b><i>L</i><sub>btgd</sub> (<i>H</i><sub>t</sub>=0.80)</b> achieves the best noise robustness on every metric (<b>14.30 dB, 0.2070 SSIM, 1.0419 LPIPS, 29.08 ΔE<sub>76</sub></b>; +0.63 dB vs. <i>Unbounded</i>, +0.23 dB vs. <i>IsupOnly</i>) with the <b>lowest cross-seed variance</b> (±0.35 dB vs. ±0.68 <i>Unbounded</i> and ±0.82 <i>Per-Pixel</i>). "
-        "Thus, bounded entropy primarily stabilizes gate behavior against noise amplification rather than inflating clean-image PSNR.",
+        "Under <b>Gaussian sensor noise (σ=0.05, eval15, n=15)</b>, unbounded hard-switching (94.0% sat) drops to 13.67±0.68 dB / 0.1832 SSIM / 1.0901 LPIPS (ΔE<sub>76</sub>=31.41). "
+        "Mean 0.80 attains the lowest LPIPS (1.0419), ΔE<sub>76</sub> (29.08), best SSIM (0.2070), and lowest cross-seed std (±0.35 dB vs. ±0.68 <i>Unbounded</i> and ±0.82 <i>Per-Px</i>), while Per-Px 0.55 edges PSNR by 0.01 dB (14.31±0.82 vs. 14.30±0.35 dB). "
+        "Crucially, compared with <i>IsupOnly</i> (14.07±0.57 dB; one seed reaches 14.62 dB, exceeding all three Mean 0.80 seeds), the +0.23 dB mean gain lies within seed variance and represents a <i>slight stabilizing trend</i> rather than a conclusive superiority claim.",
         S_BODY,
     ))
 
     story.append(Paragraph("<i>D. Cross-Architecture Check on 32.56M HybridMIRNet</i>", S_H2))
-    if hmir and all(k in hmir for k in ("HMIR_IsupOnly", "HMIR_Unbounded", "HMIR_Bounded080")):
+    if hmir_done:
         story.append(Paragraph(
-            "Table IV verifies that both collapse modes and the <i>L</i><sub>btgd</sub> fix generalize from Transformer-hybrid <i>L_RST</i> (2.89M) to the 11.3× larger MIRNet CNN backbone (32.56M HybridMIRNet Config D), confirming Proposition 1 is architecture-agnostic across distinct multi-branch families.",
+            "Table IV reports the three core arms replicated on the 11.3× larger 32.56M HybridMIRNet CNN backbone (Config D, 20ep @ 128×128, s42), testing directly whether Proposition 1's collapse modes and entropy control generalize beyond Restormer-based <i>L_RST</i>.",
             S_BODY,
         ))
     else:
         story.append(Paragraph(
-            "To verify that Proposition 1 is not an artifact of Restormer attention blocks, Table IV replicates the three core arms (<i>IsupOnly</i>, <i>Unbounded</i>, and <i>L</i><sub>btgd</sub> <i>H</i><sub>t</sub>=0.80) on the 11.3× larger 32.56M <b>HybridMIRNet</b> CNN backbone (Config D, 20ep @ 128×128, s42). "
-            "Results populate automatically upon completion of the active local run.",
+            "To test whether the same collapse dynamics replicate outside Restormer attention blocks, Table IV sets up the three core arms (<i>IsupOnly</i>, <i>Unbounded</i>, <i>L</i><sub>btgd</sub> <i>H</i><sub>t</sub>=0.80) on the 11.3× larger 32.56M <b>HybridMIRNet</b> CNN backbone (Config D, 20ep @ 128×128, s42). "
+            "Until those runs complete, our empirical collapse-fix claims apply strictly to <i>L_RST</i>.",
             S_BODY,
         ))
 
-    story.append(Paragraph("<i>E. Architectural Controls and Short-Budget Baselines</i>", S_H2))
+    story.append(Paragraph("<i>E. Multi-Stream Architectural Controls (15ep, 3 Seeds)</i>", S_H2))
     story.append(Paragraph(
-        "Table V and Fig. 4 isolate the multi-stream architectural components prior to entropy regularization (15 epochs, three seeds {42, 123, 456}). "
+        "Table V and Fig. 4 isolate the multi-stream architectural components prior to entropy regularization (15 epochs, seeds {42, 123, 456}). "
         "Full Hybrid D improves <i>val35</i> LPIPS decisively over MIRNet-only B (0.225 vs. 0.275, <i>p</i><sub>H</sub>=8.15×10<sup>−10</sup>, 34/35 wins) while tying PSNR (20.99 vs. 20.96 dB, <i>p</i><sub>H</sub>=0.942, ns). "
         "Replacing adaptive AFF with uniform 1/3 averaging (Config F) or 1×1 concatenation (Config G) hurts both PSNR (−0.83 / −1.04 dB, <i>p</i><sub>H</sub>≤1.04×10<sup>−4</sup>) and LPIPS (<i>p</i><sub>H</sub>≤1.64×10<sup>−4</sup>). "
-        "Sequential Config C without AFF exhibits unstable optimization (2.19 dB range across seeds). "
-        "Curve-free Config E achieves slightly higher PSNR (21.23 dB) but worse LPIPS than D (0.234 vs. 0.225, <i>p</i><sub>H</sub>=1.27×10<sup>−3</sup>).",
-        S_BODY,
-    ))
-    story.append(Paragraph(
-        "Under longer clean LOL-v1 training (130 epochs, single seed), Clean D beats Clean B on <i>eval15</i> LPIPS (0.1468 vs. 0.1605, <i>p</i><sub>H</sub>=0.0410, 13/15) and <i>val35</i> LPIPS (0.1285 vs. 0.1432, <i>p</i><sub>H</sub>=6.44×10<sup>−5</sup>), while tying PSNR (<i>p</i><sub>H</sub>=0.600, ns) and SSIM (<i>p</i><sub>H</sub>=0.219, ns). "
-        "These numbers quantify checkpoint-selection honesty relative to legacy un-audited splits.",
+        "Sequential Config C without AFF exhibits high seed instability (2.19 dB range), while curve-free Config E trades LPIPS (0.234 vs. 0.225, <i>p</i><sub>H</sub>=1.27×10<sup>−3</sup>) for slightly higher PSNR (21.23 dB).",
         S_BODY,
     ))
 
@@ -714,41 +720,36 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     t6_rows = [
         ["Component", "Exact Reproducible Spec"],
         ["L_RST Backbone", "3-scale Restormer U-Net; dim=48; blocks (2,3,4); heads (2,4,8)"],
-        ["LOL-v2 Syn Tr.", "850 tr / 50 val50 (s42); 384²; bs=2×2 DDP; 65–80ep; lr=5e-5"],
+        ["LOL-v1 Pretrain", "450 tr / 35 val35; 128→256²; Charb+SSIM; w_gdiv=0.005"],
+        ["LOL-v2 Syn FT", "850 tr / 50 val50 (s42); 256→384² DDP; lr=5e-5; EMA=0.995"],
         ["Gate Ablations", "450 tr / 35 val35; 128²; bs=4×2; 30ep; lr=3e-4; 3 seeds"],
-        ["40ep SNR-Net", "39.12M (nf=5), v35 21.07/.814/.280 | e15 19.60/.768/.274"],
-        ["40ep Retinexf.", "1.61M, v35 21.68/.827/.240 | e15 20.34/.786/.228"],
-        ["40ep L_MIR*", "5.48M, v35 22.63/.855/.183 | e15 21.00/.809/.186 (3s)"],
+        ["HMIR 32M Check", "Config D (32.56M); 128²; bs=2×4; grad-ckpt; 20ep; lr=2e-4"],
     ]
     story.append(KeepTogether([
-        Paragraph("TABLE VI: Architecture Specs &amp; 40-Epoch Context", S_TCAP),
-        ieee_tbl(t6_rows, [0.92 * inch, COL_W - 0.92 * inch], bold_rows=[], font_size=6.15, vpad=1.65, align_cols={1: "LEFT"}),
-        Paragraph("*40ep L_MIR includes Clean-D distillation; non-distilled ablation omitted due to compute.", S_TNOTE),
+        Paragraph("TABLE VI: Architecture Specs &amp; Training Recipes", S_TCAP),
+        ieee_tbl(t6_rows, [0.98 * inch, COL_W - 0.98 * inch], bold_rows=[], font_size=6.15, vpad=1.65, align_cols={1: "LEFT"}),
+        Paragraph("All controlled ablations share LOL_split/train (450 pairs) and fixed validation selection.", S_TNOTE),
     ]))
 
     story.append(Paragraph("VI. HONEST DISCUSSION AND LIMITATIONS", S_H1))
     story.append(Paragraph(
-        "<b>Diagnostic takeaway.</b> Our evidence separates <i>internal collapse</i> from <i>clean-benchmark PSNR</i>. "
-        "Retinex illumination supervision (<i>L</i><sub>isup</sub>) fixes flat <i>L</i> maps and drives perceptual gain, while bounded target-entropy regularization (<i>L</i><sub>btgd</sub>, <i>H</i><sub>t</sub>=0.80) prevents binary gate collapse and delivers measurable robustness against Gaussian sensor noise (+0.63 dB vs. <i>Unbounded</i>, +0.23 dB vs. <i>IsupOnly</i>, lowest seed variance) without hurting clean fidelity.",
+        "<b>Diagnostic takeaway.</b> Our evidence cleanly separates <i>internal collapse diagnostics</i> from <i>clean-benchmark PSNR gains</i>. "
+        "Retinex illumination supervision (<i>L</i><sub>isup</sub>) fixes flat <i>L</i> maps (4.8× spatial std), while bounded target-entropy control (<i>L</i><sub>btgd</sub>, <i>H</i><sub>t</sub>=0.80) removes binary one-hot saturation (94.0%→0.00%) and lowers cross-seed variance under Gaussian noise (±0.35 vs. ±0.68 dB <i>Unbounded</i>) without harming clean fidelity.",
         S_BODY,
     ))
-    story.append(Paragraph(
-        "<b>Key limitations.</b> Six explicit boundaries govern our claims:",
-        S_BODY,
-    ))
-    story.append(Paragraph("1) <i>Clean-split parity:</i> <i>IsupOnly</i> matches <i>L</i><sub>btgd</sub> closely on clean paired splits (within 0.11 dB) and slightly leads 0.5× darkening SSIM (0.7806 vs. 0.7726).", S_BUL))
-    story.append(Paragraph("2) <i>Small strict-14 sample:</i> With <i>n</i>=14 zero-overlap pairs, real-world cross-dataset transfer remains preliminary. Full retraining on the overlap-free 689-pair <i>LOL-v2 Real</i> split (0/100 internal overlap) is essential future work.", S_BUL))
-    story.append(Paragraph("3) <i>Distillation asymmetry:</i> 40-epoch <i>L_MIR</i> in Table VI includes Clean-D teacher distillation, whereas 40-epoch SNR-Net and Retinexformer baselines do not; no non-distilled <i>L_MIR</i> ablation was run.", S_BUL))
-    story.append(Paragraph("4) <i>Compute efficiency gap:</i> At matched 256×256 resolution, <i>L_RST</i> (42.75 GMACs) requires more FLOPs than published DarkIR-m (7.25), HVI-CIDNet (7.57), and Retinexformer (15.57).", S_BUL))
-    story.append(Paragraph("5) <i>Short training budgets:</i> Clean LOL-v1 scores trail 150k-iteration Transformers and ICCV 2025 CWNet [16] under long schedules; Table I likewise notes <i>std PSNR</i> and ΔE<sub>76</sub> vs. Retinexformer are statistically non-significant.", S_BUL))
-    story.append(Paragraph("6) <i>Architectural scope:</i> Validation covers two distinct multi-branch Retinex families (Restormer-hybrid and MIRNet CNN), not yet non-Retinex or diffusion enhancers.", S_BUL))
+    story.append(Paragraph("<b>Key limitations.</b> Six explicit boundaries govern our claims:", S_BODY))
+    story.append(Paragraph("1) <i>IsupOnly parity:</i> Unregularized <i>IsupOnly</i> matches or slightly edges <i>L</i><sub>btgd</sub> on clean paired splits, 0.5× darkening SSIM, and overlaps Mean 0.80 seeds under σ=0.05 noise (+0.23 dB is within seed variance, not conclusive superiority).", S_BUL))
+    story.append(Paragraph("2) <i>Lineage mismatch on LOL-v2 Syn:</i> Table I's 26.04 dB <i>L_RST</i> model used <i>w</i><sub>gdiv</sub>=0.005 rather than <i>L</i><sub>btgd</sub>; re-training <i>LOL-v2 Syn</i> directly with <i>L</i><sub>btgd</sub> remains pending.", S_BUL))
+    story.append(Paragraph("3) <i>Cross-architecture pending:</i> Until Table IV's 32.56M HybridMIRNet runs conclude, empirical gate-control verification rests on Restormer-hybrid <i>L_RST</i>.", S_BUL))
+    story.append(Paragraph("4) <i>Small strict-14 sample:</i> With <i>n</i>=14 zero-overlap pairs, real-world transfer is preliminary; retraining <i>L_RST</i> on the overlap-free 689-pair <i>LOL-v2 Real</i> split (0/100 internal overlap) is essential future work.", S_BUL))
+    story.append(Paragraph("5) <i>Compute efficiency gap:</i> At matched 256×256 resolution, <i>L_RST</i> (42.75 GMACs) uses 2.8–5.9× more FLOPs than Retinexformer (15.57), HVI-CIDNet (7.57), and DarkIR-m (7.25).", S_BUL))
+    story.append(Paragraph("6) <i>Short-budget scope:</i> Clean LOL-v1 scores trail long-schedule Transformers and ICCV 2025 CWNet [16]; Table I standard PSNR and ΔE<sub>76</sub> vs. Retinexformer are statistically non-significant.", S_BUL))
 
     story.append(Paragraph("VII. CONCLUSION", S_H1))
     story.append(Paragraph(
-        "We diagnosed illumination-map collapse and fusion-gate saturation in multi-stream low-light enhancement, proving formally why unbounded mutual-information diversity drives three-branch softmax gates to binary one-hot extremes. "
-        "Our bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) accurately controls gate entropy across 15 matched three-seed runs, matches Proposition 1's 1−<i>H</i><sub>t</sub>/ln 2 bimodal saturation bound, eliminates saturation completely when <i>H</i><sub>t</sub>&gt;ln 2, and yields the strongest Gaussian sensor-noise robustness with minimal cross-seed variance. "
-        f"On zero-leakage <i>LOL-v2 Synthetic</i>, compact <i>L_RST</i> (2.89M) statistically outperforms official Retinexformer on 4/6 Holm-Bonferroni tests (SSIM, LPIPS, GT-PSNR, GT-SSIM) under matched single-pass inference. "
-        "We hope this diagnostic framework encourages transparent auditing of auxiliary modules alongside headline benchmark metrics.",
+        "We analyzed illumination-map collapse and fusion-gate saturation in multi-stream low-light enhancement, proving in Proposition 1 that unbounded negative mutual-information diversity places its unique global minimum at 1/3-balanced one-hot gates, biasing optimization toward binary switching. "
+        "Our bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) accurately controls gate entropy across 15 matched three-seed runs on <i>L_RST</i>, tracks the theoretical 1−<i>H</i><sub>t</sub>/ln 2 bimodal bound, eliminates saturation empirically at <i>H</i><sub>t</sub>=0.80, and avoids the severe saturation-induced noise degradation of unbounded gating with the lowest cross-seed variance. "
+        "We present these results transparently as a rigorous diagnostic study—highlighting both clean parity with <i>IsupOnly</i> and remaining validation steps—to encourage auditing auxiliary modules alongside headline benchmark metrics.",
         S_BODY,
     ))
 
@@ -758,19 +759,18 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     story.extend(fig45_band)
     story.append(FrameBreak())
 
-    story.append(Paragraph("ACKNOWLEDGMENT &amp; AI DISCLOSURE", S_H1))
+    story.append(Paragraph("ACKNOWLEDGMENT &amp; AI TOOL DISCLOSURE", S_H1))
     if double_blind:
         story.append(Paragraph(
-            "<b>Acknowledgment.</b> [Withheld for double-blind review.]<br/>"
-            "<b>Use of AI Tools (IEEE Policy Disclosure).</b> Automated language-editing and typesetting assistance tools were used solely to refine prose clarity and formatting. "
-            "All mathematical derivations, PyTorch implementations, training runs, statistical tests, and reported experimental figures were authored, executed, and verified by the authors.",
+            "<b>Use of AI Tools (IEEE Policy Disclosure).</b> AI coding and language assistants were used to help draft and edit prose, format PDF/LaTeX layouts, and prepare plotting and evaluation scripts. "
+            "All research objectives, experimental configurations, training runs, mathematical checks, and final claims were reviewed, executed, and verified by the authors.",
             S_BODY,
         ))
     else:
         story.append(Paragraph(
             "<b>Acknowledgment.</b> Computing facilities were provided by the Department of Computer Science and Engineering, IIIT Sonepat, Haryana, India.<br/>"
-            "<b>Use of AI Tools (IEEE Policy Disclosure).</b> Automated language-editing and typesetting assistance tools were used solely to refine prose clarity, manuscript structure, and PDF/LaTeX formatting. "
-            "All mathematical derivations, PyTorch implementations, training runs, statistical tests, and reported experimental results were authored, executed, and verified by the authors.",
+            "<b>Use of AI Tools (IEEE Policy Disclosure).</b> AI coding and language assistants were used to help draft and edit prose, format PDF/LaTeX layouts, and prepare plotting and evaluation scripts. "
+            "All research objectives, experimental configurations, training runs, mathematical checks, and final claims were reviewed, executed, and verified by the authors.",
             S_BODY,
         ))
 
