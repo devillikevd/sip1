@@ -53,8 +53,8 @@ for ax, (mk, yl, ttl) in zip(axes, [
     ax.grid(alpha=0.25, ls="--")
 
 handles, leg_labels = axes[0].get_legend_handles_labels()
-fig.legend(handles, leg_labels, loc="upper center", bbox_to_anchor=(0.5, 1.07), ncol=3, fontsize=7.5, frameon=True)
-plt.tight_layout(pad=0.8)
+fig.legend(handles, leg_labels, loc="upper center", bbox_to_anchor=(0.5, 1.14), ncol=3, fontsize=7.6, frameon=True)
+plt.tight_layout(pad=0.85, rect=[0, 0, 1, 0.96])
 out_p = "paper_figures/focused/fig_multinoise_n50.png"
 fig.savefig(out_p, dpi=260, bbox_inches="tight", facecolor="white")
 plt.close(fig)

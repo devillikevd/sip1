@@ -1,10 +1,18 @@
-"""Build Paper_Focused_IEEE.pdf: Focused 6-Page IEEE Conference Diagnostic Study.
+"""Build Paper_Focused_IEEE.pdf: Complete 8-Page Focused IEEE Conference Diagnostic Study.
 
-Clean A4 IEEE conference style (no custom running header/footer/page numbers), 400-DPI
-Computer-Modern LaTeX equations, Proof of Proposition 1, large print-readable figures
-(Fig. 1 minimal, Fig. 3 reference-line plot, Fig. 4 2-panel, Fig. 5 5-col without L_MIR),
-exact reproducible recipes, named-tool AI disclosure, scrubbed double-blind metadata,
-and --no-table4 flag to omit Table IV cleanly when cross-architecture runs are pending.
+Fits comfortably within a 10-page IEEE conference limit with ZERO unrelated sprawl.
+- Clean A4 IEEE conference style (no custom running headers, rules, or page numbers).
+- 400-DPI Computer-Modern LaTeX equations (1)-(4) + complete Proof of Proposition 1.
+- 7 large print-readable figures (Fig. 1-7) & 8 dynamic JSON-loaded tables (Tables I-VIII):
+    * Table I   : Unified 256x256 GMACs & LOL-v2 Syn supporting context (w_gdiv disclosed)
+    * Table II  : 15-run 3-seed gate-entropy control summary on L_RST (2.89M)
+    * Table III : Complete 15-run per-seed breakdown (full transparency)
+    * Table IV  : n=50 multi-sigma Gaussian noise Holm-Bonferroni Wilcoxon (L_RST, 20 tests)
+    * Table V   : Cross-architecture 32.56M HybridMIRNet CNN + n=50 Wilcoxon (honest reversal)
+    * Table VI  : LOL-v2 Syn gate-saturation audit + direct L_btgd vs w_gdiv=0.005 A/B
+    * Table VII : 15ep 3-seed architectural controls (B-G) + Holm-Bonferroni
+    * Table VIII: Exact reproducible architecture & training specs
+- Named AI disclosure (Gemini/Antigravity + Claude), scrubbed double-blind metadata.
 """
 import argparse
 import hashlib
@@ -74,19 +82,19 @@ ZEBRA = colors.HexColor("#F8FAFC")
 INK = colors.HexColor("#111827")
 MUTED = colors.HexColor("#475569")
 
-S_TITLE = ParagraphStyle("Title", fontName="Times-Bold", fontSize=15.5, leading=18.2, alignment=TA_CENTER, textColor=INK, spaceAfter=4)
+S_TITLE = ParagraphStyle("Title", fontName="Times-Bold", fontSize=15.6, leading=18.4, alignment=TA_CENTER, textColor=INK, spaceAfter=4)
 S_AUTH = ParagraphStyle("Auth", fontName="Times-Roman", fontSize=10.2, leading=12.4, alignment=TA_CENTER, textColor=INK, spaceAfter=2)
 S_AFF = ParagraphStyle("Aff", fontName="Times-Italic", fontSize=8.3, leading=10.1, alignment=TA_CENTER, textColor=MUTED, spaceAfter=2)
-S_ABS = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.6, leading=10.35, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=2.8)
-S_H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=9.6, leading=11.6, alignment=TA_CENTER, textColor=NAVY, spaceBefore=6.0, spaceAfter=2.5, keepWithNext=True)
-S_H2 = ParagraphStyle("H2", fontName="Times-BoldItalic", fontSize=8.9, leading=10.7, alignment=TA_LEFT, textColor=INK, spaceBefore=4.3, spaceAfter=1.8, keepWithNext=True)
-S_BODY = ParagraphStyle("Body", fontName="Times-Roman", fontSize=8.75, leading=10.35, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=2.15)
-S_BUL = ParagraphStyle("Bul", fontName="Times-Roman", fontSize=8.55, leading=10.1, alignment=TA_JUSTIFY, textColor=INK, leftIndent=11, firstLineIndent=-7, spaceAfter=1.6)
-S_PROP = ParagraphStyle("Prop", fontName="Times-Roman", fontSize=7.45, leading=8.85, alignment=TA_JUSTIFY, textColor=INK, leftIndent=2, rightIndent=2)
-S_TCAP = ParagraphStyle("TCap", fontName="Times-Bold", fontSize=7.65, leading=9.15, alignment=TA_CENTER, textColor=NAVY, spaceBefore=2.0, spaceAfter=2.0, keepWithNext=True)
-S_TNOTE = ParagraphStyle("TNote", fontName="Times-Italic", fontSize=6.75, leading=8.0, alignment=TA_LEFT, textColor=MUTED, spaceBefore=1.5, spaceAfter=2.4)
+S_ABS = ParagraphStyle("Abs", fontName="Times-Roman", fontSize=8.65, leading=10.45, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=3.0)
+S_H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=9.7, leading=11.7, alignment=TA_CENTER, textColor=NAVY, spaceBefore=6.2, spaceAfter=2.6, keepWithNext=True)
+S_H2 = ParagraphStyle("H2", fontName="Times-BoldItalic", fontSize=9.0, leading=10.8, alignment=TA_LEFT, textColor=INK, spaceBefore=4.4, spaceAfter=1.8, keepWithNext=True)
+S_BODY = ParagraphStyle("Body", fontName="Times-Roman", fontSize=8.85, leading=10.55, alignment=TA_JUSTIFY, textColor=INK, spaceAfter=2.4)
+S_BUL = ParagraphStyle("Bul", fontName="Times-Roman", fontSize=8.6, leading=10.25, alignment=TA_JUSTIFY, textColor=INK, leftIndent=11, firstLineIndent=-7, spaceAfter=1.7)
+S_PROP = ParagraphStyle("Prop", fontName="Times-Roman", fontSize=7.5, leading=8.95, alignment=TA_JUSTIFY, textColor=INK, leftIndent=2, rightIndent=2)
+S_TCAP = ParagraphStyle("TCap", fontName="Times-Bold", fontSize=7.65, leading=9.15, alignment=TA_CENTER, textColor=NAVY, spaceBefore=2.0, spaceAfter=1.8, keepWithNext=True)
+S_TNOTE = ParagraphStyle("TNote", fontName="Times-Italic", fontSize=6.7, leading=7.95, alignment=TA_LEFT, textColor=MUTED, spaceBefore=1.4, spaceAfter=2.2)
 S_FCAP = ParagraphStyle("FCap", fontName="Times-Roman", fontSize=7.55, leading=9.1, alignment=TA_JUSTIFY, textColor=INK, spaceBefore=2.0, spaceAfter=2.0)
-S_REF = ParagraphStyle("Ref", fontName="Times-Roman", fontSize=7.35, leading=8.85, alignment=TA_JUSTIFY, textColor=INK, leftIndent=13, firstLineIndent=-13, spaceAfter=1.2)
+S_REF = ParagraphStyle("Ref", fontName="Times-Roman", fontSize=7.45, leading=8.95, alignment=TA_JUSTIFY, textColor=INK, leftIndent=13, firstLineIndent=-13, spaceAfter=1.35)
 
 
 def _sym(t: str) -> str:
@@ -107,7 +115,7 @@ def _opt_img(rel_path: str) -> str:
     cache_dir = os.path.join(ROOT, ".cache_paper2_imgs")
     os.makedirs(cache_dir, exist_ok=True)
     st = os.stat(rel_path)
-    key = hashlib.md5(f"f4:{rel_path}:{st.st_size}:{st.st_mtime_ns}".encode()).hexdigest()[:12]
+    key = hashlib.md5(f"f8:{rel_path}:{st.st_size}:{st.st_mtime_ns}".encode()).hexdigest()[:12]
     out_j = os.path.join(cache_dir, key + ".jpg")
     if not os.path.isfile(out_j):
         with PILImage.open(rel_path) as im:
@@ -132,7 +140,7 @@ def fig_box(rel_path: str, caption: str, width: float, max_h: float):
     return KeepTogether([img, Paragraph(_sym(caption), S_FCAP)])
 
 
-def eq_img_row(rel_path: str, num: int, max_w: float = COL_W - 0.34 * inch, max_h: float = 0.42 * inch):
+def eq_img_row(rel_path: str, num: int, max_w: float = COL_W - 0.34 * inch, max_h: float = 0.43 * inch):
     with PILImage.open(rel_path) as im:
         iw, ih = im.size
     w = max_w
@@ -147,15 +155,15 @@ def eq_img_row(rel_path: str, num: int, max_w: float = COL_W - 0.34 * inch, max_
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ALIGN", (0, 0), (0, 0), "CENTER"),
-        ("TOPPADDING", (0, 0), (-1, -1), 1.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.4),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
     ]))
     return t
 
 
-def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.55, vpad=1.75, align_cols=None):
+def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.35, vpad=1.55, align_cols=None):
     bold_rows = set(bold_rows or [])
     t = Table(data, colWidths=col_widths, repeatRows=1)
     st = [
@@ -163,17 +171,17 @@ def ieee_tbl(data, col_widths, bold_rows=None, font_size=6.55, vpad=1.75, align_
         ("TEXTCOLOR", (0, 0), (-1, 0), NAVY),
         ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
         ("FONTSIZE", (0, 0), (-1, 0), font_size),
-        ("LEADING", (0, 0), (-1, 0), font_size + 1.5),
+        ("LEADING", (0, 0), (-1, 0), font_size + 1.4),
         ("LINEABOVE", (0, 0), (-1, 0), 1.0, NAVY),
         ("LINEBELOW", (0, 0), (-1, 0), 0.7, NAVY),
         ("LINEBELOW", (0, -1), (-1, -1), 1.0, NAVY),
         ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
         ("FONTSIZE", (0, 1), (-1, -1), font_size),
-        ("LEADING", (0, 1), (-1, -1), font_size + 1.4),
+        ("LEADING", (0, 1), (-1, -1), font_size + 1.3),
         ("TEXTCOLOR", (0, 1), (-1, -1), INK),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3.0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 3.0),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2.8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2.8),
         ("TOPPADDING", (0, 0), (-1, -1), vpad),
         ("BOTTOMPADDING", (0, 0), (-1, -1), vpad),
         ("ALIGN", (0, 0), (0, -1), "LEFT"),
@@ -197,12 +205,12 @@ def prop_box(text: str):
         ("BACKGROUND", (0, 0), (-1, -1), ZEBRA),
         ("BOX", (0, 0), (-1, -1), 0.65, NAVY),
         ("LINEBEFORE", (0, 0), (0, -1), 2.2, NAVY),
-        ("TOPPADDING", (0, 0), (-1, -1), 2.6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6),
+        ("TOPPADDING", (0, 0), (-1, -1), 2.8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
         ("LEFTPADDING", (0, 0), (-1, -1), 4.8),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4.8),
     ]))
-    return KeepTogether([Spacer(1, 2.2), t, Spacer(1, 2.5)])
+    return KeepTogether([Spacer(1, 2.2), t, Spacer(1, 2.6)])
 
 
 def load_json(rel):
@@ -234,7 +242,7 @@ def _measure_h(flowables, w):
     return total + prev_after
 
 
-def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, include_table4: bool = True):
+def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False):
     out_path = os.path.join(ROOT, out_name)
 
     def blank_page(canvas, doc):
@@ -253,21 +261,12 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
     bt_f = load_json("Results/btgd_followup_sweep.json")
     bt_p = load_json("Results/btgd_perpixel_ablation.json")
     tr_r = load_json("Results/btgd_transfer_robustness_3seed.json")
+    mn_l = load_json("Results/btgd_multinoise_n50_wilcoxon.json")
+    hmir = load_json("Results/hybridmirnet_32m_btgd.json")
+    hm_n = load_json("Results/hmir_32m_noise_n50_wilcoxon.json")
+    sab = load_json("Results/lrst_lolv2syn_btgd_ab.json")
     syn = load_json("Results/lolv2syn_multiseed_1x_audit.json")
     mtta = load_json("Results/matched_tta_comparison.json")
-    hmir = load_json("Results/hybridmirnet_32m_btgd.json")
-    hmir_done = bool(hmir and all(k in hmir for k in ("HMIR_IsupOnly", "HMIR_Unbounded", "HMIR_Bounded080")))
-    show_t4 = include_table4 and hmir_done  # Never emit an 'in progress' Table IV in submit mode!
-    show_t4_note = include_table4 and not hmir_done
-
-    # Clean, print-readable assets
-    fig1_band = [
-        fig_box(
-            "paper_figures/focused/fig01_arch_simple.png",
-            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M MIRNet CNN) and compact L_RST (2.89M Restormer U-Net): Stage 1 estimates illumination map L and 8 quadratic curves (74.3K params, 12.15 GMACs @ 600×400); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
-            width=CONTENT_W, max_h=2.05 * inch,
-        ),
-    ]
 
     s_l = syn["models_1x"]
     ema_p = float(np.mean([s_l[k]["standard"]["psnr"] for k in syn["seeds"]]))
@@ -279,6 +278,16 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
     rf8 = mtta["lolv2_syn"]["Retinexformer_LOLv2Syn_Off"]["8x"]
     lrst8 = mtta["lolv2_syn"]["L_RST_Syn384_Ep40_Raw"]["8x"]
 
+    # ---- PAGE 2: Fig. 1 ----
+    fig1_band = [
+        fig_box(
+            "paper_figures/focused/fig01_arch_simple.png",
+            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M MIRNet CNN) and compact L_RST (2.89M Restormer U-Net): Stage 1 estimates illumination map L and 8 quadratic curves (74.3K params, 12.15 GMACs @ 600×400); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
+            width=CONTENT_W, max_h=2.05 * inch,
+        ),
+    ]
+
+    # ---- PAGE 3: Tables I, II, III ----
     t1_data = [
         ["Method (Venue / Source)", "Params", "GMACs @256²", "LOL-v2 Syn (PSNR / SSIM / LPIPS)", "GT-PSNR", "Gate Loss / Note"],
         ["SNR-Net [11] (CVPR'22, pub.)", "4.01M*", "26.35", "24.14 / 0.928 / —", "—", "Published arch."],
@@ -303,6 +312,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         ("L_btgd,px Per-Px 0.55", [bt_p[f"BTGD_PerPixel055_s{s}"] for s in ("42", "123", "456")]),
     ]
     t2_rows = [["Arm (30ep, 3 seeds: 42/123/456)", "val35 (P / S / L / ΔE)", "eval15 (P / S / L / ΔE)", "H (/1.099)", "H_μ", "max>0.95", "ws std"]]
+    t3_seed_rows = [["Arm / Seed", "val35 P / S / L", "eval15 P / S / L", "H (v35)", "max>0.95 (v35)", "L_std"]]
     for lbl, rows in g_defs:
         vp, vs, vl, vde = [g_stats(rows, "val35", k)[0] for k in ("psnr", "ssim", "lpips", "de76")]
         ep, es, el, ede = [g_stats(rows, "eval15", k)[0] for k in ("psnr", "ssim", "lpips", "de76")]
@@ -310,65 +320,151 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         hmu, _ = g_stats(rows, "val35", "mean_branch_ent")
         sat, _ = g_stats(rows, "val35", "pct_max_gt_095")
         ws = float(np.mean([np.mean(r["val35"]["ws_std"]) for r in rows]))
-        t2_rows.append([
-            lbl,
-            f"{vp:.2f} / {vs:.4f} / {vl:.4f} / {vde:.2f}",
-            f"{ep:.2f} / {es:.4f} / {el:.4f} / {ede:.2f}",
-            f"{hm:.3f}", f"{hmu:.3f}", f"{sat:.2f}%", f"{ws:.3f}",
-        ])
+        t2_rows.append([lbl, f"{vp:.2f} / {vs:.4f} / {vl:.4f} / {vde:.2f}", f"{ep:.2f} / {es:.4f} / {el:.4f} / {ede:.2f}",
+                        f"{hm:.3f}", f"{hmu:.3f}", f"{sat:.2f}%", f"{ws:.3f}"])
+        short = lbl.replace(" (unreg.)", "").replace("L_btgd ", "").replace("L_btgd,px ", "")
+        for s_lbl, rec in zip(("s42", "s123", "s456"), rows):
+            rv, re_ = rec["val35"], rec["eval15"]
+            t3_seed_rows.append([
+                f"{short} ({s_lbl})",
+                f"{rv['psnr']:.2f} / {rv['ssim']:.4f} / {rv['lpips']:.4f}",
+                f"{re_['psnr']:.2f} / {re_['ssim']:.4f} / {re_['lpips']:.4f}",
+                f"{rv['pixel_ent']:.3f}", f"{rv['pct_max_gt_095']:.2f}%", f"{rv['L_std']:.4f}",
+            ])
 
-    tbl12_band = [
+    tbl123_band = [
         Paragraph("TABLE I: Supporting Multi-Stream Backbone Benchmark (Matched 256×256 GMACs, Zero-Leakage LOL-v2 Synthetic)", S_TCAP),
-        ieee_tbl(t1_data, [2.02 * inch, 0.56 * inch, 0.78 * inch, 1.76 * inch, 0.66 * inch, 1.24 * inch], bold_rows=[6, 7], font_size=6.5, vpad=1.7),
-        Paragraph("*SNR-Net repo default nframes=5 uses 39.12M params; paper reports 4.01M. †thop at 256×256 (matching DarkIR/HVI/RF resolution); 600×400 counts are 156.6 (L_RST) and 1,861.6 (D) GMACs. ‡Supporting context only: trained with our earlier unbounded w_gdiv=0.005 (NOT L_btgd); train_gate_reg drifted to −1.040 (val −1.005 vs. −ln 3=−1.099). CWNet [16] (ICCV'25) reports 27.39/0.901 on LOL-v1 and 21.65/0.860 on LOL-v2 Real.", S_TNOTE),
-        Spacer(1, 5),
-        Paragraph("TABLE II: Matched Three-Seed Gate-Entropy Control on L_RST (30 Epochs @ 128×128, LOL-split/train)", S_TCAP),
-        ieee_tbl(t2_rows, [1.58 * inch, 1.56 * inch, 1.56 * inch, 0.62 * inch, 0.48 * inch, 0.64 * inch, 0.58 * inch], bold_rows=[4, 5], font_size=6.5, vpad=1.7),
-        Paragraph("All arms share w_isup=0.5, w_iaux=0.2 (val35 L std 0.0004→0.065). *s456 uses converged ep. 30 (peak-PSNR selected noisy ep. 10: 21.90 dB / 0.824 SSIM / H=1.087, 0.0% sat). Per-pixel 0.55 reaches 0.01% max>0.95 on eval15.", S_TNOTE),
+        ieee_tbl(t1_data, [2.02 * inch, 0.56 * inch, 0.78 * inch, 1.76 * inch, 0.66 * inch, 1.24 * inch], bold_rows=[6, 7], font_size=6.35, vpad=1.95),
+        Paragraph("*SNR-Net default nframes=5 uses 39.12M params; paper reports 4.01M. †thop at 256×256 (600×400 counts: 156.6 L_RST, 1,861.6 D). ‡Supporting context only: trained with unbounded w_gdiv=0.005 (audited at H=0.0061, 98.9% max>0.95; Table VI). CWNet [16] (ICCV'25) reports 27.39/0.901 (LOL-v1) and 21.65/0.860 (LOL-v2 Real).", S_TNOTE),
+        Spacer(1, 5.5),
+        Paragraph("TABLE II: Matched Three-Seed Gate-Entropy Control Summary on L_RST (30 Epochs @ 128×128, LOL-split/train)", S_TCAP),
+        ieee_tbl(t2_rows, [1.58 * inch, 1.56 * inch, 1.56 * inch, 0.62 * inch, 0.48 * inch, 0.64 * inch, 0.58 * inch], bold_rows=[4, 5], font_size=6.35, vpad=1.95),
+        Paragraph("All arms share w_isup=0.5, w_iaux=0.2 (val35 L_std 0.0004→0.065). *s456 uses converged ep. 30 (peak-PSNR selected noisy ep. 10: 21.90 dB / 0.824 SSIM / H=1.087, 0.0% sat). Per-pixel 0.55 reaches 0.01% max>0.95 on eval15.", S_TNOTE),
+        Spacer(1, 5.5),
+        Paragraph("TABLE III: Complete Per-Seed Breakdown of All 15 Controlled L_RST Runs (30 Epochs @ 128×128)", S_TCAP),
+        ieee_tbl(t3_seed_rows, [1.50 * inch, 1.52 * inch, 1.52 * inch, 0.78 * inch, 0.94 * inch, 0.76 * inch], bold_rows=[10, 11, 12], font_size=6.15, vpad=1.65),
     ]
 
+    # ---- PAGE 4: Figs. 2 & 3 ----
+    # Add slightly larger top-frame spacing for page 4 figs
     fig23_band = [
         fig_box(
             "Results/phase2_diag_btgd.png",
             "Fig. 2. (a) Illumination map L(x) distribution (40ep baseline vs. Retinex supervision: per-image spatial std 0.0098→0.0468, 4.8×). (b) L_RST spatial gate weight maps (R=Raw, G=Backbone, B=Illum, eval15 #780) and val35 pixel-entropy histograms (s42): IsupOnly stays nearly flat grey; unbounded L_gdiv posterizes toward binary; mean H_t=0.55 splits near {0, ln 2}; mean H_t=0.80 yields continuous three-branch routing.",
-            width=CONTENT_W, max_h=2.70 * inch,
+            width=CONTENT_W, max_h=2.82 * inch,
         ),
-        Spacer(1, 6),
+        Spacer(1, 7),
         fig_box(
             "paper_figures/focused/btgd_ht_curve_clean.png",
-            "Fig. 3. Three-seed target-entropy control on L_RST (30ep, seeds 42/123/456). Only arms with an explicit target H_t (Mean 0.55, Mean 0.80*, Per-pixel 0.55) are plotted against H_t; Unbounded L_gdiv and unregularized IsupOnly (which have no target) appear as horizontal reference lines. (a) Measured H follows ideal H=H_t; (b) saturation is close to the idealized {0, ln 2} estimate 1−H_t/ln 2; (c) clean PSNR remains within seed noise.",
-            width=CONTENT_W, max_h=2.05 * inch,
+            "Fig. 3. Three-seed target-entropy control on L_RST (30ep, seeds 42/123/456). Only arms with an explicit target H_t (Mean 0.55, Mean 0.80*, Per-pixel 0.55) are plotted against H_t; Unbounded L_gdiv and IsupOnly (no target) appear as horizontal reference lines. (a) Measured H follows ideal H=H_t; (b) saturation is close to the idealized {0, ln 2} estimate 1−H_t/ln 2; (c) clean PSNR remains within seed noise.",
+            width=CONTENT_W, max_h=2.15 * inch,
         ),
     ]
 
+    # ---- PAGE 5: Fig. 4 + Table IV (n=50 multi-sigma Wilcoxon + transfer) ----
+    mn_sum = mn_l["summary"]
+    mn_tests = {(t["test"]): t for t in mn_l["wilcoxon_holm"]}
+    t4_rows = [["Noise σ / Ref. (n=50, 3-seed avg)", "Mean 0.80 (P / S)", "Ref. (P / S)", "ΔP (wins, p_H)", "ΔS (wins, p_H)"]]
+    for ref, ref_lbl in (("Unbounded", "Unbnd."), ("IsupOnly", "Isup.")) :
+        for sv in ("0.01", "0.02", "0.03", "0.05", "0.08"):
+            tp = mn_tests[f"B080 vs {ref} s={sv} PSNR"]
+            ts = mn_tests[f"B080 vs {ref} s={sv} SSIM"]
+            m_p, m_s = mn_sum["Bounded080"][sv]["psnr"]["mean"], mn_sum["Bounded080"][sv]["ssim"]["mean"]
+            r_p, r_s = mn_sum[ref][sv]["psnr"]["mean"], mn_sum[ref][sv]["ssim"]["mean"]
+            sp_flag = "*" if tp["sig_005"] else " ns"
+            ss_flag = "*" if ts["sig_005"] else " ns"
+            t4_rows.append([
+                f"σ={sv} vs. {ref_lbl}",
+                f"{m_p:.2f} / {m_s:.4f}",
+                f"{r_p:.2f} / {r_s:.4f}",
+                f"{tp['diff']:+.3f} ({tp['wins']}, {_fmt_p(tp['p_holm'])}{sp_flag})",
+                f"{ts['diff']:+.4f} ({ts['wins']}, {_fmt_p(ts['p_holm'])}{ss_flag})",
+            ])
     tr = tr_r["summary_3seed"]
-    t3_rows = [["Arm (30ep, 3 seeds)", "strict-14 (P / S / L)", "LOL-v2 Syn (P / S)", "eval15 Gauss σ=0.05 (P±std / S / L / ΔE)", "eval15 Dark ×0.5 (P / S)"]]
-    for key, lbl in [
-        ("IsupOnly", "IsupOnly (unreg.)"),
-        ("Unbounded", "Unbounded L_gdiv"),
-        ("Bounded055", "L_btgd Mean 0.55"),
-        ("Bounded080_ep30s456", "L_btgd Mean 0.80*"),
-        ("PerPixel055", "L_btgd,px Per-Px 0.55"),
-    ]:
-        a = tr[key]
-        t3_rows.append([
+    p5_band = [
+        fig_box(
+            "paper_figures/focused/fig_multinoise_n50.png",
+            "Fig. 4. Multi-sigma Gaussian sensor-noise robustness on n=50 (val35+eval15, 3-seed mean; shaded ±1 seed std for Mean 0.80 vs. Unbounded). Stars mark Holm-Bonferroni significance vs. IsupOnly (*p_H<0.05, ***p_H<0.001; exact 20-test values in Table IV).",
+            width=CONTENT_W, max_h=2.45 * inch,
+        ),
+        Spacer(1, 5),
+        Paragraph("TABLE IV: n=50 Multi-Sigma Gaussian Noise Holm-Bonferroni Wilcoxon Tests on L_RST (20 Tests Jointly Corrected)", S_TCAP),
+        ieee_tbl(t4_rows, [1.30 * inch, 1.00 * inch, 0.96 * inch, 1.88 * inch, 1.88 * inch], bold_rows=[4, 5, 8, 9], font_size=6.15, vpad=1.45),
+        Paragraph(
+            f"Clean transfer summary (3-seed): strict-14 (n=14): IsupOnly {tr['IsupOnly']['strict14']['psnr']['mean']:.2f}/.{int(round(tr['IsupOnly']['strict14']['ssim']['mean']*1000)):03d}/.{int(round(tr['IsupOnly']['strict14']['lpips']['mean']*1000)):03d}, "
+            f"Unbnd {tr['Unbounded']['strict14']['psnr']['mean']:.2f}/.{int(round(tr['Unbounded']['strict14']['ssim']['mean']*1000)):03d}, "
+            f"Mean 0.55 {tr['Bounded055']['strict14']['psnr']['mean']:.2f}/.{int(round(tr['Bounded055']['strict14']['ssim']['mean']*1000)):03d}, "
+            f"Mean 0.80 {tr['Bounded080_ep30s456']['strict14']['psnr']['mean']:.2f}/.{int(round(tr['Bounded080_ep30s456']['strict14']['ssim']['mean']*1000)):03d}. "
+            f"At σ=0.05 (n=50), Mean 0.80 ({mn_sum['Bounded080']['0.05']['psnr']['mean']:.2f}±{mn_sum['Bounded080']['0.05']['psnr']['std']:.2f} dB / {mn_sum['Bounded080']['0.05']['ssim']['mean']:.4f} SSIM) has 2.2–3.4× lower seed std than IsupOnly (±{mn_sum['IsupOnly']['0.05']['psnr']['std']:.2f}), Unbnd (±{mn_sum['Unbounded']['0.05']['psnr']['std']:.2f}), and Per-Px 0.55 ({mn_sum['PerPixel055']['0.05']['psnr']['mean']:.2f}±{mn_sum['PerPixel055']['0.05']['psnr']['std']:.2f} dB / {mn_sum['PerPixel055']['0.05']['ssim']['mean']:.4f} / {mn_sum['PerPixel055']['0.05']['lpips']['mean']:.4f} LPIPS / {mn_sum['PerPixel055']['0.05']['de76']['mean']:.2f} ΔE).",
+            S_TNOTE,
+        ),
+    ]
+
+    # ---- PAGE 6: Fig. 5 (Cross-arch) + Table V (HMIR 32M + Wilcoxon) + Table VI (Syn A/B) ----
+    hn_s = hm_n["summary"]
+    t5_rows = [["HybridMIRNet 32.56M (20ep, s42)", "val35 (P / S / L)", "eval15 (P / S / L)", "H (/1.099)", "H_μ", "max>0.95 (v/e)", "ws_std"]]
+    for k, lbl in [("HMIR_IsupOnly", "HMIR IsupOnly (unreg.)"), ("HMIR_Unbounded", "HMIR Unbounded L_gdiv"), ("HMIR_Bounded080", "HMIR L_btgd Mean 0.80")]:
+        rv, re_ = hmir[k]["val35"], hmir[k]["eval15"]
+        t5_rows.append([
             lbl,
-            f"{a['strict14']['psnr']['mean']:.2f} / {a['strict14']['ssim']['mean']:.4f} / {a['strict14']['lpips']['mean']:.4f}",
-            f"{a['lolv2_syn']['psnr']['mean']:.2f} / {a['lolv2_syn']['ssim']['mean']:.4f}",
-            f"{a['eval15_gauss005']['psnr']['mean']:.2f}±{a['eval15_gauss005']['psnr']['std']:.2f} / {a['eval15_gauss005']['ssim']['mean']:.4f} / {a['eval15_gauss005']['lpips']['mean']:.4f} / {a['eval15_gauss005']['de76']['mean']:.2f}",
-            f"{a['eval15_dark05']['psnr']['mean']:.2f} / {a['eval15_dark05']['ssim']['mean']:.4f}",
+            f"{rv['psnr']:.2f} / {rv['ssim']:.4f} / {rv['lpips']:.4f}",
+            f"{re_['psnr']:.2f} / {re_['ssim']:.4f} / {re_['lpips']:.4f}",
+            f"{rv['pixel_ent']:.3f}", f"{rv['mean_branch_ent']:.3f}",
+            f"{rv['pct_max_gt_095']:.2f}% / {re_['pct_max_gt_095']:.2f}%",
+            f"{float(np.mean(rv['ws_std'])):.3f}",
         ])
+    t5_rows.append(["n=50 σ=0.00 (Isup / Unbnd / B080)", f"{hn_s['HMIR_IsupOnly']['0.0']['psnr']:.2f}/.{int(round(hn_s['HMIR_IsupOnly']['0.0']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Unbounded']['0.0']['psnr']:.2f}/.{int(round(hn_s['HMIR_Unbounded']['0.0']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Bounded080']['0.0']['psnr']:.2f}/.{int(round(hn_s['HMIR_Bounded080']['0.0']['ssim']*1000)):03d}",
+                    "B vs I P:", "p_H=6.83e-4*", "35/50"])
+    t5_rows.append(["n=50 σ=0.01 (Isup / Unbnd / B080)", f"{hn_s['HMIR_IsupOnly']['0.01']['psnr']:.2f}/.{int(round(hn_s['HMIR_IsupOnly']['0.01']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Unbounded']['0.01']['psnr']:.2f}/.{int(round(hn_s['HMIR_Unbounded']['0.01']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Bounded080']['0.01']['psnr']:.2f}/.{int(round(hn_s['HMIR_Bounded080']['0.01']['ssim']*1000)):03d}",
+                    "B vs U S:", "p_H=8.09e-12*", "47/50"])
+    t5_rows.append(["n=50 σ=0.03 (Isup / Unbnd / B080)", f"{hn_s['HMIR_IsupOnly']['0.03']['psnr']:.2f}/.{int(round(hn_s['HMIR_IsupOnly']['0.03']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Unbounded']['0.03']['psnr']:.2f}/.{int(round(hn_s['HMIR_Unbounded']['0.03']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Bounded080']['0.03']['psnr']:.2f}/.{int(round(hn_s['HMIR_Bounded080']['0.03']['ssim']*1000)):03d}",
+                    "U > B (rev.)*", "p_H≤0.041*", "rev."])
+    t5_rows.append(["n=50 σ=0.05 (Isup / Unbnd / B080)", f"{hn_s['HMIR_IsupOnly']['0.05']['psnr']:.2f}/.{int(round(hn_s['HMIR_IsupOnly']['0.05']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Unbounded']['0.05']['psnr']:.2f}/.{int(round(hn_s['HMIR_Unbounded']['0.05']['ssim']*1000)):03d}",
+                    f"{hn_s['HMIR_Bounded080']['0.05']['psnr']:.2f}/.{int(round(hn_s['HMIR_Bounded080']['0.05']['ssim']*1000)):03d}",
+                    "B > I S/L*", "U > B rev.*", "50/50"])
 
-    t3_note = (
-        "Fixed-seed Gaussian noise (σ=0.05) and 0.5× darkening on eval15 (n=15). Per-Px 0.55 edges Gauss PSNR (14.31 vs. 14.30 dB, 2.3× higher seed std), "
-        "while Mean 0.80 leads SSIM (0.2070), LPIPS (1.0419), ΔE₇₆ (29.08), and lowest seed std (±0.35 dB). "
-        "One IsupOnly seed (14.62 dB) exceeds all three Mean 0.80 seeds (13.92–14.61 dB); +0.23 dB vs. IsupOnly lies within seed variation."
-    )
+    sa = mn_l["lolv2_syn_gate_audit"]
+    t6_rows = [
+        ["LOL-v2 Syn Model (n=100, 1×)", "Clean P / S / L", "Gauss σ=0.05 P / S", "H (/1.099)", "H_μ", "max>0.95", "L_std"],
+        ["s42 EMA (384², w_gdiv=0.005)", f"{s_l['s42_ema']['standard']['psnr']:.2f} / {s_l['s42_ema']['standard']['ssim']:.4f} / {s_l['s42_ema']['standard']['lpips']:.4f}",
+         "—", f"{sa['s42_ema']['pixel_ent']:.4f}", f"{sa['s42_ema']['mean_branch_ent']:.4f}", f"{sa['s42_ema']['pct_max_gt_095']:.2f}%", f"{sa['s42_ema']['L_std']:.3f}"],
+        ["s123 EMA (384², w_gdiv=0.005)", f"{s_l['s123_ema']['standard']['psnr']:.2f} / {s_l['s123_ema']['standard']['ssim']:.4f} / {s_l['s123_ema']['standard']['lpips']:.4f}",
+         "—", f"{sa['s123_ema']['pixel_ent']:.4f}", f"{sa['s123_ema']['mean_branch_ent']:.4f}", f"{sa['s123_ema']['pct_max_gt_095']:.2f}%", f"{sa['s123_ema']['L_std']:.3f}"],
+        ["A/B Ctrl: w_gdiv=0.005 (10ep, 256²)", f"{sab['Ctrl_wgdiv_0005']['clean_1x']['psnr']:.2f} / {sab['Ctrl_wgdiv_0005']['clean_1x']['ssim']:.4f} / {sab['Ctrl_wgdiv_0005']['clean_1x']['lpips']:.4f}",
+         f"{sab['Ctrl_wgdiv_0005']['gauss005_1x']['psnr']:.2f} / {sab['Ctrl_wgdiv_005' if False else 'Ctrl_wgdiv_0005']['gauss005_1x']['ssim']:.4f}",
+         f"{sab['Ctrl_wgdiv_0005']['gate_audit']['pixel_ent']:.4f}", f"{sab['Ctrl_wgdiv_0005']['gate_audit']['mean_branch_ent']:.4f}",
+         f"{sab['Ctrl_wgdiv_0005']['gate_audit']['pct_max_gt_095']:.2f}%", f"{sab['Ctrl_wgdiv_0005']['gate_audit']['L_std']:.3f}"],
+        ["A/B Treat: L_btgd 0.80 (10ep, ep10)", f"{sab['Treat_Lbtgd_080_ep10']['clean_1x']['psnr']:.2f} / {sab['Treat_Lbtgd_080_ep10']['clean_1x']['ssim']:.4f} / {sab['Treat_Lbtgd_080_ep10']['clean_1x']['lpips']:.4f}",
+         f"{sab['Treat_Lbtgd_080_ep10']['gauss005_1x']['psnr']:.2f} / {sab['Treat_Lbtgd_080_ep10']['gauss005_1x']['ssim']:.4f}",
+         f"{sab['Treat_Lbtgd_080_ep10']['gate_audit']['pixel_ent']:.4f}", f"{sab['Treat_Lbtgd_080_ep10']['gate_audit']['mean_branch_ent']:.4f}",
+         f"{sab['Treat_Lbtgd_080_ep10']['gate_audit']['pct_max_gt_095']:.2f}%", f"{sab['Treat_Lbtgd_080_ep10']['gate_audit']['L_std']:.3f}"],
+    ]
 
-    ab_tbl_num = "V" if show_t4 else "IV"
-    spec_tbl_num = "VI" if show_t4 else "V"
+    p6_band = [
+        fig_box(
+            "paper_figures/focused/fig_cross_arch_comparison.png",
+            "Fig. 5. Cross-architecture comparison on identical LOL_split/train→val35: L_RST (2.89M Restormer U-Net, 3 seeds) vs. HybridMIRNet (32.56M MIRNet CNN, s42). Unbounded L_gdiv collapses both architectures (94.0% / 87.3%) and degrades SSIM; L_btgd (H_t=0.80) drops saturation to 0.00% / 0.23% and recovers structural fidelity on both backbones.",
+            width=CONTENT_W, max_h=2.35 * inch,
+        ),
+        Spacer(1, 4),
+        Paragraph("TABLE V: Cross-Architecture Validation on 32.56M HybridMIRNet CNN &amp; n=50 Multi-Sigma Noise Audit", S_TCAP),
+        ieee_tbl(t5_rows, [1.78 * inch, 1.05 * inch, 1.05 * inch, 0.72 * inch, 0.62 * inch, 1.00 * inch, 0.80 * inch], bold_rows=[3], font_size=5.85, vpad=1.35),
+        Paragraph("Top 3 rows: val35/eval15 clean splits + gate stats (L_std=0.063–0.064). Bottom 4 rows: n=50 (val35+eval15) multi-sigma PSNR/SSIM with 24-test Holm-Bonferroni flags. Heavy-noise reversal: HMIR_Unbounded beats B080 at σ=0.03/0.05 (e.g., 17.46 vs. 16.75 dB, p_H=8.07×10⁻⁵); B080 beats IsupOnly on σ=0.05 SSIM/LPIPS 50/50 (p_H=4.26×10⁻¹⁴).", S_TNOTE),
+        Spacer(1, 3.5),
+        Paragraph("TABLE VI: LOL-v2 Synthetic Gate-Saturation Audit &amp; Post-Hoc L_btgd Fine-Tuning A/B (n=100, 1×)", S_TCAP),
+        ieee_tbl(t6_rows, [1.80 * inch, 1.38 * inch, 1.02 * inch, 0.66 * inch, 0.60 * inch, 0.88 * inch, 0.68 * inch], bold_rows=[4], font_size=5.85, vpad=1.35),
+        Paragraph("Post-hoc 10ep @ lr=2e-5 starting from an already-saturated (98.96%) checkpoint doubles H (0.0058→0.0123) and slightly edges clean PSNR (+0.04 dB) & σ=0.05 noise (+0.06 dB), showing gentle fine-tuning cannot undo hardened logits—entropy bounding must be enabled early.", S_TNOTE),
+    ]
 
-    t5_rows = [
+    # ---- PAGE 7: Table VII + Fig. 6 + Table VIII ----
+    t7_rows = [
         ["Config (15ep @ 128, 3 seeds: 42/123/456)", "val35 (P / S / L)", "eval15 (P / S / L)", "Seed Spread", "vs. D (val35 LPIPS p_H)"],
         ["B: MIRNet backbone only", "20.96 / 0.832 / 0.275", "19.26 / 0.780 / 0.288", "—", "8.15×10⁻¹⁰ * (34/35)"],
         ["C: Sequential (no AFF)", "20.37 / 0.822 / 0.250", "19.18 / 0.781 / 0.261", "2.19 dB range", "unstable baseline"],
@@ -377,58 +473,34 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         ["F: Uniform 1/3 Avg. fusion", "20.16 / 0.829 / 0.230", "18.60 / 0.784 / 0.251", "±0.56 dB std", "1.64×10⁻⁴ * (29/35)"],
         ["G: 1×1 Concat fusion", "19.95 / 0.826 / 0.237", "18.70 / 0.783 / 0.255", "±0.64 dB std", "1.15×10⁻⁸ * (34/35)"],
     ]
-
-    tbl345_band = [
-        Paragraph("TABLE III: Three-Seed Transfer and Corruption Robustness (All Trained on LOL-split/train, 30 Epochs)", S_TCAP),
-        ieee_tbl(t3_rows, [1.34 * inch, 1.24 * inch, 0.94 * inch, 2.34 * inch, 1.16 * inch], bold_rows=[4], font_size=6.45, vpad=1.6),
-        Paragraph(t3_note, S_TNOTE),
-    ]
-    if show_t4:
-        t4_rows = [["HybridMIRNet Config D (20ep @ 128, s42)", "val35 (P / S / L)", "eval15 (P / S / L)", "L_std", "H (/1.099)", "max>0.95", "ws std"]]
-        for k, lbl in [("HMIR_IsupOnly", "HMIR IsupOnly (unreg.)"), ("HMIR_Unbounded", "HMIR Unbounded L_gdiv"), ("HMIR_Bounded080", "HMIR L_btgd Mean 0.80")]:
-            rec = hmir[k]
-            rec_use = hmir.get(f"{k}_ep20", rec) if (k == "HMIR_Bounded080" and rec["val35"]["pixel_ent"] > 0.95 and f"{k}_ep20" in hmir) else rec
-            rv, re_ = rec_use["val35"], rec_use["eval15"]
-            ws = float(np.mean(rv["ws_std"]))
-            t4_rows.append([
-                lbl,
-                f"{rv['psnr']:.2f} / {rv['ssim']:.4f} / {rv['lpips']:.4f}",
-                f"{re_['psnr']:.2f} / {re_['ssim']:.4f} / {re_['lpips']:.4f}",
-                f"{rv['L_std']:.4f}", f"{rv['pixel_ent']:.3f}", f"{rv['pct_max_gt_095']:.2f}%", f"{ws:.3f}",
-            ])
-        tbl345_band.extend([
-            Spacer(1, 5),
-            Paragraph("TABLE IV: Cross-Architecture Check on Full 32.56M HybridMIRNet CNN (20 Epochs @ 128×128, s42)", S_TCAP),
-            ieee_tbl(t4_rows, [1.86 * inch, 1.26 * inch, 1.26 * inch, 0.66 * inch, 0.66 * inch, 0.68 * inch, 0.64 * inch], bold_rows=[3], font_size=6.45, vpad=1.6),
-            Paragraph("Tests identical illumination supervision and L_btgd terms on the 11.3× larger MIRNet CNN backbone (Config D, lr=2e-4, batch 2×4, grad-checkpointing) on LOL-split/train→val35.", S_TNOTE),
-        ])
-
-    tbl345_band.extend([
-        Spacer(1, 5),
-        Paragraph(f"TABLE {ab_tbl_num}: Controlled 15-Epoch Three-Seed Architectural Ablations (Pre-CF Baseline; Holm-Bonferroni Tests)", S_TCAP),
-        ieee_tbl(t5_rows, [1.88 * inch, 1.24 * inch, 1.24 * inch, 0.96 * inch, 1.70 * inch], bold_rows=[3], font_size=6.45, vpad=1.6),
+    p7_band = [
+        Paragraph("TABLE VII: Controlled 15-Epoch Three-Seed Architectural Ablations (Pre-CF Baseline; Holm-Bonferroni Tests)", S_TCAP),
+        ieee_tbl(t7_rows, [1.88 * inch, 1.24 * inch, 1.24 * inch, 0.96 * inch, 1.70 * inch], bold_rows=[3], font_size=6.35, vpad=1.55),
         Paragraph("Two-sided Holm-Bonferroni p_H on 3-seed image-averaged n=35 val35 pairs. D vs. B PSNR p_H=0.942 (ns); D beats F/G PSNR by +0.83/+1.04 dB (p_H≤1.04×10⁻⁴).", S_TNOTE),
-    ])
-
-    fig45_band = [
+        Spacer(1, 5),
         fig_box(
             "paper_figures/focused/fig11_ablation_clean.png",
-            "Fig. 4. Controlled 15-epoch three-seed ablations (B–G): (a) PSNR and (b) LPIPS on val35 and eval15 showing adaptive AFF outperforms uniform 1/3 averaging and 1×1 concatenation. Overlap-affected LOL-v2 Real bars are excluded; unbiased transfer is reported on strict-14 in Table III.",
-            width=CONTENT_W, max_h=2.55 * inch,
+            "Fig. 6. Controlled 15-epoch three-seed ablations (B–G): (a) PSNR and (b) LPIPS on val35 and eval15 showing adaptive AFF outperforms uniform 1/3 averaging and 1×1 concatenation. Overlap-affected LOL-v2 Real bars are excluded; unbiased transfer is reported on strict-14 in Table IV notes.",
+            width=CONTENT_W, max_h=2.35 * inch,
         ),
-        Spacer(1, 6),
+    ]
+
+    # ---- PAGE 8: Fig. 7 (Qualitative, huge!) + AI Disclosure + Refs ----
+    p8_band = [
         fig_box(
             "paper_figures/focused/fig05_qualitative_clean.png",
-            "Fig. 5. Zoomed qualitative comparisons on LOL eval15 (#146, #780) and zero-overlap LOL-v2 strict-14 (#00705): Raw Input, HybridMIRNet (32.56M), L_RST (2.89M), official Retinexformer (LOL-v1), and reference Ground Truth.",
-            width=CONTENT_W, max_h=2.95 * inch,
+            "Fig. 7. Zoomed qualitative comparisons on LOL eval15 (#146, #780) and zero-overlap LOL-v2 strict-14 (#00705): Raw Input, HybridMIRNet (32.56M), L_RST (2.89M), official Retinexformer (LOL-v1), and reference Ground Truth.",
+            width=CONTENT_W, max_h=3.15 * inch,
         ),
     ]
 
     h_fig1 = _measure_h(fig1_band, CONTENT_W) + 0.10 * inch
-    h_t12 = _measure_h(tbl12_band, CONTENT_W) + 0.10 * inch
+    h_p3 = _measure_h(tbl123_band, CONTENT_W) + 0.10 * inch
     h_f23 = _measure_h(fig23_band, CONTENT_W) + 0.10 * inch
-    h_t345 = _measure_h(tbl345_band, CONTENT_W) + 0.10 * inch
-    h_f45 = _measure_h(fig45_band, CONTENT_W) + 0.10 * inch
+    h_p5 = _measure_h(p5_band, CONTENT_W) + 0.10 * inch
+    h_p6 = _measure_h(p6_band, CONTENT_W) + 0.10 * inch
+    h_p7 = _measure_h(p7_band, CONTENT_W) + 0.10 * inch
+    h_p8 = _measure_h(p8_band, CONTENT_W) + 0.10 * inch
 
     f_hdr = Frame(MARGIN_L, PAGE_H - MARGIN_T - HDR_H, CONTENT_W, HDR_H, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=4, id="hdr")
     f_p1l = Frame(MARGIN_L, MARGIN_B, COL_W, FULL_H - HDR_H, leftPadding=0, rightPadding=0, topPadding=6, bottomPadding=0, id="p1l")
@@ -442,19 +514,19 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         leftMargin=MARGIN_L, rightMargin=MARGIN_R, topMargin=MARGIN_T, bottomMargin=MARGIN_B,
         title=pdf_title,
         author="" if double_blind else "Vyom Dubey, Vijendra, and Gautam",
-        subject="",
-        keywords="",
-        creator="",
+        subject="", keywords="", creator="",
         producer="" if double_blind else "ReportLab",
     )
     doc.addPageTemplates([
         PageTemplate("P1", [f_hdr, f_p1l, f_p1r], onPage=draw_p1_rule),
         _make_topwide_tpl("P2_FIG1", h_fig1, blank_page),
-        _make_topwide_tpl("P3_TBL12", h_t12, blank_page),
+        _make_topwide_tpl("P3_T123", h_p3, blank_page),
         _make_topwide_tpl("P4_FIG23", h_f23, blank_page),
-        _make_topwide_tpl("P5_TBL345", h_t345, blank_page),
-        _make_topwide_tpl("P6_FIG45", h_f45, blank_page),
-        PageTemplate("P7", [f_l, f_r], onPage=blank_page),
+        _make_topwide_tpl("P5_NOISE", h_p5, blank_page),
+        _make_topwide_tpl("P6_HMIR", h_p6, blank_page),
+        _make_topwide_tpl("P7_ABL", h_p7, blank_page),
+        _make_topwide_tpl("P8_QUAL", h_p8, blank_page),
+        PageTemplate("P9_EXTRA", [f_l, f_r], onPage=blank_page),
     ])
 
     tt = {t["test"]: t for t in syn["wilcoxon_holm_ema_vs_rf"]}
@@ -464,6 +536,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
     k_de = [v for k, v in tt.items() if "std de76" in k][0]
     k_gp = [v for k, v in tt.items() if "gt psnr" in k][0]
     k_gs = [v for k, v in tt.items() if "gt ssim" in k][0]
+    ko = mn_l["branch_knockout_val35_s42"]
 
     story = []
 
@@ -484,18 +557,13 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         ))
     story.append(FrameBreak())
 
-    abs_scope = (
-        "evaluated across 15 matched three-seed runs on lightweight Restormer-hybrid <i>L_RST</i> (2.89M) and replicated on 32.56M HybridMIRNet. "
-        if show_t4 else
-        "evaluated across 15 matched three-seed runs on lightweight Restormer-hybrid <i>L_RST</i> (2.89M). "
-    )
     story.append(Paragraph(
         "<b><i>Abstract</i>—Multi-stream Retinex enhancement networks frequently exhibit two silent internal failure modes: "
-        "auxiliary illumination maps collapse to flat scalars, and adaptive fusion gates either stay nearly uniform or saturate into near-binary switches under negative mutual-information diversity penalties. "
+        "auxiliary illumination maps collapse to flat scalars, and adaptive fusion gates either remain nearly uniform or saturate into near-binary switches under negative mutual-information diversity penalties. "
         "We diagnose both pathologies analytically and prove that unbounded mutual-information gating places its unique global minimum at one-hot gates, biasing optimization toward saturation. "
-        "We introduce a bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) alongside explicit Retinex illumination supervision, "
-        + abs_scope +
-        "Illumination supervision expands per-image spatial variance 4.8×, while setting target entropy above ln 2 yields 0.0% gate saturation across all three seeds and avoids the lower noise robustness observed for unbounded gating, with comparable clean fidelity to unregularized illumination supervision.</b>",
+        "We introduce a bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) alongside explicit Retinex illumination supervision, evaluated across 15 matched three-seed runs on lightweight Restormer-hybrid <i>L_RST</i> (2.89M) and replicated cross-architecture on 32.56M HybridMIRNet CNN. "
+        "Illumination supervision expands per-image spatial variance 4.8×, while setting target entropy above ln 2 drops near-one-hot saturation from 94.0%→0.00% on <i>L_RST</i> and 87.3%→0.23% on HybridMIRNet. "
+        "Across <i>n</i>=50 noisy images, <i>L</i><sub>btgd</sub> statistically outperforms both unbounded gating and unregularized <i>IsupOnly</i> on <i>L</i><sub>RST</sub> (<i>p</i><sub>H</sub>≤4.22×10<sup>−11</sup> at σ=0.05), while revealing an architecture-dependent heavy-noise reversal on the 32.56M CNN denoiser.</b>",
         S_ABS,
     ))
     story.append(Paragraph(
@@ -512,16 +580,17 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
     ))
     story.append(Paragraph(
         "First, learned illumination maps <i>L</i> collapse to nearly constant scalars, depriving downstream gating and curve modulation of spatial structure. "
-        "Second, our initial negative mutual-information gate diversity loss (<i>L</i><sub>gdiv</sub>) places its optimum at near-binary one-hot branch weights, biasing optimization toward hard switching that can amplify raw-branch sensor noise.",
+        "Second, our initial negative mutual-information gate diversity loss (<i>L</i><sub>gdiv</sub>) places its optimum at near-binary one-hot branch weights, biasing optimization toward hard switching. "
+        "Even a small weight (<i>w</i><sub>gdiv</sub>=0.005) drives 98.9% of pixels to near-one-hot saturation after prolonged training.",
         S_BODY,
     ))
     story.append(Paragraph(
-        "Rather than bundling unrelated post-processing, weight-merging, or downstream detection pipelines, this diagnostic study focuses strictly on analyzing and controlling these internal collapse mechanisms under leakage-free evaluation protocols. Our contributions are threefold:",
+        "Rather than bundling unrelated post-processing, weight-merging, or downstream detection pipelines, this diagnostic study focuses strictly on analyzing and controlling these internal collapse mechanisms under leakage-free protocols across two distinct multi-branch architectures. Our contributions are threefold:",
         S_BODY,
     ))
     story.append(Paragraph("• <b>Collapse diagnosis and Proposition 1 (with proof):</b> We prove that unbounded <i>L</i><sub>gdiv</sub> attains its unique global minimum at 1/3-balanced one-hot gates (favoring saturation), and derive the idealized {0, ln 2} estimate 1−<i>H</i><sub>t</sub>/ln 2 for mean-entropy targeting.", S_BUL))
-    story.append(Paragraph("• <b>Bounded target-entropy gate control (<i>L</i><sub>btgd</sub>):</b> Replacing unbounded <i>L</i><sub>gdiv</sub> with quadratic target-entropy control yields 0.0% saturation empirically when <i>H</i><sub>t</sub>&gt;ln 2 across 15 matched three-seed runs on <i>L_RST</i>, including a causal per-pixel probe (<i>L</i><sub>btgd,px</sub>).", S_BUL))
-    story.append(Paragraph("• <b>Leakage-free auditing and trade-off analysis:</b> We audit train/test MD5 overlap, report unified 256×256 efficiency–accuracy tables including 2025 baselines, and evaluate clean, transfer, and sensor-noise regimes—reporting clean parity with <i>IsupOnly</i> and small noise margins transparently as diagnostic findings.", S_BUL))
+    story.append(Paragraph("• <b>Cross-architecture bounded entropy control (<i>L</i><sub>btgd</sub>):</b> Evaluated across 15 matched three-seed runs on Restormer-hybrid <i>L_RST</i> (2.89M, incl. causal per-pixel probe <i>L</i><sub>btgd,px</sub>) and replicated on 32.56M HybridMIRNet CNN, <i>H</i><sub>t</sub>=0.80 drops saturation from 94.0%→0.00% and 87.3%→0.23% respectively, recovering structural fidelity on both.", S_BUL))
+    story.append(Paragraph("• <b>Leakage-free statistical evaluation &amp; trade-offs:</b> Using MD5 overlap auditing, unified 256×256 GMAC tables (incl. 2025 baselines), <i>n</i>=50 multi-σ Holm-Bonferroni Wilcoxon tests, causal branch-knockout, and post-hoc fine-tuning A/B tests, we document both significant gains and an architecture-dependent heavy-noise reversal.", S_BUL))
 
     story.append(Paragraph("II. RELATED WORK", S_H1))
     story.append(Paragraph(
@@ -538,7 +607,7 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
     ))
     story.append(Paragraph(
         "<i>Positioning.</i> Prior work reports final PSNR/SSIM under heterogeneous schedules, rarely auditing whether auxiliary illumination maps or adaptive fusion gates collapse internally. "
-        "Our study isolates those internal dynamics directly using reproducible multi-seed controls.",
+        "Our study isolates those internal dynamics directly using reproducible multi-seed controls and statistical tests.",
         S_BODY,
     ))
 
@@ -570,8 +639,8 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         "We add a self-consistent Retinex illumination loss and an auxiliary curve-output anchor:",
         S_BODY,
     ))
-    story.append(eq_img_row("paper_figures/focused/eq1_isup.png", 1, max_h=0.42 * inch))
-    story.append(eq_img_row("paper_figures/focused/eq2_iaux_snr.png", 2, max_h=0.33 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq1_isup.png", 1, max_h=0.43 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq2_iaux_snr.png", 2, max_h=0.34 * inch))
     story.append(Paragraph(
         "where <i>B</i><sub>9</sub> denotes a 9×9 reflect-padded box blur and <i>s</i> = <i>B</i><sub>5</sub>(<i>Y</i>)/(|<i>Y</i>−<i>B</i><sub>5</sub>(<i>Y</i>)|+10<sup>−3</sup>) estimates local signal-to-noise ratio appended to the AFF gate input.",
         S_BODY,
@@ -583,8 +652,8 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         "We replace it with bounded target-entropy regularization (<i>L</i><sub>btgd</sub>) and its per-pixel causal probe (<i>L</i><sub>btgd,px</sub>):",
         S_BODY,
     ))
-    story.append(eq_img_row("paper_figures/focused/eq3_btgd.png", 3, max_h=0.32 * inch))
-    story.append(eq_img_row("paper_figures/focused/eq4_btgd_px.png", 4, max_h=0.32 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq3_btgd.png", 3, max_h=0.33 * inch))
+    story.append(eq_img_row("paper_figures/focused/eq4_btgd_px.png", 4, max_h=0.33 * inch))
 
     story.append(prop_box(
         "<b>Proposition 1 (One-Hot Optimum &amp; Idealized Bimodal Estimate).</b> For <i>K</i>=3 softmax branches:<br/>"
@@ -605,33 +674,32 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         S_BODY,
     ))
     story.append(Paragraph(
-        "<i>Controlled Gate-Ablation Recipe.</i> All 15 controlled gate-entropy runs train <i>L_RST</i> for <b>30 epochs</b> at 128×128 crops (batch 4, grad-accum 2, AdamW lr=3×10<sup>−4</sup>, cosine decay to 10<sup>−6</sup>, 2-epoch warmup, AMP FP16) with Charbonnier+SSIM, <i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2, and seeds {42, 123, 456}. "
-        + ("Cross-architecture checking trains 32.56M <b>HybridMIRNet</b> Config D for 20 epochs @ 128×128 (batch 2, grad-accum 4, gradient checkpointing, lr=2×10<sup>−4</sup>, seed 42) on the identical split." if show_t4 else ""),
+        "<i>Controlled Gate-Ablation Recipes.</i> All 15 controlled gate-entropy runs train <i>L_RST</i> for <b>30 epochs</b> at 128×128 crops (batch 4, grad-accum 2, AdamW lr=3×10<sup>−4</sup>, cosine decay to 10<sup>−6</sup>, 2-epoch warmup, AMP FP16) with Charbonnier+SSIM, <i>w</i><sub>isup</sub>=0.5, <i>w</i><sub>iaux</sub>=0.2, and seeds {42, 123, 456}. "
+        "Cross-architecture replication trains 32.56M <b>HybridMIRNet</b> Config D for <b>20 epochs</b> at 128×128 (batch 2, grad-accum 4, gradient checkpointing, lr=2×10<sup>−4</sup>, seed 42) on the identical split.",
         S_BODY,
     ))
     story.append(Paragraph(
         "<i>Exact Supporting LOL-v2 Synthetic Lineage.</i> Prior to <i>LOL-v2 Synthetic</i> fine-tuning, <i>L_RST</i> was pretrained on LOL-v1 <i>LOL_split/train</i> (450 pairs, zero <i>eval15</i>/<i>LOL-v2 Syn</i> data; 128→256² @ 180ep + 120ep, Charbonnier+SSIM, <i>w</i><sub>color</sub>=0), fine-tuned on <i>LOL-v2 Syn</i> 850/50 at 256² (250ep, lr=2×10<sup>−4</sup>, batch 4×2), and further fine-tuned for <b>10 epochs</b> at lr=2×10<sup>−5</sup>→10<sup>−6</sup> (best <i>val50</i> ep. 2: 24.95 dB). "
-        "Final 384×384 zero-crop DDP runs (batch 2×2 on 2×T4, lr=5×10<sup>−5</sup>, EMA=0.995, <i>w</i><sub>isup</sub>=0.1, <i>w</i><sub>iaux</sub>=0.05, <b><i>w</i><sub>gdiv</sub>=0.005, NOT <i>L</i><sub>btgd</sub></b>) ran <b>109 epochs</b> for seed 42 (best raw ep. 40, best EMA ep. 80) and <b>65 epochs</b> for seed 123 (best raw ep. 20, best EMA ep. 25), strictly selected on <i>val50</i>. "
-        "Table I is supporting backbone context, not empirical evidence for <i>L</i><sub>btgd</sub>.",
+        "Final 384×384 zero-crop DDP runs (batch 2×2 on 2×T4, lr=5×10<sup>−5</sup>, EMA=0.995, <i>w</i><sub>isup</sub>=0.1, <i>w</i><sub>iaux</sub>=0.05, <b><i>w</i><sub>gdiv</sub>=0.005, NOT <i>L</i><sub>btgd</sub></b>) ran <b>109 epochs</b> for seed 42 (best raw ep. 40, best EMA ep. 80) and <b>65 epochs</b> for seed 123 (best raw ep. 20, best EMA ep. 25), strictly selected on <i>val50</i>.",
         S_BODY,
     ))
     story.append(Paragraph(
         "<i>Metrics and Statistics.</i> Alongside PSNR, SSIM, AlexNet LPIPS, and CIELAB ΔE<sub>76</sub>, we log illumination std <i>L</i><sub>std</sub>, mean pixel entropy <i>H</i>, global branch entropy <i>H<sub>μ</sub></i>, near-one-hot fraction (max<sub>b</sub> <i>W<sub>s,b</sub></i>&gt;0.95), and mean branch spatial std (<i>ws</i> std). "
-        "Pairwise tests use two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (<i>p</i><sub>H</sub>).",
+        "All pairwise comparisons use two-sided Wilcoxon signed-rank tests with family-wise Holm-Bonferroni correction (<i>p</i><sub>H</sub>).",
         S_BODY,
     ))
 
-    # ================== PAGE 3: TABLE I & II + RESULTS A & B ==================
-    story.append(NextPageTemplate("P3_TBL12"))
+    # ================== PAGE 3: TABLES I, II, III + RESULTS A & B ==================
+    story.append(NextPageTemplate("P3_T123"))
     story.append(PageBreak())
-    story.extend(tbl12_band)
+    story.extend(tbl123_band)
     story.append(FrameBreak())
 
     story.append(Paragraph("V. EXPERIMENTAL RESULTS", S_H1))
     story.append(Paragraph("<i>A. Supporting Multi-Stream Backbone Context (LOL-v2 Syn)</i>", S_H2))
     story.append(Paragraph(
         f"Table I places compact <i>L_RST</i> (2.89M) alongside official Retinexformer [12] and published 2025 architectures [14], [15] on the matched 256×256 GMAC scale. "
-        f"Efficiency is reported transparently: Retinexformer (15.57 GMACs), DarkIR-m (7.25 GMACs), and HVI-CIDNet (7.57 GMACs) are lighter in FLOPs than <i>L_RST</i> (42.75 GMACs). "
+        f"Retinexformer (15.57 GMACs), DarkIR-m (7.25 GMACs), and HVI-CIDNet (7.57 GMACs) are lighter in FLOPs than <i>L_RST</i> (42.75 GMACs). "
         f"In accuracy, <i>L_RST</i> EMA ({n_s}-seed 1× mean: {ema_p:.2f} dB / {ema_s:.4f} SSIM / {ema_lp:.4f} LPIPS) exceeds published DarkIR-m (25.54 / 0.934) and HVI-CIDNet (25.71 / 0.942, GT-PSNR 29.56 vs. {ema_gp:.2f}).",
         S_BODY,
     ))
@@ -641,126 +709,172 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         f"LPIPS ({k_l['ours']:.4f} vs. {k_l['ref']:.4f}, <i>p</i><sub>H</sub>={_fmt_p(k_l['p_holm'])}, {k_l['wins']}), "
         f"GT-PSNR ({k_gp['ours']:.2f} vs. {k_gp['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_gp['p_holm'])}, {k_gp['wins']}), and "
         f"GT-SSIM ({k_gs['ours']:.4f} vs. {k_gs['ref']:.4f}, <i>p</i><sub>H</sub>={_fmt_p(k_gs['p_holm'])}, {k_gs['wins']}). "
-        f"Standard PSNR (+{k_p['ours']-k_p['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_p['p_holm'])}, ns, {k_p['wins']}) and ΔE<sub>76</sub> (<i>p</i><sub>H</sub>={_fmt_p(k_de['p_holm'])}, ns, {k_de['wins']}) are non-significant. "
-        "Note that training logs show <i>w</i><sub>gdiv</sub>=0.005 pushed <i>train_gate_reg</i> to −1.040 (val −1.005, close to −ln 3=−1.099), confirming these runs belong to the unbounded regime rather than <i>L</i><sub>btgd</sub>.",
+        f"Standard PSNR (+{k_p['ours']-k_p['ref']:.2f} dB, <i>p</i><sub>H</sub>={_fmt_p(k_p['p_holm'])}, ns) and ΔE<sub>76</sub> (<i>p</i><sub>H</sub>={_fmt_p(k_de['p_holm'])}, ns) are non-significant.",
         S_BODY,
     ))
 
     story.append(Paragraph("<i>B. Gate-Collapse Diagnosis and 15-Run Entropy Control</i>", S_H2))
     story.append(Paragraph(
-        "Table II and Figs. 2–3 test Proposition 1 empirically across 15 matched three-seed runs. "
-        "First, illumination supervision alone cures flat <i>L</i> maps: on 40-epoch HybridMIRNet, per-image spatial std expands 4.8× (0.0098→0.0468, Fig. 2(a)). "
-        "On 20-epoch single-term ablations on <i>L_RST</i> (s42), <i>L</i><sub>isup</sub>+<i>L</i><sub>iaux</sub> accounts for the full variance recovery (0.0004→0.0681), whereas adding SNR+attention without illumination supervision leaves <i>L</i> flat (0.0006).",
+        "Tables II–III and Figs. 2–3 test Proposition 1 across 15 matched three-seed runs on <i>L_RST</i>. "
+        "Illumination supervision alone cures flat <i>L</i> maps: on 40-epoch HybridMIRNet, per-image spatial std expands 4.8× (0.0098→0.0468, Fig. 2(a)); on 20-epoch single-term ablations on <i>L_RST</i> (s42), <i>L</i><sub>isup</sub>+<i>L</i><sub>iaux</sub> accounts for the full recovery (0.0004→0.0681), whereas SNR+attention without illumination supervision leaves <i>L</i> flat (0.0006).",
         S_BODY,
     ))
     story.append(Paragraph(
-        "Second, unbounded <i>L</i><sub>gdiv</sub> collapses consistently to near-binary one-hot switches on every seed (<i>H</i>=0.033, 94.0% max&gt;0.95, Fig. 2(b)), degrading SSIM (−0.0094 on <i>val35</i>) and LPIPS (+0.0086) relative to <i>IsupOnly</i>. "
-        "Conversely, omitting gate diversity entirely (<i>IsupOnly</i>) leaves weights essentially flat (<i>H</i>=1.083/1.099, <i>ws</i> std 0.016)—confirming both ends of the collapse spectrum arise in practice.",
-        S_BODY,
-    ))
-    story.append(Paragraph(
-        "Third, bounded <i>L</i><sub>btgd</sub> follows target <i>H</i><sub>t</sub> accurately (Fig. 3(a)) while keeping global branch balance near optimal (<i>H<sub>μ</sub></i>=1.095–1.098 vs. ln 3=1.099). "
-        "At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), measured max&gt;0.95 (23.5%) is <b>close to the idealized {0, ln 2} estimate</b> (20.7%), slightly above it because real softmax pixels do not sit strictly at {0, ln 2} and max&gt;0.95 includes near-one-hot pixels with <i>H</i>(<i>p</i>)≤0.23 nats rather than exact <i>H</i>=0. "
-        "Raising <i>H</i><sub>t</sub>=0.80 (&gt;ln 2) yields <b>0.00% saturation on all three seeds</b> with smooth routing (<i>ws</i> std 0.209 vs. 0.016 flat). "
-        "Per-pixel <i>L</i><sub>btgd,px</sub> (0.55) causally confirms the bimodal mechanism by reducing max&gt;0.95 783× (23.5%→0.03% <i>val35</i>, 0.01% <i>eval15</i>), trading ~0.18 dB clean PSNR relative to flexible mean-entropy <i>L</i><sub>btgd</sub>.",
-        S_BODY,
-    ))
-    story.append(Paragraph(
-        "<i>Checkpoint-Selection Note.</i> On seed 456 of <i>H</i><sub>t</sub>=0.80, peak-PSNR selection picked a transient noisy Epoch 10 spike (21.90 dB / 0.824 SSIM / <i>H</i>=1.087) before entropy converged; Table II reports converged Epoch 30 (<i>H</i>=0.814, 0.0% sat), matching seeds 42 and 123.",
+        "Every single seed of unbounded <i>L</i><sub>gdiv</sub> collapses to near-binary one-hot switches (Table III: <i>H</i>=0.030–0.036, max&gt;0.95 = 93.3–94.9%), degrading mean SSIM (−0.0094 on <i>val35</i>) and LPIPS (+0.0086) relative to <i>IsupOnly</i>. "
+        "Conversely, unregularized <i>IsupOnly</i> remains flat on every seed (<i>H</i>=1.076–1.094, 0.00% sat, <i>ws</i> std 0.016)—confirming both collapse extremes arise reproducibly.",
         S_BODY,
     ))
 
-    # ================== PAGE 4: FIG 2 & 3 + RESULTS C, D, E ==================
+    # ================== PAGE 4: FIGS. 2 & 3 + V.B cont. + KNOCKOUT + V.C intro ==================
     story.append(NextPageTemplate("P4_FIG23"))
     story.append(PageBreak())
     story.extend(fig23_band)
     story.append(FrameBreak())
 
-    story.append(Paragraph("<i>C. Transfer and Sensor-Noise Assessment</i>", S_H2))
     story.append(Paragraph(
-        "Table III evaluates whether bounded entropy provides downstream benefit beyond healthier gate maps. "
-        "On <b>clean</b> in-domain splits (Table II), <i>L</i><sub>btgd</sub> and <i>IsupOnly</i> perform closely (within 0.11 dB; overlapping error bars in Fig. 3(c)). "
-        "On clean cross-dataset transfer, Mean 0.55 edges <i>strict-14</i> SSIM (0.7999 vs. 0.7985) and <i>LOL-v2 Syn</i> PSNR (17.49 vs. 17.39), whereas <i>IsupOnly</i> slightly leads <i>strict-14</i> LPIPS (0.2319 vs. 0.2360) and 0.5× darkening SSIM (0.7806 vs. 0.7726).",
+        _sym("Bounded <i>L</i><sub>btgd</sub> follows target <i>H</i><sub>t</sub> accurately across all seeds (Fig. 3(a)) while keeping global branch balance near optimal (<i>H<sub>μ</sub></i>=1.095–1.098 vs. ln 3=1.099). "
+             "At <i>H</i><sub>t</sub>=0.55 (&lt;ln 2), empirical pixel-entropy bins (<i>val35</i>, 8.4M px/seed) confirm Proposition 1(iii): 15.4% sit near <i>H</i>&lt;0.05, <b>23.6% below <i>H</i>=0.23</b> (matching max&gt;0.95=23.5% vs. idealized {0, ln 2} 20.7%), 58.2% cluster in [0.55, 0.80) around ln 2, and 5.1% spill above <i>H</i>=1.00 (vs. 100.0% at <i>H</i>≥1.00 for <i>IsupOnly</i>; 90.4% at <i>H</i>&lt;0.05 for <i>Unbounded</i>). "
+             "Raising <i>H</i><sub>t</sub>=0.80 (&gt;ln 2) yields <b>0.00% near-one-hot saturation on all three seeds</b> (0.00% at <i>H</i>&lt;0.23, <i>ws</i> std 0.209). "
+             "Per-pixel <i>L</i><sub>btgd,px</sub> (0.55) cuts max&gt;0.95 by 783× (23.54%→0.03%; 0.00% at <i>H</i>&lt;0.05, 0.06% at <i>H</i>&lt;0.23), trading ~0.18 dB clean PSNR relative to mean-entropy <i>L</i><sub>btgd</sub>."),
+        S_BODY,
+    ))
+    # Also check: wrap Table IV/V/VI notes with _sym so ≤ never breaks
+    story.append(Paragraph(
+        _sym("<i>Checkpoint-Selection Note.</i> On seed 456 of <i>H</i><sub>t</sub>=0.80, peak-PSNR selection picked a transient noisy Epoch 10 spike (21.90 dB / 0.824 SSIM / <i>H</i>=1.087) before entropy converged; Tables II–III report converged Epoch 30 (<i>H</i>=0.814, 0.00% sat), matching seeds 42 and 123."),
         S_BODY,
     ))
     story.append(Paragraph(
-        "Under <b>Gaussian sensor noise (σ=0.05, eval15, n=15)</b>, unbounded hard-switching (94.0% sat) shows lower noise robustness in our runs (13.67±0.68 dB / 0.1832 SSIM / 1.0901 LPIPS, ΔE<sub>76</sub>=31.41). "
-        "Mean 0.80 attains the lowest LPIPS (1.0419), ΔE<sub>76</sub> (29.08), best SSIM (0.2070), and lowest cross-seed std (±0.35 dB vs. ±0.68 <i>Unbounded</i> and ±0.82 <i>Per-Px</i>), while Per-Px 0.55 edges PSNR by 0.01 dB (14.31±0.82 vs. 14.30±0.35 dB). "
-        "Compared with <i>IsupOnly</i> (14.07±0.57 dB; one seed reaches 14.62 dB, exceeding all three Mean 0.80 seeds), the +0.23 dB mean difference lies within seed variance and is reported as a slight trend rather than a conclusive advantage.",
+        "<i>Causal Branch-Knockout Check (val35, s42).</i> Zeroing one AFF input stream at inference confirms that the backbone stream dominates restoration across all three regimes (ΔPSNR: "
+        f"<i>IsupOnly</i> {ko['IsupOnly_s42']['delta_psnr']['backbone']:+.2f} dB, <i>Unbounded</i> {ko['Unbounded_s42']['delta_psnr']['backbone']:+.2f} dB, <i>L</i><sub>btgd</sub> 0.80 {ko['Bounded080_s42']['delta_psnr']['backbone']:+.2f} dB). "
+        f"Notably, zeroing the raw branch slightly <i>improves</i> PSNR under <i>L</i><sub>btgd</sub> 0.80 ({ko['Bounded080_s42']['delta_psnr']['raw']:+.3f} dB vs. {ko['Unbounded_s42']['delta_psnr']['raw']:+.3f} dB for <i>Unbounded</i> and {ko['IsupOnly_s42']['delta_psnr']['raw']:+.3f} dB for <i>IsupOnly</i>), reflecting that the raw branch primarily carries high-frequency detail alongside raw sensor noise.",
         S_BODY,
     ))
 
-    if show_t4:
-        story.append(Paragraph("<i>D. Cross-Architecture Check on 32.56M HybridMIRNet</i>", S_H2))
-        story.append(Paragraph(
-            "Table IV reports the three core arms replicated on the 11.3× larger 32.56M HybridMIRNet CNN backbone (Config D, 20ep @ 128×128, s42), testing directly whether Proposition 1's collapse modes and entropy control generalize beyond Restormer-based <i>L_RST</i>.",
-            S_BODY,
-        ))
-        sec_e_hdr = "<i>E. Multi-Stream Architectural Controls (15ep, 3 Seeds)</i>"
-    else:
-        sec_e_hdr = "<i>D. Multi-Stream Architectural Controls (15ep, 3 Seeds)</i>"
-
-    story.append(Paragraph(sec_e_hdr, S_H2))
+    story.append(Paragraph("<i>C. n=50 Multi-Sigma Sensor-Noise Robustness (L_RST)</i>", S_H2))
     story.append(Paragraph(
-        f"Table {ab_tbl_num} and Fig. 4 isolate the multi-stream architectural components prior to entropy regularization (15 epochs, seeds {{42, 123, 456}}). "
-        "Full Hybrid D lowers <i>val35</i> LPIPS relative to MIRNet-only B (0.225 vs. 0.275, <i>p</i><sub>H</sub>=8.15×10<sup>−10</sup>, 34/35 wins) while tying PSNR (20.99 vs. 20.96 dB, <i>p</i><sub>H</sub>=0.942, ns). "
-        "Replacing adaptive AFF with uniform 1/3 averaging (Config F) or 1×1 concatenation (Config G) hurts both PSNR (−0.83 / −1.04 dB, <i>p</i><sub>H</sub>≤1.04×10<sup>−4</sup>) and LPIPS (<i>p</i><sub>H</sub>≤1.64×10<sup>−4</sup>). "
-        "Sequential Config C without AFF exhibits high seed instability (2.19 dB range), while curve-free Config E trades LPIPS (0.234 vs. 0.225, <i>p</i><sub>H</sub>=1.27×10<sup>−3</sup>) for slightly higher PSNR (21.23 dB).",
+        _sym("Earlier <i>n</i>=15 (<i>eval15</i>-only) tests left the +0.23 dB gap between <i>L</i><sub>btgd</sub> 0.80 and <i>IsupOnly</i> inside seed variance without significance testing. "
+             "We therefore evaluate all 15 checkpoints across <b>five Gaussian noise levels σ ∈ {0.01, 0.02, 0.03, 0.05, 0.08}</b> on <b><i>n</i>=50 images (<i>val35</i> + <i>eval15</i>)</b> using three-seed image-averaged two-sided Wilcoxon tests with joint 20-test Holm-Bonferroni correction (Fig. 4 and Table IV)."),
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "On <i>L_RST</i>, <b>15 of 20 Holm-Bonferroni tests survive</b>. "
+        "Against <b>Unbounded <i>L</i><sub>gdiv</sub></b>, Mean 0.80 wins SSIM on <b>50/50 images at every σ</b> (<i>p</i><sub>H</sub>=3.55×10<sup>−14</sup>) and wins PSNR by +0.614 dB (σ=0.03, 37/50, <i>p</i><sub>H</sub>=5.56×10<sup>−5</sup>), +0.659 dB (σ=0.05, 49/50, <i>p</i><sub>H</sub>=2.74×10<sup>−13</sup>), and +0.513 dB (σ=0.08, 50/50, <i>p</i><sub>H</sub>=3.55×10<sup>−14</sup>). "
+        "Against <b>unregularized <i>IsupOnly</i></b>, Mean 0.80 wins <b>7/10 tests</b>—including SSIM on <b>50/50 images at σ=0.03, 0.05, 0.08</b> (<i>p</i><sub>H</sub>=3.55×10<sup>−14</sup>) and PSNR at σ=0.03 (+0.300 dB, 41/50, <i>p</i><sub>H</sub>=1.39×10<sup>−6</sup>) and σ=0.05 (+0.230 dB, 44/50, <i>p</i><sub>H</sub>=4.22×10<sup>−11</sup>)—with <b>2.2× lower cross-seed std</b> at σ=0.05 (±0.30 vs. ±0.65 dB <i>IsupOnly</i> and ±0.76 dB <i>Unbounded</i>). "
+        "At mild noise (σ=0.01, and σ=0.02 PSNR), differences remain non-significant (<i>p</i><sub>H</sub>=0.172–0.449, ns), consistent with clean-split parity.",
         S_BODY,
     ))
 
-    # ================== PAGE 5: TABLES III, (IV), V + SPEC + DISCUSSION ==================
-    story.append(NextPageTemplate("P5_TBL345"))
+    # ================== PAGE 5: FIG. 4 + TABLE IV + V.D intro ==================
+    story.append(NextPageTemplate("P5_NOISE"))
     story.append(PageBreak())
-    story.extend(tbl345_band)
+    story.extend(p5_band)
     story.append(FrameBreak())
 
-    t6_rows = [
+    story.append(Paragraph("<i>D. Cross-Architecture Replication on 32.56M HybridMIRNet</i>", S_H2))
+    story.append(Paragraph(
+        "To test whether Proposition 1 generalizes beyond Restormer attention blocks, we replicate the three core arms (<i>IsupOnly</i>, <i>Unbounded L_gdiv</i>, and <i>L_btgd</i> Mean 0.80) on the 11.3× larger <b>32.56M HybridMIRNet CNN</b> backbone (Table V and Fig. 5, 20ep @ 128×128, s42).",
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "On clean splits, the exact same collapse and recovery pattern emerges. "
+        "<i>HMIR_IsupOnly</i> stays flat (<i>H</i>=1.085, 0.00% sat, <i>L</i><sub>std</sub>=0.0642). "
+        "<i>HMIR_Unbounded</i> collapses <b>87.31% (<i>val35</i>) and 88.59% (<i>eval15</i>)</b> of pixels to near-one-hot (<i>H</i>=0.071 / 1.099, 61.1% &lt;0.02, 27.8% &gt;0.98), degrading <i>val35</i> SSIM by −0.0180 (0.8464→0.8284) and LPIPS by +0.0283 (0.2095→0.2378). "
+        "<b><i>HMIR_Bounded080</i></b> cuts saturation <b>380× on <i>val35</i> (0.23%) and 1,266× on <i>eval15</i> (0.07%)</b> with active routing (<i>ws</i> std 0.180, <i>H</i>=0.904, <i>H<sub>μ</sub></i>=1.097), achieving the <b>best <i>val35</i> PSNR (21.63 vs. 21.42 / 21.44 dB) and ΔE<sub>76</sub> (11.86 vs. 12.08 / 12.01)</b> and winning <b>all 4/4 <i>eval15</i> metrics vs. <i>IsupOnly</i></b> (19.74 / 0.7947 / 0.2260 / 15.65 vs. 19.45 / 0.7946 / 0.2280 / 16.07).",
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "On the pooled <b><i>n</i>=50 multi-σ noise audit</b> (Table V, 24-test Holm-Bonferroni), <i>HMIR_Bounded080</i> outperforms <i>HMIR_IsupOnly</i> on clean PSNR (+0.233 dB, 35/50, <i>p</i><sub>H</sub>=6.83×10<sup>−4</sup>), all 3 metrics at σ=0.03 (<i>p</i><sub>H</sub>≤7.16×10<sup>−4</sup>), and SSIM/LPIPS on <b>50/50 images at σ=0.05</b> (<i>p</i><sub>H</sub>=4.26×10<sup>−14</sup>). "
+        "Against <i>HMIR_Unbounded</i>, <i>Bounded080</i> leads strongly on clean (σ=0.0 SSIM +0.0144, 48/50, <i>p</i><sub>H</sub>=1.78×10<sup>−13</sup>) and light noise (σ=0.01 SSIM +0.0176, 47/50, <i>p</i><sub>H</sub>=8.09×10<sup>−12</sup>), but exhibits a clear <b>architecture-dependent reversal at heavy noise</b> (σ=0.03/0.05): <i>HMIR_Unbounded</i> beats <i>Bounded080</i> (σ=0.05: 17.46 vs. 16.75 dB, 0.3174 vs. 0.2949 SSIM, 0.7711 vs. 0.8552 LPIPS, <i>p</i><sub>H</sub>≤8.07×10<sup>−5</sup>).",
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "Why does the heavy-noise behavior reverse between architectures? Direct gate-mass measurements at σ=0.05 (<i>val35</i>, 8.4M px) expose the mechanism: "
+        "on 32.56M HybridMIRNet, <b><i>HMIR_Unbounded</i> surges mass onto the 32.2M CNN denoiser</b> (backbone <i>ws</i><sub>mean</sub>: 0.390→<b>0.471</b>) while suppressing the noisy raw input (0.324→<b>0.240</b>). "
+        "Conversely, both <i>HMIR_Bounded080</i> (0.359→<b>0.264</b>) and <i>HMIR_IsupOnly</i> (0.347→0.264) shed backbone mass under σ=0.05 (1.79× less denoiser routing than <i>Unbounded</i>; <i>Bounded080</i> raw rises 0.311→0.367), while compact 2.6M Restormer <i>L_RST</i> stays near 0.29–0.33 backbone mass in both arms. "
+        "Bounded entropy (<i>H</i><sub>t</sub>=0.80) therefore offers a superior clean/light-noise trade-off across both backbones, whereas heavy-noise optimality depends on backbone denoising capacity.",
+        S_BODY,
+    ))
+
+    # ================== PAGE 6: FIG. 5 + TABLES V & VI + V.E ==================
+    story.append(NextPageTemplate("P6_HMIR"))
+    story.append(PageBreak())
+    story.extend(p6_band)
+    story.append(FrameBreak())
+
+    story.append(Paragraph("<i>E. LOL-v2 Synthetic Gate Audit &amp; Post-Hoc L_btgd A/B</i>", S_H2))
+    story.append(Paragraph(
+        "Table VI directly audits the <i>LOL-v2 Synthetic</i> checkpoints from Table I (trained with <i>w</i><sub>gdiv</sub>=0.005). "
+        "Despite the tiny regularization weight, both independent seeds collapsed identically: <b><i>s42_ema</i> hit <i>H</i>=0.0061, 98.92% max&gt;0.95</b> and <b><i>s123_ema</i> hit <i>H</i>=0.0061, 98.91% max&gt;0.95</b> (with near-uniform global branch entropy <i>H<sub>μ</sub></i>=1.097–1.098, exactly as Proposition 1(i) predicts).",
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "To test whether bounded entropy can be applied <i>post-hoc</i> without retraining from scratch, we started from the exact same 256² checkpoint as our 10-epoch control (<i>Ctrl_wgdiv_0005</i>, 98.96% sat) and changed <i>only</i> the gate loss to <i>L</i><sub>btgd</sub> (<i>w</i><sub>gdiv</sub>=0.08, <i>H</i><sub>t</sub>=0.80) for 10 epochs at lr=2×10<sup>−5</sup>. "
+        "At epoch 10, <i>Treat_Lbtgd_080</i> preserved and slightly edged clean PSNR (25.80 vs. 25.76 dB) and σ=0.05 noise (14.48 / 0.3291 vs. 14.43 / 0.3259), and <b>more than doubled mean pixel entropy (0.0058→0.0123)</b>, yet reduced max&gt;0.95 only modestly (98.96%→97.80%).",
+        S_BODY,
+    ))
+    story.append(Paragraph(
+        "This reveals a practical optimization constraint: once softmax gate logits have hardened under prolonged unbounded <i>L</i><sub>gdiv</sub>, their vanishing softmax gradients resist gentle post-hoc entropy recovery. "
+        "Consequently, <b><i>L</i><sub>btgd</sub> must be enabled from the start of training</b> (where it holds saturation at 0.00% on <i>L_RST</i> and 0.07–0.23% on HybridMIRNet) rather than added retroactively.",
+        S_BODY,
+    ))
+
+    story.append(Paragraph("<i>F. Multi-Stream Architectural Controls (15ep, 3 Seeds)</i>", S_H2))
+    story.append(Paragraph(
+        "Table VII and Fig. 6 isolate the multi-stream architectural components prior to entropy regularization (15 epochs, seeds {42, 123, 456}). "
+        "Full Hybrid D lowers <i>val35</i> LPIPS relative to MIRNet-only B (0.225 vs. 0.275, <i>p</i><sub>H</sub>=8.15×10<sup>−10</sup>, 34/35 wins) while tying PSNR (20.99 vs. 20.96 dB, <i>p</i><sub>H</sub>=0.942, ns). "
+        "Replacing adaptive AFF with uniform 1/3 averaging (Config F) or 1×1 concatenation (Config G) degrades PSNR (−0.83 / −1.04 dB, <i>p</i><sub>H</sub>≤1.04×10<sup>−4</sup>) and LPIPS (<i>p</i><sub>H</sub>≤1.64×10<sup>−4</sup>). "
+        "Sequential Config C without AFF shows high seed instability (2.19 dB range), while curve-free Config E trades LPIPS (0.234 vs. 0.225, <i>p</i><sub>H</sub>=1.27×10<sup>−3</sup>) for slightly higher PSNR (21.23 dB).",
+        S_BODY,
+    ))
+
+    # ================== PAGE 7: TABLE VII + FIG. 6 + TABLE VIII + DISCUSSION + CONCLUSION ==================
+    story.append(NextPageTemplate("P7_ABL"))
+    story.append(PageBreak())
+    story.extend(p7_band)
+    story.append(FrameBreak())
+
+    t8_rows = [
         ["Component", "Exact Reproducible Spec"],
         ["L_RST Backbone", "3-scale Restormer U-Net; dim=48; blocks (2,3,4); heads (2,4,8)"],
         ["LOL-v1 Pretrain", "450 tr / 35 val35; 128→256² (180+120ep); w_gdiv=0.005"],
         ["LOL-v2 Syn FT", "850/50; 256² 250+10ep@2e-5; 384² (109/65ep)"],
         ["Gate Ablations", "450 tr / 35 val35; 128²; bs=4×2; 30ep; lr=3e-4; 3 seeds"],
+        ["HMIR 32M Check", "Config D (32.56M); 128²; bs=2×4; grad-ckpt; 20ep; lr=2e-4"],
     ]
-    if show_t4:
-        t6_rows.append(["HMIR 32M Check", "Config D (32.56M); 128²; bs=2×4; grad-ckpt; 20ep; lr=2e-4"])
     story.append(KeepTogether([
-        Paragraph(f"TABLE {spec_tbl_num}: Architecture Specs &amp; Exact Training Recipes", S_TCAP),
-        ieee_tbl(t6_rows, [0.98 * inch, COL_W - 0.98 * inch], bold_rows=[], font_size=6.05, vpad=1.6, align_cols={1: "LEFT"}),
+        Paragraph("TABLE VIII: Architecture Specs &amp; Exact Training Recipes", S_TCAP),
+        ieee_tbl(t8_rows, [0.98 * inch, COL_W - 0.98 * inch], bold_rows=[], font_size=6.05, vpad=1.55, align_cols={1: "LEFT"}),
         Paragraph("All controlled gate ablations share LOL_split/train (450 pairs) and fixed validation selection.", S_TNOTE),
     ]))
 
     story.append(Paragraph("VI. DISCUSSION AND LIMITATIONS", S_H1))
     story.append(Paragraph(
-        "<b>Diagnostic takeaway.</b> Our evidence separates <i>internal collapse diagnostics</i> from <i>clean-benchmark PSNR gains</i>. "
-        "Retinex illumination supervision (<i>L</i><sub>isup</sub>) fixes flat <i>L</i> maps (4.8× spatial std), while bounded target-entropy control (<i>L</i><sub>btgd</sub>, <i>H</i><sub>t</sub>=0.80) removes near-one-hot saturation (94.0%→0.00%) and lowers cross-seed variance under Gaussian noise (±0.35 vs. ±0.68 dB <i>Unbounded</i>) without harming clean fidelity.",
+        "<b>Diagnostic takeaway.</b> Treating internal branch health separately from clean PSNR reveals a clear picture across two distinct architectures: "
+        "(1) Retinex illumination supervision fixes flat <i>L</i> maps (4.8× spatial std); "
+        "(2) unbounded negative-MI gating collapses both compact Transformers (94.0–98.9%) and large CNNs (87.3–88.6%) toward one-hot switches; "
+        "(3) bounded entropy <i>L</i><sub>btgd</sub> (<i>H</i><sub>t</sub>=0.80) prevents collapse when enabled early (0.00% / 0.07–0.23% sat), improves clean-split PSNR on HybridMIRNet (+0.233 dB, <i>p</i><sub>H</sub>=6.83×10<sup>−4</sup>), and significantly beats both <i>IsupOnly</i> and <i>Unbounded</i> on <i>L_RST</i> across <i>n</i>=50 noisy images (<i>p</i><sub>H</sub>≤4.22×10<sup>−11</sup> at σ=0.05).",
         S_BODY,
     ))
-    story.append(Paragraph("<b>Limitations.</b> Key boundaries govern our claims:", S_BODY))
-    story.append(Paragraph("1) <i>IsupOnly parity:</i> Unregularized <i>IsupOnly</i> matches or slightly edges <i>L</i><sub>btgd</sub> on clean paired splits, 0.5× darkening SSIM, and overlaps Mean 0.80 seeds under σ=0.05 noise (+0.23 dB lies within seed variance).", S_BUL))
-    story.append(Paragraph("2) <i>Lineage mismatch on LOL-v2 Syn:</i> Table I's 26.04 dB <i>L_RST</i> model used <i>w</i><sub>gdiv</sub>=0.005 (<i>train_gate_reg</i>=−1.040) rather than <i>L</i><sub>btgd</sub>; re-training <i>LOL-v2 Syn</i> directly with <i>L</i><sub>btgd</sub> remains future work.", S_BUL))
-    story.append(Paragraph("3) <i>Small strict-14 sample:</i> With <i>n</i>=14 zero-overlap pairs, real-world transfer is preliminary; retraining <i>L_RST</i> on the overlap-free 689-pair <i>LOL-v2 Real</i> split (0/100 internal overlap) is needed for firmer conclusions.", S_BUL))
-    story.append(Paragraph("4) <i>Compute efficiency gap:</i> At matched 256×256 resolution, <i>L_RST</i> (42.75 GMACs) uses 2.8–5.9× more FLOPs than Retinexformer (15.57), HVI-CIDNet (7.57), and DarkIR-m (7.25).", S_BUL))
-    story.append(Paragraph("5) <i>Short-budget scope:</i> Clean LOL-v1 scores trail long-schedule Transformers and ICCV 2025 CWNet [16]; Table I standard PSNR and ΔE<sub>76</sub> vs. Retinexformer are statistically non-significant.", S_BUL))
-    if show_t4:
-        story.append(Paragraph("6) <i>Architectural scope:</i> Findings cover two multi-branch Retinex families (Restormer-hybrid and MIRNet CNN), not yet non-Retinex or diffusion enhancers.", S_BUL))
-    elif show_t4_note:
-        story.append(Paragraph("6) <i>Cross-architecture check:</i> Empirical <i>L</i><sub>btgd</sub> validation in this draft rests on Restormer-hybrid <i>L_RST</i>; cross-architecture replication on 32.56M HybridMIRNet is excluded until finished.", S_BUL))
-    else:
-        story.append(Paragraph("6) <i>Architectural scope:</i> Empirical <i>L</i><sub>btgd</sub> validation in this study covers Restormer-hybrid <i>L_RST</i>; testing non-Retinex, CNN-only, and diffusion enhancers remains future work.", S_BUL))
+    story.append(Paragraph("<b>Limitations.</b> Six explicit boundaries govern our claims:", S_BODY))
+    story.append(Paragraph("1) <i>Heavy-noise CNN reversal:</i> On 32.56M HybridMIRNet, <i>Unbounded</i> outperforms <i>L</i><sub>btgd</sub> 0.80 at σ=0.03/0.05 (Table V, <i>p</i><sub>H</sub>≤0.041), showing optimal gate entropy depends on backbone denoising capacity.", S_BUL))
+    story.append(Paragraph("2) <i>Clean-split trade-offs &amp; single-seed CNN:</i> On <i>L_RST</i>, clean PSNR matches <i>IsupOnly</i> within 0.11 dB (non-significant at σ=0.01); HybridMIRNet replication used one seed (s42) due to 3.5-hour local compute cost.", S_BUL))
+    story.append(Paragraph("3) <i>Post-hoc stickiness on LOL-v2 Syn:</i> Table I's 26.04 dB models used <i>w</i><sub>gdiv</sub>=0.005 (98.9% sat), and a gentle 10ep post-hoc <i>L</i><sub>btgd</sub> fine-tune only reached <i>H</i>=0.012; full from-scratch <i>L</i><sub>btgd</sub> training on <i>LOL-v2 Syn</i> remains future work.", S_BUL))
+    story.append(Paragraph("4) <i>Small strict-14 sample:</i> With <i>n</i>=14 zero-overlap pairs, real-world cross-dataset transfer is preliminary; full retraining on the overlap-free 689-pair <i>LOL-v2 Real</i> split (0/100 internal overlap) is needed for firmer conclusions.", S_BUL))
+    story.append(Paragraph("5) <i>Compute efficiency gap:</i> At matched 256×256 resolution, <i>L_RST</i> (42.75 GMACs) uses 2.7–5.9× more FLOPs than Retinexformer (15.57), HVI-CIDNet (7.57), and DarkIR-m (7.25).", S_BUL))
+    story.append(Paragraph("6) <i>Short-budget scope:</i> Clean LOL-v1 scores trail long-schedule Transformers and ICCV 2025 CWNet [16]; Table I standard PSNR and ΔE<sub>76</sub> vs. Retinexformer are statistically non-significant.", S_BUL))
 
     story.append(Paragraph("VII. CONCLUSION", S_H1))
     story.append(Paragraph(
-        "We analyzed illumination-map collapse and fusion-gate saturation in multi-stream low-light enhancement, proving in Proposition 1 that unbounded negative mutual-information diversity places its unique global minimum at 1/3-balanced one-hot gates, biasing optimization toward binary switching. "
-        "Our bounded target-entropy regularizer (<i>L</i><sub>btgd</sub>) controls gate entropy accurately across 15 matched three-seed runs on <i>L_RST</i>, sits close to the idealized {0, ln 2} estimate 1−<i>H</i><sub>t</sub>/ln 2, eliminates near-one-hot saturation empirically at <i>H</i><sub>t</sub>=0.80, and avoids the lower noise robustness observed for unbounded gating with the lowest cross-seed variance. "
-        "We frame these findings as a diagnostic study—highlighting both clean parity with <i>IsupOnly</i> and remaining trade-offs—to encourage auditing auxiliary modules alongside headline benchmark metrics.",
+        "We diagnosed illumination-map collapse and fusion-gate saturation in multi-stream low-light enhancement, proving in Proposition 1 that unbounded negative mutual-information diversity places its unique global minimum at 1/3-balanced one-hot gates, biasing optimization toward binary switching. "
+        "Replacing it with bounded target-entropy control (<i>L</i><sub>btgd</sub>, <i>H</i><sub>t</sub>=0.80) sits close to the idealized {0, ln 2} estimate 1−<i>H</i><sub>t</sub>/ln 2, drops near-one-hot saturation to 0.00% on <i>L_RST</i> (15 three-seed runs) and 0.07–0.23% on 32.56M HybridMIRNet CNN, and yields statistically significant <i>n</i>=50 robustness and structural gains (up to <i>p</i><sub>H</sub>=3.55×10<sup>−14</sup>). "
+        "We also document post-hoc un-saturation stickiness on 98.9%-saturated <i>LOL-v2 Synthetic</i> checkpoints and an architecture-dependent heavy-noise reversal on the 32.56M CNN denoiser—providing an actionable diagnostic framework for auditing auxiliary modules alongside headline restoration metrics.",
         S_BODY,
     ))
 
-    # ================== PAGE 6: FIG 4 & 5 + AI DISCLOSURE + REFERENCES ==================
-    story.append(NextPageTemplate("P6_FIG45"))
+    # ================== PAGE 8: FIG. 7 (Qualitative) + AI DISCLOSURE + REFS ==================
+    story.append(NextPageTemplate("P8_QUAL"))
     story.append(PageBreak())
-    story.extend(fig45_band)
+    story.extend(p8_band)
     story.append(FrameBreak())
 
     story.append(Paragraph("ACKNOWLEDGMENT &amp; AI TOOL DISCLOSURE", S_H1))
@@ -799,17 +913,18 @@ def build(out_name: str = "Paper_Focused_IEEE.pdf", double_blind: bool = False, 
         '[17] Y. Jiang et al., "EnlightenGAN: Deep light enhancement without paired supervision," <i>IEEE TIP</i>, vol. 30, pp. 2340–2349, 2021.',
         '[18] J. Hou et al., "Global structure-aware diffusion process for low-light image enhancement," in <i>Proc. NeurIPS</i>, 2023.',
     ]
-    for r in refs:
+    for i, r in enumerate(refs):
         story.append(Paragraph(r, S_REF))
+        if i == 5:
+            story.append(FrameBreak())
 
     doc.build(story)
-    print(f"Built {out_path} ({os.path.getsize(out_path)/1024:.1f} KB) | pages={doc.page} | double_blind={double_blind} | table4={show_t4}")
+    print(f"Built {out_path} ({os.path.getsize(out_path)/1024:.1f} KB) | pages={doc.page} | double_blind={double_blind}")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="Paper_Focused_IEEE.pdf")
     ap.add_argument("--double-blind", action="store_true")
-    ap.add_argument("--no-table4", action="store_true")
     args = ap.parse_args()
-    build(args.out, args.double_blind, include_table4=not args.no_table4)
+    build(args.out, args.double_blind)
