@@ -6,11 +6,11 @@ Overleaf / IEEEtran Compilation Notes for paper/main.tex
    - Upload to the Overleaf project root:
        * paper/main.tex
        * paper/references.bib
-       * paper_figures/focused/fig02_arch_master_clean.png
+       * paper_figures/focused/fig01_arch_simple.png
        * Results/phase2_diag_btgd.png
-       * Results/btgd_ht_curve_3seed.png
+       * paper_figures/focused/btgd_ht_curve_clean.png
        * paper_figures/focused/fig11_ablation_clean.png
-       * Results/day8_qualitative_sota.png
+       * paper_figures/focused/fig05_qualitative_clean.png
 
 2. Double-blind vs Camera-ready toggle:
    - Line 4 of paper/main.tex:
