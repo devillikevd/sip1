@@ -299,7 +299,7 @@ def build(out_name="Paper_Focused_IEEE.pdf", double_blind=False):
     fig1_band = [
         fig_box(
             "paper_figures/focused/fig01_arch_simple.png",
-            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M total; 32.2M Stage-2 CNN) and L_RST (2.89M total; 2.6M Stage-2 Restormer U-Net): Stage 1 estimates L and 8 curves (74.3K params, 12.15 GMACs @ 600×400); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
+            "Fig. 1. Four-stage multi-stream architecture shared by HybridMIRNet (32.56M total; 32.21M Stage-2 CNN) and L_RST (2.89M total; 2.69M Stage-2 Restormer U-Net): Stage 1 estimates L and 8 curves (D: 74.3K params, 12.15 GMACs @ 600×400; L_RST: 44.4K); Stage 2 restores I_il; Stage 3 fuses raw, backbone, and illumination streams via SNR-guided AFF; Stage 4 predicts residual ΔI.",
             CONTENT_W, 1.72 * inch,
         ),
     ]

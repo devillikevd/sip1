@@ -45,8 +45,8 @@ def make_fig01_simple():
 
     # Main 4-stage pipeline boxes (left -> right)
     box(1.5, 11.2, 10.5, 10.0, "Input", "Low-light\n$I \\in [0,1]^{3\\times H\\times W}$", "#F1F5F9", "#475569", tfs=10.0, sfs=7.6)
-    box(16.0, 10.0, 19.0, 12.4, "Stage 1: Illum.\n& Curves", "8× quad. curves + $L$\n74.3K / 12.15 GMACs", "#ECFDF5", "#15803D", tc="#14532D", tfs=9.8, sfs=7.5)
-    box(39.0, 10.0, 20.5, 12.4, "Stage 2:\nBackbone", "MIRNet CNN (32.2M) or\nRestormer U-Net (2.6M)", "#EFF6FF", "#1D4ED8", tc="#1E3A8A", tfs=9.8, sfs=7.5)
+    box(16.0, 10.0, 19.0, 12.4, "Stage 1: Illum.\n& Curves", "8× quad. curves + $L$\n74.3K (D) / 44.4K (L_RST)", "#ECFDF5", "#15803D", tc="#14532D", tfs=9.8, sfs=7.1)
+    box(39.0, 10.0, 20.5, 12.4, "Stage 2:\nBackbone", "MIRNet CNN (32.21M) or\nRestormer U-Net (2.69M)", "#EFF6FF", "#1D4ED8", tc="#1E3A8A", tfs=9.8, sfs=7.3)
     box(63.5, 10.0, 18.0, 12.4, "Stage 3:\nAFF + SNR", "3-branch softmax $W_s$\n($F_o,\\ F_m,\\ F_{il}$)", "#FFF7ED", "#C2410C", tc="#7C2D12", tfs=9.8, sfs=7.5)
     box(85.5, 11.2, 11.0, 10.0, "Stage 4:\nRefinement", "Residual $\\Delta I$\n+ $I_m$", "#F5F3FF", "#6D28D9", tc="#4C1D95", tfs=9.6, sfs=7.5)
     box(99.2, 11.2, 5.8, 10.0, "Output", "$\\hat{I}$", "#F1F5F9", "#0F172A", tfs=9.3, sfs=8.8)
